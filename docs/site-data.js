@@ -27,7 +27,7 @@ window.SITE = {
     "First power-on"
    ],
    "steps": 8,
-   "hours": 2.5,
+   "hours": 2.7,
    "cost": 66.71
   },
   {
@@ -270,7 +270,7 @@ window.SITE = {
  "plan_usd": 504.11,
  "cap_usd": 630.0,
  "steps": 163,
- "hours": 239.2,
+ "hours": 239.4,
  "parts": 86,
  "envelope_mm": [
   1015,

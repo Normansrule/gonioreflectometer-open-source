@@ -24,6 +24,7 @@ opengonio capture mirror --theta 40          # mirror sweep -> data/mirror_40/ (
 opengonio verify data/mirror_40              # PASS / WARN / FAIL: missing images, angles, lamp drift, saturation
 opengonio slip M3                            # axis drift: travel 360°, find the home switch again, 5 rounds (grblHAL; --sim plastic --creep 0.0008 to try)
 opengonio doctor                             # which software is installed: OpenCV (ArUco, HDR), pyserial, COLMAP, LaTeX; versions and gaps
+opengonio bringup                            # first connection: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)
 opengonio twin move M4=200 --from M4=20      # physics twin: simulate a move (time, lag, torque margin); also: params, plan, compare (needs MuJoCo)
 opengonio xr export M4=60 M3=30 --out xr_bundle   # trainer scene for other engines: scene.json + lobe.glb (Unity, Unreal, Godot, three.js)
 opengonio curve data/mirror_40               # curve.csv + curve.svg (picture of the run)

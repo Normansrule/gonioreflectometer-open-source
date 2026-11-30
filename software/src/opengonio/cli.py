@@ -140,6 +140,7 @@ def _main(argv: list[str] | None = None) -> int:
     tw.add_argument("--plan", default="inplane", choices=["inplane", "isotropic"], help="plan: which pose list")
     tw.add_argument("--payload-g", type=float, default=0.0, help="sample mass on the platter, grams")
     tw.add_argument("--csv", help="move: write time, commanded and simulated angles here")
+    sub.add_parser("bringup", help="first connection check: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)")
     xr = sub.add_parser("xr", help="export the AR / VR trainer's scene for other engines: scene.json + lobe.glb (no hardware)")
     xr.add_argument("action", choices=["export"])
     xr.add_argument("pose", nargs="*", help="axis=degrees ... (default M4=90 M3=0)")
@@ -220,6 +221,12 @@ def _main(argv: list[str] | None = None) -> int:
     if a.cmd == "twin":
         from .twin_cli import run as twin_run
         return twin_run(a, load_config(a.config) if getattr(a, "config", None) else load_config())
+    if a.cmd == "bringup":  # pragma: no cover - needs hardware (logic tested in test_bringup.py)
+        from .bringup import report, run
+        from .gantry import fluidnc as _nc, hub as _hub          # module names: a bare `from … import FluidNC` here would shadow the module-level name
+        text, code = report(run(open_controller=lambda dev: _nc.FluidNC(_nc.SerialTransport(dev), timeout_s=5.0), open_hub=lambda dev: _hub.Hub(dev)))
+        print(text)
+        return code
     if a.cmd == "xr":
         from .render.material import Material
         from .xr_export import export

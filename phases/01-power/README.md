@@ -84,7 +84,7 @@ Tick the boxes; `make done id=M04.3`.
 
 ## M05 · Wire the power
 
-Jack and e-stop wired with screw terminals and lever connectors only; nothing soldered; adapter unplugged throughout. · 0/3 steps done · ~50 min hands-on · ~1 wk
+Jack and e-stop wired with screw terminals and lever connectors only; nothing soldered; adapter unplugged throughout. · 0/3 steps done · ~55 min hands-on · ~1 wk
 
 ### M05.1 Plate hardware
 
@@ -136,11 +136,16 @@ Tick each row of README → Wiring → 1. Tick the boxes; `make done id=M05.2`.
 
 ### M05.3 Checks with power off
 
-**Time** 5 min · **Needs** TLS-05 multimeter · adapter unplugged · e-stop released
+**Time** 10 min · **Needs** TLS-05 multimeter · adapter unplugged · e-stop released
 
 #### Do
 
-1. Ω range: MOT+ to MOT− (T1), both probe directions.
+1. Adapter out of the wall and out of the jack. E-stop released (twist the red button until it pops up).
+2. Meter: black lead in the socket marked COM, red lead in the socket marked V Ω. Dial to Ω (resistance). Not auto-ranging: choose the 20 k or 200 k range.
+3. Touch the two probe tips together: the display must fall to about 0 Ω. That proves the meter and leads work.
+4. One probe into a free slot of the MOT+ lever connector, the other into a free slot of MOT− (touch the metal inside the slot). Read after 3 s: this is T1.
+5. Swap the probes (red where black was) and read again.
+6. Look, with the adapter still unplugged: no bare copper visible outside any terminal, no loose strand, every screw terminal tugged once by hand.
 
 #### Verify
 
@@ -149,6 +154,8 @@ Tick each row of README → Wiring → 1. Tick the boxes; `make done id=M05.2`.
 #### If a check fails
 
 - T1 low: a stray strand bridges + and − at the jack or the e-stop terminals; re-strip and re-tighten.
+- Probes together do not read near 0 Ω: wrong socket or dial, or a flat meter battery.
+- Reading keeps climbing for a few seconds, then shows OL: normal if a board with capacitors is already connected; this step is meant to be done with nothing on MOT+ / MOT−.
 
 #### Record
 
@@ -156,16 +163,21 @@ T1 in `phases/01-power/test.csv` (date, value, PASS/FAIL).
 
 ## M06 · First power-on
 
-24 V at MOT+ / MOT− with the right polarity, cut by the e-stop. · 0/2 steps done · ~50 min hands-on · ~1 wk
+24 V at MOT+ / MOT− with the right polarity, cut by the e-stop. · 0/2 steps done · ~55 min hands-on · ~1 wk
 
 ### M06.1 Voltage and polarity
 
-**Time** 10 min · **Needs** PWR-30 adapter · TLS-05 multimeter · MOT+ / MOT− connectors free (no motor board)
+**Time** 15 min · **Needs** PWR-30 adapter · TLS-05 multimeter · MOT+ / MOT− connectors free (no motor board)
 
 #### Do
 
-1. E-stop pressed. Adapter into the wall.
-2. Release the e-stop. DC V: black probe in a free slot of MOT−, red probe in a free slot of MOT+ (T3).
+1. Nothing connected to MOT+ / MOT− (no motor board, no lamp driver). Hands and tools off the plate.
+2. Meter: black lead in COM, red lead in V Ω. Dial to DC volts (V with a straight line, not the wavy one). Not auto-ranging: the 200 V range.
+3. E-stop pressed. Adapter's round plug into the jack, then the adapter into the wall.
+4. Black probe into a free slot of MOT−, red probe into a free slot of MOT+. With the e-stop still pressed it must read about 0 V.
+5. Release the e-stop (twist). Read the voltage and its sign: this is T3.
+6. Leave it on for 1 min. Hold the back of a finger near (not on) the adapter, the jack and the e-stop box: nothing should feel warm.
+7. Press the e-stop. Pull the adapter out of the wall before touching any terminal.
 
 #### Verify
 
@@ -176,6 +188,9 @@ T1 in `phases/01-power/test.csv` (date, value, PASS/FAIL).
 
 - Reads negative: + and − swapped at the jack; unplug the adapter, then swap the two wires there.
 - Reads 0 V: e-stop still pressed, wired to NO, or the plug not in the jack.
+- Reads 24 V with the e-stop pressed: the e-stop is not in the circuit, or on its NO contacts; unplug, then move the wires to terminals 1 and 2 (NC).
+- Reads a few millivolts that wander: the probes are not touching metal; push them further into the lever connector's slot.
+- Adapter light off or a smell of hot plastic: pull the adapter from the wall at once; redo M05.3 before trying again.
 
 #### Record
 

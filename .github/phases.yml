@@ -475,17 +475,24 @@ milestones:
     record: Tick each row of README → Wiring → 1. Tick the boxes; `make done id=M05.2`.
   - id: M05.3
     title: Checks with power off
-    time: 5 min
+    time: 10 min
     needs:
     - TLS-05 multimeter
     - adapter unplugged
     - e-stop released
     do:
-    - 'Ω range: MOT+ to MOT− (T1), both probe directions.'
+    - Adapter out of the wall and out of the jack. E-stop released (twist the red button until it pops up).
+    - 'Meter: black lead in the socket marked COM, red lead in the socket marked V Ω. Dial to Ω (resistance). Not auto-ranging: choose the 20 k or 200 k range.'
+    - 'Touch the two probe tips together: the display must fall to about 0 Ω. That proves the meter and leads work.'
+    - 'One probe into a free slot of the MOT+ lever connector, the other into a free slot of MOT− (touch the metal inside the slot). Read after 3 s: this is T1.'
+    - Swap the probes (red where black was) and read again.
+    - 'Look, with the adapter still unplugged: no bare copper visible outside any terminal, no loose strand, every screw terminal tugged once by hand.'
     verify:
     - T1 > 10 kΩ (or OL) both ways.
     fail:
     - 'T1 low: a stray strand bridges + and − at the jack or the e-stop terminals; re-strip and re-tighten.'
+    - 'Probes together do not read near 0 Ω: wrong socket or dial, or a flat meter battery.'
+    - 'Reading keeps climbing for a few seconds, then shows OL: normal if a board with capacitors is already connected; this step is meant to be done with nothing on MOT+ / MOT−.'
     record: T1 in `phases/01-power/test.csv` (date, value, PASS/FAIL).
 - id: M06
   stage: 01-power
@@ -495,20 +502,28 @@ milestones:
   steps:
   - id: M06.1
     title: Voltage and polarity
-    time: 10 min
+    time: 15 min
     needs:
     - PWR-30 adapter
     - TLS-05 multimeter
     - MOT+ / MOT− connectors free (no motor board)
     do:
-    - E-stop pressed. Adapter into the wall.
-    - 'Release the e-stop. DC V: black probe in a free slot of MOT−, red probe in a free slot of MOT+ (T3).'
+    - Nothing connected to MOT+ / MOT− (no motor board, no lamp driver). Hands and tools off the plate.
+    - 'Meter: black lead in COM, red lead in V Ω. Dial to DC volts (V with a straight line, not the wavy one). Not auto-ranging: the 200 V range.'
+    - E-stop pressed. Adapter's round plug into the jack, then the adapter into the wall.
+    - Black probe into a free slot of MOT−, red probe into a free slot of MOT+. With the e-stop still pressed it must read about 0 V.
+    - 'Release the e-stop (twist). Read the voltage and its sign: this is T3.'
+    - 'Leave it on for 1 min. Hold the back of a finger near (not on) the adapter, the jack and the e-stop box: nothing should feel warm.'
+    - Press the e-stop. Pull the adapter out of the wall before touching any terminal.
     verify:
     - 'T3 = +23.0 to +25.0 V (a plus sign: polarity right).'
     - Nothing warm after 1 min.
     fail:
     - 'Reads negative: + and − swapped at the jack; unplug the adapter, then swap the two wires there.'
     - 'Reads 0 V: e-stop still pressed, wired to NO, or the plug not in the jack.'
+    - 'Reads 24 V with the e-stop pressed: the e-stop is not in the circuit, or on its NO contacts; unplug, then move the wires to terminals 1 and 2 (NC).'
+    - 'Reads a few millivolts that wander: the probes are not touching metal; push them further into the lever connector''s slot.'
+    - 'Adapter light off or a smell of hot plastic: pull the adapter from the wall at once; redo M05.3 before trying again.'
     record: T3 in `test.csv`.
   - id: M06.2
     title: E-stop and heat
@@ -620,10 +635,12 @@ milestones:
     - '**Settings.** `bash scripts/controller.sh settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).'
     - '**Lamp outputs.** `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`;
       save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).'
+    - '**Check everything at once.** `opengonio bringup` (read-only: it asks the board for its version, settings and state; nothing moves). Each `FAIL` line names the step to go back to.'
     verify:
     - '`opengonio send ''$I''` lists grblHAL and `BTT SKR Pico 1.0`.'
     - '`opengonio send ''?''` prints a line starting `<Alarm|MPos:` (homing required) or `<Idle|MPos:`.'
     - '`$$` shows `$22=15` and `$10=17`.'
+    - '`opengonio bringup` prints `OK` for *Motor board on USB*, *Motor board firmware answers*, *Settings equal firmware/grblhal/settings.txt* and *Motor board state*.'
     fail:
     - '`error:` on a settings line: that number doesn''t exist in your build (an option was left out in the Web Builder); rebuild with 4 axes and the Trinamic driver, or remove the line and note it in design.md.'
     - '`RPI-RP2` does not appear: the board is attached to Ubuntu (PowerShell: `usbipd detach --busid <busid>`), or the jumper is on the wrong pins, or RESET was not pressed after fitting it.'
@@ -675,8 +692,10 @@ milestones:
       in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.'
     - 'The board restarts after writing and drops off Ubuntu: `usbipd attach --wsl --busid <busid>` again.'
     - Press the board's RST button, then `bash scripts/hub.sh` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
+    - '`opengonio bringup` again: the hub lines must now read `OK`.'
     verify:
     - '`hub.sh` prints `PONG OpenGonio-hub 4`.'
+    - '`opengonio bringup` prints `OK  Hub firmware answers: PONG OpenGonio-hub 4 …`.'
     fail:
     - 'Flash can''t connect: hold BOOT, tap RST, release BOOT (download mode); `usbipd attach` again (the mode change re-enumerates the board); run the flash command again.'
     - '`mpremote` can''t find it: `ls /dev/ttyACM*` empty → attach with usbipd again.'
@@ -708,13 +727,17 @@ milestones:
     needs:
     - bench motor on X
     do:
-    - '`opengonio panel`'
-    - Press HOME, LIGHT, NEXT, START, PAUSE, START, then STOP.
+    - Bench motor on X as in M08.3; hub and motor board both attached (`opengonio bringup` all `OK`).
+    - '`opengonio panel` (the laptop now listens to the keypads; leave this window in front).'
+    - 'Press, one at a time and waiting for each line to appear: HOME, LIGHT, NEXT, START, PAUSE, START, then STOP.'
+    - Stop the panel program with Ctrl+C.
     verify:
     - Each press prints its action in the panel log.
     - PAUSE stops the plan after the pose in progress; START carries on from the next pose.
     fail:
     - 'A key does nothing: wrong GPIO; check the pin table.'
+    - 'Nothing prints for any key: the hub is not attached to Ubuntu (`usbipd attach`), or another program holds its port (close miniterm from M09.2).'
+    - 'HOME ends in an alarm or a timeout: on the bench no home switch is wired yet, so homing cannot finish; the key press reaching the laptop is what this step checks. [TBD] exact message at first use.'
     record: C5, C6 in `test.csv`.
 - id: M10
   stage: 02-controller

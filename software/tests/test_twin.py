@@ -150,3 +150,10 @@ def test_command_line(capsys, tmp_path):
     text = capsys.readouterr().out
     assert "Simulation, not a measurement" in text and "final error" in text
     assert out.read_text().splitlines()[0].startswith("t_s,M4_commanded_deg")
+
+
+def test_array_profile_equals_the_scalar_profile():
+    from opengonio.twin import profile, profile_array
+    for d, v, a in ((180.0, 10.0, 30.0), (2.0, 10.0, 30.0), (0.0, 10.0, 30.0)):          # trapezoid, triangle, no move
+        ts = np.linspace(-0.5, 20.0, 411)
+        assert np.allclose(profile_array(ts, d, v, a), [profile(t, d, v, a) for t in ts], atol=1e-12)

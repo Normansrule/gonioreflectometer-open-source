@@ -107,12 +107,14 @@ Tick the boxes; `make done id=M08.1`.
 9. Ubuntu: `ls /dev/ttyACM*` shows a port (usually `/dev/ttyACM0`). The software finds it by itself (`port: auto` in `software/config/machine.yaml`).
 10. **Settings.** `bash scripts/controller.sh settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).
 11. **Lamp outputs.** `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`; save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).
+12. **Check everything at once.** `opengonio bringup` (read-only: it asks the board for its version, settings and state; nothing moves). Each `FAIL` line names the step to go back to.
 
 #### Verify
 
 - [ ] `opengonio send '$I'` lists grblHAL and `BTT SKR Pico 1.0`.
 - [ ] `opengonio send '?'` prints a line starting `<Alarm|MPos:` (homing required) or `<Idle|MPos:`.
 - [ ] `$$` shows `$22=15` and `$10=17`.
+- [ ] `opengonio bringup` prints `OK` for *Motor board on USB*, *Motor board firmware answers*, *Settings equal firmware/grblhal/settings.txt* and *Motor board state*.
 
 #### If a check fails
 
@@ -167,10 +169,12 @@ Membrane keys on the ESP32-S3 hub drive the machine. · 0/3 steps done · ~1.2 h
 4. Read the print on the metal can of the module: `N8R8` or `N16R8` → `bash scripts/hub.sh flash oct`; anything else → `bash scripts/hub.sh flash plain`. The script downloads MicroPython (version pinned in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.
 5. The board restarts after writing and drops off Ubuntu: `usbipd attach --wsl --busid <busid>` again.
 6. Press the board's RST button, then `bash scripts/hub.sh` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
+7. `opengonio bringup` again: the hub lines must now read `OK`.
 
 #### Verify
 
 - [ ] `hub.sh` prints `PONG OpenGonio-hub 4`.
+- [ ] `opengonio bringup` prints `OK  Hub firmware answers: PONG OpenGonio-hub 4 …`.
 
 #### If a check fails
 
@@ -213,8 +217,10 @@ C4 in `test.csv`.
 
 #### Do
 
-1. `opengonio panel`
-2. Press HOME, LIGHT, NEXT, START, PAUSE, START, then STOP.
+1. Bench motor on X as in M08.3; hub and motor board both attached (`opengonio bringup` all `OK`).
+2. `opengonio panel` (the laptop now listens to the keypads; leave this window in front).
+3. Press, one at a time and waiting for each line to appear: HOME, LIGHT, NEXT, START, PAUSE, START, then STOP.
+4. Stop the panel program with Ctrl+C.
 
 #### Verify
 
@@ -224,6 +230,8 @@ C4 in `test.csv`.
 #### If a check fails
 
 - A key does nothing: wrong GPIO; check the pin table.
+- Nothing prints for any key: the hub is not attached to Ubuntu (`usbipd attach`), or another program holds its port (close miniterm from M09.2).
+- HOME ends in an alarm or a timeout: on the bench no home switch is wired yet, so homing cannot finish; the key press reaching the laptop is what this step checks. [TBD] exact message at first use.
 
 #### Record
 

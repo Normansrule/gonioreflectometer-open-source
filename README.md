@@ -495,7 +495,7 @@ Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make
 | # | Stage | Milestones | Hours | Done | Cost |
 |---:|---|---|---:|---:|---:|
 | 00 | [Plan](phases/00-plan/) | M00 Laptop ready, M01 Read and decide, M02 Software runs on the laptop, M03 CAD and printer ready | 7.7 h | 0/16 | $64 |
-| 01 | [Power](phases/01-power/) | M04 Order and check power parts, M05 Wire the power, M06 First power-on | 2.5 h | 0/8 | $67 |
+| 01 | [Power](phases/01-power/) | M04 Order and check power parts, M05 Wire the power, M06 First power-on | 2.7 h | 0/8 | $67 |
 | 02 | [Controller and buttons](phases/02-controller/) | M07 Order controller parts, M08 One motor turns from the laptop, M09 Keypads work with the laptop, M10 Controller box closed | 4.9 h | 0/12 | $71 |
 | 03 | [Frame](phases/03-frame/) | M11 Print and join the deck, M12 Assemble the frame | 2.8 h | 0/5 | $22 |
 | 04 | [Light arm (M4)](phases/04-light-arm/) | M13 Ring drive built, M14 Light arm homes and repeats | 5.4 h | 0/9 | $77 |

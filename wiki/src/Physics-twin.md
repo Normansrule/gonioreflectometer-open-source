@@ -86,8 +86,8 @@ Measured on a desktop processor, 2026-11-29:
 
 | Operation | Time |
 |---|---|
-| Twin: 418 s of machine time (279 moves) | 14 s (29× real time) |
+| Twin: 33 s of machine time (3 moves) | 0.66 s (51× real time); was 1.21 s (28×) before the move's commands were computed in one NumPy pass, with identical results |
 | Material fit of one run | 0.7 s |
 | Whole simulated demo (several runs, fits, calibration) | 3.3 s |
 
-A real measurement is limited by motion and exposure (minutes), not by computation. Nothing here needs a rewrite in a faster language today. The first candidate, if parameter fitting ever needs thousands of simulated moves, is the twin's stepping loop: 80 % of its time is Python between engine steps.
+A real measurement is limited by motion and exposure (minutes), not by computation. Nothing here needs a rewrite in a faster language today. The twin's stepping loop was the one hot spot, and vectorising it in Python nearly doubled its speed. The next candidate, if parameter fitting ever needs thousands of simulated moves, is the remaining per-step loop around the engine.

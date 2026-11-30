@@ -578,6 +578,18 @@
    "filePath": "software/src/opengonio/brdf/models.py"
   },
   {
+   "id": "file:software/src/opengonio/bringup.py",
+   "type": "file",
+   "name": "bringup.py",
+   "summary": "First connection check: `opengonio bringup`.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/bringup.py"
+  },
+  {
    "id": "file:software/src/opengonio/calibration.py",
    "type": "file",
    "name": "calibration.py",
@@ -2882,6 +2894,38 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/bringup.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/gantry/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/gantry/fluidnc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/gantry/hub.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/render/material.py",
    "type": "imports",
    "direction": "forward",
@@ -4740,6 +4784,7 @@
     "class:software/src/opengonio/app/server.py:App",
     "file:software/src/opengonio/brdf/__init__.py",
     "file:software/src/opengonio/brdf/models.py",
+    "file:software/src/opengonio/bringup.py",
     "file:software/src/opengonio/calibration.py",
     "file:software/src/opengonio/camera/__init__.py",
     "file:software/src/opengonio/camera/uvc.py",

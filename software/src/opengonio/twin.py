@@ -62,6 +62,17 @@ def trapezoid(distance: float, v_max: float, a: float) -> tuple[float, float, fl
     return ta, d / v_max - ta, d / v_max + ta
 
 
+def profile_array(t: np.ndarray, distance: float, v_max: float, a: float) -> np.ndarray:
+    """profile() for an array of times (the twin computes a whole move's commands at once)."""
+    d = abs(distance)
+    ta, tc, tt = trapezoid(d, v_max, a)
+    if d == 0:
+        return np.zeros_like(t, dtype=float)
+    td = np.clip(tt - t, 0.0, None)
+    out = np.where(t < ta, 0.5 * a * t * t, np.where(t < ta + tc, 0.5 * a * ta * ta + a * ta * (t - ta), d - 0.5 * a * td * td))
+    return np.where(t <= 0, 0.0, np.where(t >= tt, d, out))
+
+
 def profile(t: float, distance: float, v_max: float, a: float) -> float:
     """Path position at time t along that trapezoid, 0 .. |distance|."""
     d = abs(distance)
@@ -219,25 +230,32 @@ class Twin:
             data.qpos[self.adr[k]] = self.q(k, s0[k])
         mj.mj_forward(self.model, data)
         n, every = int(round(t_end / self.dt)), max(1, int(round(record_every_s / self.dt)))
-        T, cmd, actual = [], {k: [] for k in AXES}, {k: [] for k in AXES}
-        peak = {k: 0.0 for k in AXES}
-        lag = {k: 0.0 for k in AXES}
-        for step in range(n + 1):
-            t = step * self.dt
-            s = profile(t, L, v, a)
-            for i, k in enumerate(AXES):
-                d = self.drive[k]
-                c = round((s0[k] + u[i] * s) * d["steps_per_deg"]) / d["steps_per_deg"]          # whole microsteps
-                err = d["gear"] * (self.q(k, c) - data.qpos[self.adr[k]])                         # rotor angle error, rad
-                data.ctrl[self.act[k]] = self.eta * d["gear"] * d["t_max_Nm"] * math.sin(self.Nr * err) if motors else 0.0
-                peak[k] = max(peak[k], abs(self.Nr * err) / (math.pi / 2))
-                if step % every == 0:
-                    cmd[k].append(c)
-                    actual[k].append(self.shown[k] + self.sign[k] * math.degrees(data.qpos[self.adr[k]]))
-                    lag[k] = max(lag[k], abs(c - actual[k][-1]))
-            if step % every == 0:
-                T.append(t)
-            mj.mj_step(self.model, data)
+        # Everything that does not depend on the simulation state is computed for the whole move at once: the path
+        # position (trapezoid), each axis's commanded angle in whole microsteps, and its joint coordinate.
+        ts = np.arange(n + 1) * self.dt
+        s = profile_array(ts, L, v, a)
+        spd = np.array([self.drive[k]["steps_per_deg"] for k in AXES])
+        base, shown, sign = np.array([s0[k] for k in AXES]), np.array([self.shown[k] for k in AXES]), np.array([self.sign[k] for k in AXES])
+        c_deg = np.round((base + np.outer(s, u)) * spd) / spd                                    # (steps, 4) degrees
+        c_q = sign * np.radians(c_deg - shown)                                                    # joint coordinates, rad
+        gear = np.array([self.drive[k]["gear"] for k in AXES])
+        gain = np.array([self.eta * self.drive[k]["gear"] * self.drive[k]["t_max_Nm"] for k in AXES]) if motors else np.zeros(4)
+        adr, act, Nr = np.array([self.adr[k] for k in AXES]), np.array([self.act[k] for k in AXES]), self.Nr
+        qpos, ctrl, step_fn, model = data.qpos, data.ctrl, mj.mj_step, self.model
+        q_log = np.empty((n + 1, 4))
+        for i in range(n + 1):                                                                    # the only state-dependent part
+            q = qpos[adr]
+            q_log[i] = q
+            ctrl[act] = gain * np.sin(Nr * gear * (c_q[i] - q))
+            step_fn(model, data)
+        rotor = np.abs(Nr * gear * (c_q - q_log))                                                 # electrical angle error, rad
+        rec = slice(0, n + 1, every)
+        act_deg = shown + sign * np.degrees(q_log[rec])
+        T = ts[rec]
+        cmd = {k: c_deg[rec, j] for j, k in enumerate(AXES)}
+        actual = {k: act_deg[:, j] for j, k in enumerate(AXES)}
+        peak = {k: float(rotor[:, j].max() / (math.pi / 2)) for j, k in enumerate(AXES)}
+        lag = {k: float(np.abs(c_deg[rec, j] - act_deg[:, j]).max()) for j, k in enumerate(AXES)}
         T = np.array(T)
         res = MoveResult(T, {k: np.array(x) for k, x in cmd.items()}, {k: np.array(x) for k, x in actual.items()})
         tol = float(self.p["simulation"]["settle_tol_deg"])
