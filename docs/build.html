@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenGonio build book</title>
+<title>OpenGonio build manual: the build book and every step</title>
 <meta name="description" content="Put the OpenGonio machine together one step at a time, like a toy-brick instruction book: every printed and bought part from the CAD model, in order, with the screws for each step. Generated from docs/assembly.yaml.">
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="og/icon.svg" type="image/svg+xml">
@@ -62,17 +62,27 @@
 
 <div id="pages" class="pages" hidden></div>
 
+<section class="every" id="every" aria-labelledby="h-every">
+ <h2 id="h-every" class="display">Every step, in order</h2>
+ <p class="g-lead">The book above shows where each part goes. This list is the whole job: getting the laptop ready, downloading
+  the project, every wire, loading the firmware, each test and what to do when one fails. Open a stage, do its steps from the top.</p>
+ <p class="every-tools"><label for="every-q">Find a step</label> <input id="every-q" type="search" placeholder="firmware, usbipd, M08.2, e-stop…" autocomplete="off">
+  <button class="btn" type="button" id="every-open">Open all</button> <span id="every-n" role="status"></span></p>
+ <div id="every-list"></div>
+</section>
+
 <p class="foot">The model is the CAD assembly (<code>tools/cad/assembly.py</code>); the words are the stage checklists
  (<code>.github/phases.yml</code>); the order is <code>docs/assembly.yaml</code>. Wires, endstops, flags, the rim and tilt belts,
  spacers and tape are not modelled: the checklist line says where they go, and every wire is in the <a href="wiring.html">wiring guide</a>.
  Nothing here has been built or measured yet: this is the design.</p>
 </main>
 <footer class="site-foot">
- <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html" aria-current="page">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
+ <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="light.html">Slow motion and equations</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html" aria-current="page">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
  <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span></p>
 </footer>
 <script src="og/model/rig.js"></script>
 <script src="build-book.js"></script>
 <script src="og/build-page.js"></script>
+<script src="og/build-all.js"></script>
 </body>
 </html>

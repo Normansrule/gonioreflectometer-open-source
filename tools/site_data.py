@@ -50,7 +50,7 @@ def data() -> dict:
     totals = bom_check.totals(bom_check.load())
     return {"stages": out, "plan_usd": round(sum(v["buy"] for v in totals.values()), 2), "cap_usd": bom_check.HARD_CAP,
             "steps": sum(s["steps"] for s in out), "hours": round(sum(s["hours"] for s in out), 1),
-            "parts": cad_parts(), "evidence": evidence()}
+            "parts": cad_parts(), "envelope_mm": envelope(), "scan_views": scan_views(), "evidence": evidence()}
 
 
 def cad_parts() -> int:
@@ -58,6 +58,22 @@ def cad_parts() -> int:
     f = ROOT / "docs" / "og" / "model" / "rig.js"
     m = re.search(r'"parts":(\d+)', f.read_text(encoding="utf-8")[:4000]) if f.exists() else None
     return int(m[1]) if m else 0
+
+
+def envelope() -> list[int] | None:
+    """Overall size of the CAD assembly, mm (x, y, z), from the 3D model the site draws."""
+    f = ROOT / "docs" / "og" / "model" / "rig.js"
+    m = re.search(r'"bbox":\s*\[\[([-\d., ]+)\],\s*\[([-\d., ]+)\]\]', f.read_text(encoding="utf-8")[:6000]) if f.exists() else None
+    if not m:
+        return None
+    lo, hi = ([float(v) for v in g.split(",")] for g in m.groups())
+    return [round(h - l) for l, h in zip(lo, hi)]
+
+
+def scan_views() -> int:
+    import yaml
+    cfg = yaml.safe_load((ROOT / "software" / "config" / "machine.yaml").read_text(encoding="utf-8"))
+    return sum(r["count"] for r in cfg["scan"]["rings"])
 
 
 def main() -> int:

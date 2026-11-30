@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGonio: one measurement in slow motion, and every equation</title>
+<meta name="description" content="Follow one beam of light through the OpenGonio gonioreflectometer in slow motion: lamp, angle of incidence, reflection, camera, counts, BRDF, with the numbers of each step. Then every equation the software uses, derived step by step.">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="og/icon.svg" type="image/svg+xml">
+<link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="og/og.css">
+<script src="og/og.js"></script>
+<link rel="stylesheet" href="og/lab.css">
+<link rel="stylesheet" href="og/light.css">
+<link rel="stylesheet" href="vendor/katex-0.16.9/katex.min.css">
+<script defer src="vendor/katex-0.16.9/katex.min.js"></script>
+<script defer src="derive-data.js"></script>
+<script defer src="og/light.js"></script>
+</head>
+<body>
+<a class="skip btn btn-light" href="#main">Skip to the content</a>
+<header class="bar">
+ <a class="mark display" href="./">OpenGonio</a>
+ <nav aria-label="Page sections">
+  <a href="#slow">Slow motion</a><a href="#trace">Ray tracing</a><a href="#equations">Equations</a><a href="#limits">Limits</a>
+ </nav>
+ <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
+</header>
+<main id="main">
+<section class="intro lt-intro">
+ <div>
+  <h1 class="display">One measurement, slowed down</h1>
+  <p class="lead">Follow a single beam from the lamp to a number: the angle it lands at, how the surface spreads it,
+   what the camera counts, and the arithmetic that turns counts into a reflectance. Then every equation the
+   software uses, derived step by step.</p>
+  <p class="note">Status: simulation and theory. The numbers come from the same model the software fits
+   (checked against it by a test). Nothing here is a measurement from the machine.</p>
+ </div>
+</section>
+
+<section id="slow">
+ <h2>Slow motion</h2>
+ <p class="sub">Top view of the machine. Six steps; each adds one idea and shows its calculation with the current numbers. Azimuth is measured around the ring from the eye; altitude is up from the ring plane. Change the angles, the lamp intensity or the material at any time.</p>
+ <div class="grid">
+  <div class="card lt-view">
+   <canvas id="lt-canvas" role="img" aria-label="Top view of the machine"></canvas>
+   <div class="lt-bar" data-ui>
+    <button class="btn" type="button" id="lt-prev">Back</button>
+    <div class="lt-steps" id="lt-steps" role="group" aria-label="Step"></div>
+    <button class="btn" type="button" id="lt-next">Next</button>
+    <button class="btn btn-light" type="button" id="lt-play">Play slowly</button>
+    <label class="lt-speed">Speed <select id="lt-speed" aria-label="Animation speed"><option value="0.25">¼ ×</option><option value="0.5" selected>½ ×</option><option value="1">1 ×</option></select></label>
+   </div>
+   <p class="status" id="lt-status" role="status">Press Play slowly, or step with Next.</p>
+  </div>
+  <div class="card controls" data-ui>
+   <label>M4 light arm <input id="lt-m4" type="range" min="20" max="170" step="1" value="70"><output></output></label>
+   <label>M3 table <input id="lt-m3" type="range" min="-80" max="80" step="1" value="25"><output></output></label>
+   <label>M2 tilt <input id="lt-m2" type="range" min="-60" max="60" step="1" value="0"><output></output></label>
+   <p><button class="btn" type="button" id="lt-mirror">Set the mirror pose (M3 = M4 / 2)</button></p>
+   <label>Lamp intensity <input id="lt-int" type="range" min="0.25" max="2" step="0.05" value="1"><output></output></label>
+   <p class="lt-mat-h" id="lt-mat-h">Example materials (the simulator's own)</p>
+   <div class="lt-presets" id="lt-presets" role="group" aria-labelledby="lt-mat-h"></div>
+   <label>Base colour <input id="lt-base" type="range" min="0.02" max="1" step="0.01" value="0.2"><output></output></label>
+   <label>Roughness <input id="lt-rough" type="range" min="0.08" max="1" step="0.01" value="0.3"><output></output></label>
+   <label>Metallic <input id="lt-metal" type="range" min="0" max="1" step="0.05" value="0"><output></output></label>
+   <div class="lt-calc" aria-live="polite">
+    <h3 id="lt-title"></h3>
+    <p id="lt-say"></p>
+    <ol id="lt-calc"></ol>
+   </div>
+  </div>
+ </div>
+
+ <div class="grid lt-second">
+  <div class="card">
+   <h3>What theory expects from a sweep</h3>
+   <p class="sub">The model's BRDF toward the eye for every table angle, with the lamp where it is. This is the curve a run of the machine should reproduce for this material.</p>
+   <svg id="lt-curve" class="lt-curve" viewBox="0 0 640 230" role="img" aria-labelledby="lt-curve-t"></svg>
+   <p id="lt-curve-say" class="lt-say2" aria-live="polite"></p>
+  </div>
+  <div class="card">
+   <h3>Every value in use</h3>
+   <div class="dv-table" tabindex="0" role="region" aria-label="Every angle and material value in use (scrolls sideways)"><table class="lt-read"><caption class="sr-only">Angles, material values, reflectance terms and signal for the current pose</caption><tbody id="lt-read"></tbody></table></div>
+  </div>
+ </div>
+</section>
+
+<section id="trace">
+ <h2>Ray tracing: the same answer from random rays</h2>
+ <p class="sub">Instead of evaluating the formula, follow rays. Each ray meets one microscopic facet of the surface, drawn at random from the material's facet distribution, and bounces off it like a mirror; some rays scatter diffusely instead. Counting where they leave rebuilds the lobe (derivation 14). Side view: the surface is the thick line, the light arrives at the current angle of incidence.</p>
+ <div class="grid">
+  <div class="card lt-view">
+   <canvas id="rt-canvas" role="img" aria-label="Side view of the surface with traced rays"></canvas>
+   <div class="lt-bar" data-ui>
+    <button class="btn btn-light" type="button" id="rt-go">Trace 2,000 rays</button>
+    <button class="btn" type="button" id="rt-more">Trace 50,000 more</button>
+    <button class="btn" type="button" id="rt-reset">Clear</button>
+   </div>
+   <p class="status" id="rt-status" role="status">Curve: the formula. Dots: what the rays counted, once you trace some.</p>
+  </div>
+  <div class="card">
+   <h3>Rays against the formula</h3>
+   <div class="dv-table"><table class="lt-read"><caption class="sr-only">Ray tracing results compared with the formula</caption><tbody id="rt-read"></tbody></table></div>
+   <p class="note">One bounce per ray; rays that bounce into the surface are lost (real surfaces send some of them back out after a second bounce, which this model leaves out). The curve and dots are f·cos θ on a square-root scale, both averaged over the same strip: 6° to each side of the plane, in 3° steps. This is a check of the model against itself, not a measurement.</p>
+  </div>
+ </div>
+</section>
+
+<section id="equations">
+ <h2>Every equation, derived</h2>
+ <p class="sub">Fourteen results, each with its steps, a check, the file that uses it and its sources. The same text as the wiki's Derivations page (one source: <code>wiki/src/Derivations.md</code>).</p>
+ <nav class="dv-toc" id="dv-toc" aria-label="Derivations"></nav>
+ <div class="dv-list" id="dv-list"><p class="note">The derivations need JavaScript. They are also in the wiki: <a href="https://github.com/Normansrule/gonioreflectometer-open-source/wiki/Derivations">Derivations</a>.</p></div>
+</section>
+
+<section id="limits">
+ <h2>Limits of this page</h2>
+ <ul class="in-list">
+  <li>The slow-motion view is from above, so tilt (M2) shows as a shorter normal and the lobe is its cut through the ring plane. The full 3D view is in the <a href="xr.html">trainer</a> and the <a href="lab.html">Lab</a>.</li>
+  <li>The lamp and the camera are drawn at altitude 0. The machine's colour-band lamp sits 40° up; it is not in this view.</li>
+  <li>The lamp is treated as a point far away and the sample as flat and uniform. The real lamp has a size (it limits the smallest angle step) and the real camera averages over a patch.</li>
+  <li>The count scale, the dark level and the white tile's reflectance (0.99) are demo values. The real ones come from the calibration steps of stages 06 and 07.</li>
+  <li>Light is drawn as a ray moving slowly. In the machine it crosses the 350 mm to the camera in about 1.2 nanoseconds.</li>
+ </ul>
+</section>
+</main>
+<footer class="site-foot">
+ <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html" aria-current="page">AR and VR</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
+ <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span><span>Simulation and theory: no measured data.</span></p>
+</footer>
+</body>
+</html>

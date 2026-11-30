@@ -1,5 +1,7 @@
 # Theory and equations
 
+Step-by-step derivations of every equation here: [Derivations](Derivations.md).
+
 - **Bidirectional reflectance distribution function (BRDF):** how much light arriving from one direction leaves toward another. The machine sets both directions: the light arm (M4) sets where light comes from; the fixed camera is where it goes; the sample axes (M3, M2, M1) turn the sample between them.
 - **Isotropic vs anisotropic:** most materials look the same when spun about their normal (3 angles). Brushed metal, satin and hair do not (4 angles), so they need M1.
 - **Microfacet model:** a rough surface is many tiny mirrors; GGX describes how they are tilted, Fresnel how much each reflects, Smith how they shadow each other. Fitting roughness, colour and metalness to measurements gives a game-engine material.
@@ -66,7 +68,7 @@ R=R_z(M_3)\,R_y(-M_2)\,R_x(M_1),\quad \omega^s=R^\top\omega^w,\quad \theta=\arcc
 **Step size** 
 
 ```math
-\Delta\theta=\frac{360^\circ}{200\cdot 16\cdot G}\;\Rightarrow\;0.0047^\circ\,(M_4,\,G=24),\;0.0225^\circ\,(M_3,M_2);\;M_1\text{ direct at }1/64\text{: }0.028^\circ
+\Delta\theta=\frac{360^\circ}{200\cdot 16\cdot G}\;\Rightarrow\;0.0047^\circ\,(M_4,\,G=24),\;0.0225^\circ\,(M_3,\,G=5);\;M_2\text{ at }1/32,\,G=3\text{: }0.019^\circ;\;M_1\text{ direct at }1/64\text{: }0.028^\circ
 ```
 
 **Optics** [@R1]

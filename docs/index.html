@@ -36,6 +36,7 @@
  <a href="#drive">Drive it</a>
  <a href="#how">How it measures</a>
  <a href="#results">What you get</a>
+ <a href="#whole">Every part of it</a>
  <a href="#evidence">Evidence</a>
  <a href="#build">The build</a>
  <a href="#questions">Questions</a>
@@ -193,6 +194,49 @@
  </div>
 </section>
 
+<section class="band wrap" id="whole" aria-labelledby="h-whole">
+ <div class="reveal">
+  <h2 id="h-whole">Every part of the project</h2>
+  <p class="lead measure" style="margin-top:var(--s-4)">The machine is one piece. Around it: the physics, a headset trainer, a 3D scanner mode, a physics twin and every equation, each on its own page.</p>
+ </div>
+ <div class="panels">
+  <article class="panel p-t reveal">
+   <h3>One beam, slowed down</h3>
+   <p>Follow a single beam from the lamp to a number in six steps: the angle it lands at, how the surface spreads it, what the camera counts, and the arithmetic that turns counts into a reflectance, with the numbers of each step. Light, eye and normal directions with their azimuth and altitude, five example materials, the curve theory expects, and a ray tracer that rebuilds the same answer from random rays.</p>
+   <p><a class="btn btn-light" href="light.html">Play it slowly</a></p>
+  </article>
+  <article class="panel p-t reveal">
+   <h3>In a headset: AR and VR</h3>
+   <p>The same arcs, light path and reflection lobe, drawn over the real machine (HoloLens 2, Meta Quest passthrough) or as a full virtual copy. To place it: stand at the machine, pinch the zero point, then pinch the camera lens. Two touches fix position and heading; the page logs how far apart they landed against the true 350 mm.</p>
+   <p class="tag">Runs in this browser. Not yet run on a headset.</p>
+   <p><a class="btn" href="xr.html">Open the trainer</a></p>
+  </article>
+  <article class="panel p-t reveal">
+   <h3>Where it stands</h3>
+   <p class="big" id="env-big">600 mm</p>
+   <p id="env-text">square printed deck in nine tiles, on a bench. It needs a wall socket, a laptop on USB-C, and a room that can be darkened.</p>
+   <p><a class="btn" href="machine.html">Walk around it in 3D</a></p>
+  </article>
+  <article class="panel p-t reveal">
+   <h3>It is also a 3D scanner</h3>
+   <p id="scan-text">A second camera looks down over the first. The table tilts and spins the object through five rings of views; the software carves a shape from the outlines, then wraps the measured material around it.</p>
+   <p class="tag">Simulated end to end. Not yet scanned on the machine.</p>
+   <p><a class="btn" href="render.html">See a scanned object rendered</a></p>
+  </article>
+  <article class="panel p-t reveal">
+   <h3>A physics twin</h3>
+   <p>The four axes as rigid bodies with stepper motors, in a physics engine: how long a move takes, how far the axis lags, how much motor torque is left, how much the tilt sags under gravity. In the app installed on a computer: Position, then Physics twin.</p>
+   <p class="tag">Checked against closed-form physics. Some masses are assumed. Not yet compared with the machine.</p>
+   <p><a class="btn" href="https://github.com/Normansrule/gonioreflectometer-open-source/wiki/Physics-twin">How the twin works</a></p>
+  </article>
+  <article class="panel p-t reveal">
+   <h3>Every equation, derived</h3>
+   <p>Fourteen results, step by step, each with a check and its sources: pose to angles, the mirror test, counts to reflectance, the GGX model, steps per degree, motion timing, stepper stiffness, the slip filter, exposure merging, headset alignment, ray tracing.</p>
+   <p><a class="btn" href="light.html#equations">Read the derivations</a></p>
+  </article>
+ </div>
+</section>
+
 <section class="band wrap proof" id="evidence" aria-labelledby="h-evidence">
  <h2 id="h-evidence" class="say reveal">Nothing here is measured yet</h2>
  <p class="lead measure reveal" style="margin-top:var(--s-5)">No OpenGonio has been built, so every claim on this site says where it comes from: simulated, modeled, or not yet tested.</p>
@@ -254,7 +298,7 @@
    <li><a href="inside.html">Inside: software, tests, firmware, roadmap</a></li>
    <li><a href="lab.html">The lab: simulator, BRDF explorer, calibration</a></li>
    <li><a href="render.html">Render: the fitted material on a scanned object, live</a></li>
-   <li><a href="xr.html">AR and VR training: axis arcs, light paths and the BRDF lobe (not yet run on a headset)</a></li>
+   <li><a href="xr.html">AR and VR training: axis arcs, light paths and the BRDF lobe (not yet run on a headset)</a><a href="light.html">Slow motion and equations</a></li>
    <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/tree/main/software">Software and control app</a></li></ul></div>
  </div>
  <p class="word" aria-hidden="true">OpenGonio</p>

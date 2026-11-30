@@ -3591,6 +3591,56 @@
     "volume": "82"
   },
   {
+    "DOI": "10.1109/IROS.2012.6386109",
+    "author": [
+      {
+        "family": "Todorov",
+        "given": "E."
+      },
+      {
+        "family": "Erez",
+        "given": "T."
+      },
+      {
+        "family": "Tassa",
+        "given": "Y."
+      }
+    ],
+    "container-title": "IEEE/RSJ international conference on intelligent robots and systems (IROS)",
+    "id": "T60",
+    "issued": {
+      "date-parts": [
+        [
+          2012
+        ]
+      ]
+    },
+    "page": "5026-5033",
+    "title": "MuJoCo: A physics engine for model-based control",
+    "title-short": "MuJoCo",
+    "type": "paper-conference"
+  },
+  {
+    "author": [
+      {
+        "family": "Acarnley",
+        "given": "P. P."
+      }
+    ],
+    "edition": "4",
+    "id": "T61",
+    "issued": {
+      "date-parts": [
+        [
+          2002
+        ]
+      ]
+    },
+    "title": "Stepping motors: A guide to theory and practice",
+    "title-short": "Stepping motors",
+    "type": "book"
+  },
+  {
     "DOI": "10.1109/34.888718",
     "author": [
       {

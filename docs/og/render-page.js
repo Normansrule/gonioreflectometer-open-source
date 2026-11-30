@@ -200,7 +200,7 @@
     const s = D.scan;
     $("scan-read").innerHTML = [["Views", s.views], ["Image", `${s.image_px[0]} × ${s.image_px[1]} px`], ["Voxel", `${s.voxel_mm} mm`],
       ["Triangles", s.triangles.toLocaleString()], ["Hull volume", `${s.hull_volume_cm3} cm³`], ["True volume", `${s.true_volume_cm3} cm³`]]
-      .map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`).join("");
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     $("scan-why").textContent = `The hull is ${(s.hull_volume_cm3 / s.true_volume_cm3).toFixed(1)}× the mug: ${s.why_larger}.`;
     $("vol").textContent = `${s.hull_volume_cm3} cm³ against ${s.true_volume_cm3} cm³ here`;
     $("balls").innerHTML = ["truth", "fit"].map(w => NAMES.map(n => `<figure><img src="assets/render/ball_${n}_${w}.png" width="300" height="300" loading="lazy"

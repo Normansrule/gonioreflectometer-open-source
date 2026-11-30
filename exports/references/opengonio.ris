@@ -1629,6 +1629,25 @@ DO  - 10.1115/1.3662552
 SP  - 35-45
 ER  - 
 
+TY  - CPAPER
+ID  - T60
+AU  - Todorov, E.
+AU  - Erez, T.
+AU  - Tassa, Y.
+TI  - MuJoCo: A physics engine for model-based control
+T2  - IEEE/RSJ international conference on intelligent robots and systems (IROS)
+PY  - 2012
+DO  - 10.1109/IROS.2012.6386109
+SP  - 5026-5033
+ER  - 
+
+TY  - BOOK
+ID  - T61
+AU  - Acarnley, P. P.
+TI  - Stepping motors: A guide to theory and practice
+PY  - 2002
+ER  - 
+
 TY  - JOUR
 ID  - V1
 AU  - Zhang, Z.

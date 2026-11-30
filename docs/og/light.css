@@ -1,0 +1,58 @@
+/* docs/light.html */
+.lt-intro { grid-template-columns: minmax(0, 1fr); }
+.lt-view { display: grid; gap: var(--s-3); align-content: start; }
+#lt-canvas { width: 100%; height: clamp(320px, 52vw, 520px); display: block; background: var(--ground); border-radius: var(--radius); }
+.lt-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.lt-steps { display: flex; gap: 4px; flex-wrap: wrap; }
+.lt-steps .btn { min-width: 44px; padding: 0 var(--s-2); }
+.lt-steps .btn[aria-pressed="true"] { background: var(--ground-4); border-color: var(--light-mark); color: var(--ink); }
+label.lt-speed { display: flex; grid-template-columns: none; gap: var(--s-2); align-items: center; margin: 0 0 0 auto; }
+.lt-speed select { min-height: 44px; background: var(--ground); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 var(--s-2); font: inherit; }
+.lt-calc { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--rule); }
+.lt-calc h3 { font-size: 1.125rem; margin: 0 0 var(--s-2); }
+.lt-calc p { color: var(--ink-2); margin: 0 0 var(--s-3); }
+.lt-calc ol { margin: 0; padding-left: 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+.lt-calc li { min-width: 0; overflow-wrap: anywhere; }
+.lt-view, .lt-calc { min-width: 0; }
+.lt-calc li span { font-size: var(--step-small); color: var(--ink-2); }
+.eq { overflow-x: auto; overflow-y: hidden; padding: var(--s-2) 0; }
+.eq:focus-visible, .dv-table:focus-visible { outline: 2px solid var(--light-mark); outline-offset: 2px; }
+.eq .katex-display { margin: 0; text-align: left; }
+.eq .katex { font-size: 1.05em; }
+.rawtex { font-size: 0.85em; white-space: pre-wrap; }
+.dv-toc { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-5); }
+.dv-toc .btn { font-size: var(--step-small); min-height: 44px; }
+.dv-list { display: grid; gap: var(--s-4); }
+.dv { scroll-margin-top: 80px; }
+.dv h3 { font-size: 1.25rem; margin: 0 0 var(--s-3); }
+.dv h3 small { font-weight: 400; font-size: var(--step-small); color: var(--ink-2); }
+.dv p { max-width: 80ch; margin: var(--s-2) 0; }
+.dv-step b { color: var(--light-text); }
+.dv-table { overflow-x: auto; margin: var(--s-3) 0; }
+.dv-table table { border-collapse: collapse; font-size: var(--step-small); width: 100%; }
+.dv-table th, .dv-table td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--rule); vertical-align: top; }
+.dv-table th { color: var(--ink-2); font-weight: 600; }
+.dv pre { overflow-x: auto; background: var(--ground); padding: var(--s-3); border-radius: var(--radius); }
+.in-list { padding-left: 1.2rem; max-width: 80ch; }
+.in-list li { margin: var(--s-2) 0; }
+.lt-second { margin-top: var(--s-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .lt-second { grid-template-columns: minmax(0, 1fr); } }
+.lt-second h3, #trace h3 { font-size: 1.125rem; margin: 0 0 var(--s-2); }
+.lt-mat-h { font-size: var(--step-small); color: var(--ink-2); margin: var(--s-4) 0 var(--s-2); }
+.lt-presets { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
+.lt-presets .btn { min-height: 44px; font-size: var(--step-small); }
+.lt-presets .btn[aria-pressed="true"] { background: var(--ground-4); border-color: var(--light-mark); color: var(--ink); }
+.lt-curve { width: 100%; height: auto; display: block; background: var(--ground); border-radius: var(--radius); }
+.lt-curve .grid { stroke: var(--rule); stroke-width: 1; }
+.lt-curve .tick { fill: var(--ink-2); font-size: 11px; font-family: var(--font-body); }
+.lt-curve .f { fill: none; stroke: var(--light-mark); stroke-width: 2; }
+.lt-curve .lam { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 5 4; }
+.lt-curve .mir { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 5; }
+.lt-curve .now { fill: var(--patch-blue); }
+.lt-say2 { color: var(--ink-2); margin: var(--s-3) 0 0; }
+.lt-read { border-collapse: collapse; width: 100%; font-size: var(--step-small); }
+.lt-read th, .lt-read td { text-align: left; padding: 6px var(--s-3) 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.lt-read th { font-weight: 400; color: var(--ink-2); width: 44%; }
+.lt-read td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lt-read .grp th { font-weight: 600; color: var(--ink); padding-top: var(--s-4); border-bottom-color: var(--ink-3); }
+#rt-canvas { width: 100%; height: clamp(260px, 40vw, 420px); display: block; background: var(--ground); border-radius: var(--radius); }

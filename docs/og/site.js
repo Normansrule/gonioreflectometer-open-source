@@ -327,6 +327,8 @@
   /* ---------- numbers from the repo ---------- */
   if (SITE.steps) { $("n-steps").dataset.count = SITE.steps; $("n-hours").dataset.count = Math.round(SITE.hours);
     $("n-cost").dataset.count = Math.round(SITE.plan_usd); }
+  if (SITE.envelope_mm) $("env-text").textContent = `square printed deck in nine tiles. With the outrigger and the scan post the whole machine is ${SITE.envelope_mm[0]} × ${SITE.envelope_mm[1]} × ${SITE.envelope_mm[2]} mm (from the 3D model). It needs a wall socket, a laptop on USB-C, and a room that can be darkened.`;
+  if (SITE.scan_views) $("scan-text").textContent = `A second camera looks down over the first. The table tilts and spins the object through five rings, ${SITE.scan_views} views; the software carves a shape from the outlines, then wraps the measured material around it.`;
   if (SITE.parts) { $("n-parts").dataset.count = SITE.parts; $("n-parts").textContent = SITE.parts; }
   if (SITE.plan_usd) $("costline").textContent = `Planned cost: ${usd(SITE.plan_usd)} of parts, under a hard cap of ${usd(SITE.cap_usd)}.`;
   if (SITE.steps) $("build-lead").textContent = `${SITE.steps} steps, about ${Math.round(SITE.hours)} hours of work and ${usd(SITE.plan_usd)} of parts. ` +

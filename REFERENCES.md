@@ -1,6 +1,6 @@
 # References
 
-523 sources. IDs are cited in docs, code and the BOM `Refs` column; each phase README lists its IDs. Accessed 2026-10-03/07. All figures are original.
+525 sources. IDs are cited in docs, code and the BOM `Refs` column; each phase README lists its IDs. Accessed 2026-10-03/07. All figures are original.
 
 | Prefix | Topic |
 |---|---|
@@ -276,6 +276,8 @@
 | **T57** | B. Karis, "Physically Based Shading on Mobile," Unreal Engine blog, 2014 (bibliographic; not fetched) | Analytic environment-BRDF fit for the viewer's approximate studio light (`render/raster.py`, `render-gl.js`) |
 | **T58** | K. Narkowicz, "ACES Filmic Tone Mapping Curve," blog, 2016 (bibliographic; not fetched) | Tone curve shared by the software and WebGL renderers |
 | **T59** | R. E. Kalman, "A New Approach to Linear Filtering and Prediction Problems," *Journal of Basic Engineering* 82(1):35–45, 1960 — [doi:10.1115/1.3662552](https://doi.org/10.1115/1.3662552) (bibliographic; not fetched) | Slip estimator: axis drift and belt creep from home-switch references (`gantry/slip.py`) |
+| **T60** | E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control," *IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*, pp. 5026–5033, 2012 — [doi:10.1109/IROS.2012.6386109](https://doi.org/10.1109/IROS.2012.6386109) (bibliographic; not fetched) | Rigid-body engine of the physics twin (`twin.py`) |
+| **T61** | P. P. Acarnley, *Stepping Motors: A Guide to Theory and Practice*, 4th ed., Institution of Electrical Engineers, 2002 (bibliographic; not fetched) | Hybrid stepper static torque law and loss of synchronism in the physics twin |
 
 ## Calibration, HDR, photometric stereo and 3D scanning
 

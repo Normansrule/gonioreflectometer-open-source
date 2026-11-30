@@ -47,7 +47,7 @@
   <div class="card" data-ui><canvas id="sim" width="900" height="560" tabindex="0" role="img" aria-label="3D machine view: arrow keys orbit, plus and minus zoom, 0 resets" aria-describedby="posetext"></canvas>
    <p class="sub" id="posetext" aria-live="polite" style="font-size:13px;margin:8px 0 0">–</p>
    <div class="phase" style="margin-top:10px"><button id="play">▶ Demo</button><button id="bspec">Specular pose</button><button id="bzero">Reset</button></div>
-   <label>Build stage <input id="build" type="range" min="1" max="17" value="17"><output></output></label>
+   <label>Build stage <input id="build-stage" type="range" min="1" max="17" value="17"><output></output></label>
    <p class="sub" id="buildinfo" style="font-size:13px;margin:2px 0 8px">–</p>
    <div class="status" id="partinfo" style="font-weight:400">Click any part: what it is, its stage, its parts list and 3D files.</div>
   </div>
@@ -228,7 +228,7 @@
 </main>
 </main>
 <footer class="site-foot">
- <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html" aria-current="page">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
+ <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html" aria-current="page">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="light.html">Slow motion and equations</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
  <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span><span>Figures are original drawings.</span></p>
 </footer>
 
@@ -350,7 +350,7 @@ function showPart(k) { const q = PARTS[k]; if (!q) return;
     `<a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/tree/main/phases/${q.st}/3d">3D files</a> · <a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/${q.st}/bom.csv">parts list</a> · <a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/tree/main/phases/${q.st}">checklist</a>`; }
 function pose() { return {m4: +m4.value, m3: +m3.value, m2: phase >= 8 ? +m2.value : 0, m1: phase >= 9 ? +m1.value : 0}; }
 function draw() {
-  const p = pose(), st = state(p), scan = mode === "scan", B = +$("build").value;
+  const p = pose(), st = state(p), scan = mode === "scan", B = +$("build-stage").value;
   g2.clearRect(0, 0, cv.width, cv.height);
   const ring = []; for (let k = 0; k <= 72; k++) { const a = k * 5; ring.push([150 * c(a), 150 * s(a), -144]); }
   if (B < 3) { $("partinfo").textContent = "Stages 01–02 are bench builds: power plate and controller."; }
@@ -598,9 +598,9 @@ function buildInfo(b) {
   const steps = st.ms.reduce((a, m) => a + m.steps.length, 0), done = st.ms.reduce((a, m) => a + m.steps.filter(s => P.done.includes(s.id)).length, 0);
   $("buildinfo").textContent = `Stage ${String(b).padStart(2, "0")} ${st.title} · ${st.ms.map(m => m.id).join(", ")} · ${done}/${steps} steps done`;
 }
-$("build").addEventListener("input", e => { const b = +e.target.value; e.target.nextElementSibling.textContent = b;
+$("build-stage").addEventListener("input", e => { const b = +e.target.value; e.target.nextElementSibling.textContent = b;
   setPhase(b >= 9 ? 9 : b >= 8 ? 8 : 6); buildInfo(b); });
-$("build").nextElementSibling.textContent = "17"; buildInfo(17);
+$("build-stage").nextElementSibling.textContent = "17"; buildInfo(17);
 setPhase(6); fillMats(); drawLobe(); drawSphere();
 </script>
 <script src="og/slip-lab.js" defer></script>

@@ -184,7 +184,7 @@ Temperature in phases/06-camera-light/design.md → Results.
 
 ## M19 · Mirror test
 
-First real data proves the angles are right. · 0/2 steps done · ~1 h hands-on · ~1 wk
+First real data proves the angles are right. · 0/3 steps done · ~3 h hands-on · ~1 wk
 
 ### M19.1 Mirror sweeps
 
@@ -235,6 +235,31 @@ Three errors in phases/06-camera-light/design.md → Results; commit.
 #### Record
 
 Both JSON reports in phases/06-camera-light/design.md → Results; commit.
+
+### M19.3 Physics twin against the machine
+
+**Time** 2 h · **Needs** `pip install "opengonio[twin]"` · kitchen scale (1 g) · one finished run folder from stage 07
+
+#### Do
+
+1. `opengonio twin params`: note the ASSUMED lines.
+2. Weigh the bought parts that ride on moving axes (tilt motor, spin motor, lamp head). Put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`.
+3. `opengonio twin compare RUN_FOLDER` on a real run.
+4. Set the twin's lost-step prediction for that run's plan (`opengonio twin plan`) against the events found in M19.2.
+
+#### Verify
+
+- [ ] Move-time mismatch ≤ 0.3 s RMS after the overhead is removed (design target, not yet measured).
+- [ ] The twin predicts lost steps if and only if M19.2 found lost-step events.
+
+#### If a check fails
+
+- Large mismatch: check the firmware rates and accelerations still equal `twin.yaml` (`make test`).
+- Twin says no lost steps but M19.2 found some: belt tension or a loose pulley; the twin has no belt model.
+
+#### Record
+
+Mismatch, weighed masses and the comparison in the stage results; commit.
 
 ## M20 · First reflectance curves
 

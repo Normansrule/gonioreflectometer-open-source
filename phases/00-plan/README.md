@@ -8,6 +8,120 @@ $63.96 · total so far $63.96 / $630
 
 [Design](design.md) · [Research](research.md) · [Parts list](bom.csv) · [3D files](3d/)
 
+## M00 · Laptop ready
+
+A Windows laptop with Ubuntu, the project folder and the USB bridge: everything later steps type into. · 0/4 steps done · ~1 h hands-on · ~1 wk
+
+### M00.1 Install Ubuntu on Windows (WSL)
+
+**Time** 20 min · **Needs** Windows 10 or 11 laptop · internet · administrator password
+
+#### Do
+
+1. Press the Windows key, type `PowerShell`, right-click *Windows PowerShell* → *Run as administrator* → *Yes*.
+2. Type `wsl --install -d Ubuntu` and press Enter. Wait until it says the installation finished.
+3. Restart the laptop when asked.
+4. After the restart an *Ubuntu* window opens by itself (if not: Windows key, type `Ubuntu`, Enter). It asks for a new user name: type a short lower-case name, Enter. Then a password twice (nothing shows while you type; that is normal). Write both down.
+5. In the Ubuntu window: `sudo apt update && sudo apt install -y git make python3-venv python3-pip usbutils` (asks for the password you just set).
+6. Paste into the Ubuntu window with right-click (or Ctrl+Shift+V); copy from it by selecting text and pressing Enter.
+
+#### Verify
+
+- [ ] In PowerShell: `wsl -l -v` lists `Ubuntu` with VERSION `2`.
+- [ ] In Ubuntu: `git --version` and `python3 --version` each print a version number.
+
+#### If a check fails
+
+- `wsl` is not recognized: Windows is too old; run Windows Update, restart, try again.
+- VERSION shows `1`: PowerShell (admin) `wsl --set-version Ubuntu 2`.
+- Error about virtualization: enable *Virtualization* (Intel VT-x / AMD-V) in the laptop's BIOS setup, then repeat.
+- macOS or Linux laptop: skip this step and M00.3; use the built-in Terminal; USB devices appear without a bridge.
+
+#### Record
+
+Nothing to record. `make done id=M00.1` works only after M00.2.
+
+### M00.2 Download the project
+
+**Time** 15 min · **Needs** M00.1 · internet
+
+#### Do
+
+1. In the Ubuntu window: `mkdir -p ~/projects && cd ~/projects`
+2. `git clone https://github.com/Normansrule/gonioreflectometer-open-source.git`
+3. `cd gonioreflectometer-open-source` (every later command is typed in this folder; a new Ubuntu window starts in your home folder, so type `cd ~/projects/gonioreflectometer-open-source` first).
+4. `make setup` (downloads the Python packages into the folder `.venv`; 3 to 10 min).
+5. `source .venv/bin/activate` (the prompt now starts with `(.venv)`; repeat in every new Ubuntu window).
+6. See the folder from Windows: in File Explorer's address bar type `\\wsl$\Ubuntu\home\<your user name>\projects` and press Enter.
+7. Your Windows Downloads folder, seen from Ubuntu, is `/mnt/c/Users/<your Windows name>/Downloads`.
+
+#### Verify
+
+- [ ] `ls` shows `README.md`, `Makefile`, `phases`, `software`.
+- [ ] `opengonio --help` prints the list of commands.
+- [ ] `opengonio doctor` lists the required software as found.
+
+#### If a check fails
+
+- `git clone` asks for a user name: the repository is private; sign in with `gh auth login` (`sudo apt install -y gh`) or ask the owner for access.
+- `make setup` fails with `ensurepip`: `sudo apt install -y python3-venv`, then `make setup` again.
+- `opengonio: command not found`: `source .venv/bin/activate` was not run in this window.
+
+#### Record
+
+Nothing to record; `make done id=M00.2`.
+
+### M00.3 USB bridge from Windows to Ubuntu
+
+**Time** 15 min · **Needs** M00.1 · PowerShell (administrator)
+
+#### Do
+
+1. PowerShell (administrator): `winget install --interactive --exact dorssel.usbipd-win` and click through the installer.
+2. `wsl --update`
+3. Close PowerShell and open a new administrator PowerShell (so it finds the new command).
+4. `usbipd list`
+5. How it is used later, for each board (M08.1, M09.1): `usbipd list` → find the board's BUSID (looks like `2-3`) → `usbipd bind --busid 2-3` (once per board) → `usbipd attach --wsl --busid 2-3` (again after every unplug, reset or flash). An Ubuntu window must be open while you attach.
+
+#### Verify
+
+- [ ] `usbipd list` prints a table with the columns BUSID, VID:PID, DEVICE, STATE.
+- [ ] In Ubuntu: `lsusb` prints at least one line.
+
+#### If a check fails
+
+- `winget` is not recognized: install *App Installer* from the Microsoft Store, or download the `.msi` from the usbipd-win releases page on GitHub (dorssel/usbipd-win) and run it.
+- `usbipd` is not recognized after installing: the PowerShell window is older than the install; open a new one.
+
+#### Record
+
+Nothing to record; `make done id=M00.3`.
+
+### M00.4 Open the control app (no hardware)
+
+**Time** 10 min · **Needs** M00.2
+
+#### Do
+
+1. In Ubuntu, in the project folder with `(.venv)` showing: `opengonio app`
+2. It prints an address starting `http://127.0.0.1:`. Hold Ctrl and click it, or copy it into Chrome or Edge on Windows.
+3. In the page: *Connect* → *Simulated machine* → *Home* → set a target → *Move*.
+4. Stop the app: click the Ubuntu window and press Ctrl+C.
+
+#### Verify
+
+- [ ] The page shows *Simulated machine* and the pose picture follows the move.
+- [ ] After Ctrl+C the Ubuntu prompt is back.
+
+#### If a check fails
+
+- Page does not load: the app is not running (the Ubuntu window must stay open) or the address was mistyped.
+- `Address already in use`: an earlier app is still running; close its window, or `opengonio app --port 8748`.
+
+#### Record
+
+Nothing to record; `make done id=M00.4`.
+
 ## M01 · Read and decide
 
 Know what you are building, why, and what to buy. · 0/4 steps done · ~3.6 h hands-on · ~1 wk
@@ -113,13 +227,14 @@ Tests, dry runs and the simulated machine work before any hardware. · 0/4 steps
 
 ### M02.1 Install
 
-**Time** 20 min · **Needs** laptop · internet
+**Time** 20 min · **Needs** M00.2 · internet
 
 #### Do
 
-1. In the repo folder: `make setup` (once).
-2. `source .venv/bin/activate` (every new terminal).
-3. `make all`
+1. Open Ubuntu; `cd ~/projects/gonioreflectometer-open-source`; `source .venv/bin/activate` (M00.2 made both).
+2. `git pull` (gets the newest version of the project).
+3. `make setup` (again only if `git pull` changed something).
+4. `make all` (builds the documents and runs every test: 5 to 15 min).
 
 #### Verify
 

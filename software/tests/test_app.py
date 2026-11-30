@@ -261,3 +261,45 @@ def test_material_preview_and_glb(tmp_path):
     assert doc["asset"]["extras"]["opengonio"]["kind"] == "none"
     assert respond(app, "POST", "/api/fit", "", {"run": job.name})[0] == 400          # fit.py refuses relative values
     assert respond(app, "GET", "/api/material", "run=../../etc", {})[0] == 409
+
+
+def test_physics_twin_simulates_the_move_without_moving_the_machine(api):
+    pytest.importorskip("mujoco")
+    assert api("/api/connect", {"mode": "sim", "material": "ptfe"})[0] == 200
+    assert api("/api/home", {})[0] == 200
+    before = api("/api/state")[1]["position"]
+    code, r = api("/api/twin", {"pose": {"M4": before["M4"] + 60}})
+    assert code == 200 and r["available"] and r["moving"] == ["M4"] and len(r["t"]) == len(r["lag_deg"]["M4"]) <= 420
+    assert r["metrics"]["move_s"] > 5 and not r["metrics"]["lost_steps"] and "Simulation" in r["note"] and r["assumed"]
+    assert api("/api/state")[1]["position"] == before                               # nothing moved
+    code, err = api("/api/twin", {"pose": {"M4": 500}})
+    assert code >= 400 and "travel" in err["error"]
+
+
+def test_security_headers_and_body_limit(api):
+    """Every response carries the browser protections; the page has no inline script; oversized bodies are refused."""
+    import http.client
+    import re
+    from opengonio.app.server import MAX_BODY, SECURITY_HEADERS
+    port = api.app and int(api.__closure__[0].cell_contents.rsplit(":", 1)[1])
+    for path in ("/", "/api/state", "/app.js"):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("GET", path)
+        r = c.getresponse()
+        r.read()
+        for k, v in SECURITY_HEADERS.items():
+            assert r.getheader(k) == v, (path, k)
+        assert r.getheader("X-Content-Type-Options") == "nosniff"
+    csp = SECURITY_HEADERS["Content-Security-Policy"]
+    assert "script-src 'self'" in csp and "'unsafe-eval'" not in csp and "frame-ancestors 'none'" in csp
+    assert "'unsafe-inline'" not in csp.split("script-src")[1].split(";")[0]
+    html = (STATIC / "index.html").read_text()
+    assert not re.search(r"<script(?![^>]*\bsrc=)", html)          # the policy would block an inline script
+    assert not re.search(r"\son[a-z]+\s*=", html)                   # and inline event handlers
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    c.putrequest("POST", "/api/home")
+    c.putheader("Content-Type", "application/json")
+    c.putheader("Content-Length", str(MAX_BODY + 1))
+    c.endheaders()
+    r = c.getresponse()
+    assert r.status == 400 and b"too large" in r.read()

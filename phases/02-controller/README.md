@@ -58,26 +58,33 @@ Commit the dated BOM.
 
 ## M08 · One motor turns from the laptop
 
-Laptop → USB-C → SKR Pico (grblHAL) → motor works on the bench. · 0/3 steps done · ~1 h hands-on · ~1 wk
+Laptop → USB-C → SKR Pico (grblHAL) → motor works on the bench. · 0/3 steps done · ~1.2 h hands-on · ~1 wk
 
 ### M08.1 USB-C into Ubuntu
 
-**Time** 15 min · **Needs** CTL-01 SKR Pico · CTL-03 USB-C cable · Windows PowerShell (admin)
+**Time** 15 min · **Needs** CTL-01 SKR Pico · CTL-03 USB-C cable · M00.3 (usbipd) · PowerShell (administrator) · an open Ubuntu window
 
 #### Do
 
-1. Plug the SKR Pico into the laptop by USB-C (no motor power needed: its schematic feeds USB 5 V into the logic supply through a diode; if no LED lights, check the USB-C cable carries data; the board gets motor power only in M08.3).
-2. PowerShell (admin): `usbipd list` (the board shows as 2e8a:…); `usbipd bind --busid <busid>`; `usbipd attach --wsl --busid <busid>`.
-3. Ubuntu: `sudo usermod -aG dialout $USER && newgrp dialout`; `ls /dev/ttyACM*`.
+1. Nothing else connected to the SKR Pico: no motor power, no motors.
+2. USB-C cable: small end into the SKR Pico's USB-C socket, other end into the laptop. The board's schematic feeds USB 5 V into the logic supply through a diode, so it powers up from USB alone.
+3. PowerShell (administrator): `usbipd list`. Find the line whose VID:PID starts `2e8a:` (Raspberry Pi RP2040). Read its BUSID at the start of the line, for example `2-3`.
+4. `usbipd bind --busid 2-3` (your BUSID; once per board; STATE becomes *Shared*).
+5. `usbipd attach --wsl --busid 2-3` (STATE becomes *Attached*).
+6. Ubuntu (first time only): `sudo usermod -aG dialout $USER`, then close the Ubuntu window and open a new one (the permission applies to new windows); `cd ~/projects/gonioreflectometer-open-source && source .venv/bin/activate`.
+7. `lsusb` (the board's line shows `2e8a`); `ls /dev/ttyACM*` (a serial port appears once firmware is on the board, M08.2).
 
 #### Verify
 
-- [ ] The board is listed (as RP2 Boot or a serial port).
+- [ ] `usbipd list` shows the `2e8a:` line as *Attached*.
+- [ ] `lsusb` in Ubuntu shows a line with `2e8a`.
 
 #### If a check fails
 
-- Not listed in `usbipd list`: charge-only cable; swap it.
-- Vanishes after replug or flashing: run `usbipd attach` again (needed after every re-enumeration).
+- No `2e8a:` line in `usbipd list`: charge-only cable (swap it), or try another USB port on the laptop.
+- No LED on the board: same causes; the board gets motor power only in M08.3.
+- `usbipd attach` says no WSL distribution is running: open the Ubuntu window first.
+- The board vanishes from Ubuntu after an unplug, RESET or flashing: run `usbipd attach --wsl --busid …` again (the BUSID can change when the board restarts in another mode: check `usbipd list`).
 
 #### Record
 
@@ -85,13 +92,21 @@ Tick the boxes; `make done id=M08.1`.
 
 ### M08.2 Flash grblHAL
 
-**Time** 25 min · **Needs** M08.1 · BOOT jumper cap
+**Time** 40 min · **Needs** M08.1 · BOOT jumper cap
 
 #### Do
 
-1. `bash scripts/controller.sh flash` and follow its four steps: build the .uf2 in the grblHAL Web Builder (board BTT SKR Pico 1.0, 4 axes), BOOT jumper on, RESET, copy the .uf2 onto `RPI-RP2`, jumper off, RESET.
-2. `bash scripts/controller.sh settings` (sends `firmware/grblhal/settings.txt`, then prints `$$`).
-3. `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; set `lights.white.output` (HE) and `lights.multispectral.output` (HB) in `software/config/machine.yaml` if they differ from 4 and 3.
+1. **Build the firmware file.** Ubuntu: `bash scripts/controller.sh flash` prints the four steps and the Web Builder address. Open that address in the Windows browser.
+2. In the Web Builder choose: driver RP2040; board *BTT SKR Pico 1.0*; axes 4 (X Y Z A); Trinamic driver support on; spindle and coolant off if the page allows it (the heater and fan outputs then stay free for the lamps). Exact names of the page's buttons: [TBD] at first use; write them in `phases/02-controller/design.md`.
+3. Generate and download. A file ending `.uf2` lands in the Windows *Downloads* folder.
+4. **Put the board in boot mode.** Unplug the USB-C cable from the board. Push the jumper cap onto the two pins marked BOOT. Plug USB-C back in. Press the RESET button once.
+5. Do **not** attach the board to Ubuntu now: in boot mode it must stay with Windows. File Explorer shows a new drive named `RPI-RP2`.
+6. **Copy.** Drag the `.uf2` file from *Downloads* onto the `RPI-RP2` drive. The drive closes by itself after a few seconds: the board has restarted with grblHAL.
+7. **Leave boot mode.** Pull the BOOT jumper cap off (store it on one pin only). Press RESET.
+8. **Hand the board to Ubuntu.** PowerShell (administrator): `usbipd list` (the board has a new line: bind it if STATE is *Not shared*), then `usbipd attach --wsl --busid <busid>`.
+9. Ubuntu: `ls /dev/ttyACM*` shows a port (usually `/dev/ttyACM0`). The software finds it by itself (`port: auto` in `software/config/machine.yaml`).
+10. **Settings.** `bash scripts/controller.sh settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).
+11. **Lamp outputs.** `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`; save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).
 
 #### Verify
 
@@ -102,7 +117,8 @@ Tick the boxes; `make done id=M08.1`.
 #### If a check fails
 
 - `error:` on a settings line: that number doesn't exist in your build (an option was left out in the Web Builder); rebuild with 4 axes and the Trinamic driver, or remove the line and note it in design.md.
-- No `RPI-RP2` drive: BOOT jumper not on the right pins, or RESET not pressed after fitting it.
+- `RPI-RP2` does not appear: the board is attached to Ubuntu (PowerShell: `usbipd detach --busid <busid>`), or the jumper is on the wrong pins, or RESET was not pressed after fitting it.
+- `opengonio send` says no port found: the board is not attached (`usbipd attach` again) or the window lacks the dialout permission (M08.1).
 
 #### Record
 
@@ -137,17 +153,20 @@ Note the result under C7 in `test.csv`.
 
 ## M09 · Keypads work with the laptop
 
-Membrane keys on the ESP32-S3 hub drive the machine. · 0/3 steps done · ~1.1 h hands-on · ~1 wk
+Membrane keys on the ESP32-S3 hub drive the machine. · 0/3 steps done · ~1.2 h hands-on · ~1 wk
 
 ### M09.1 Hub firmware
 
-**Time** 15 min · **Needs** CTL-02 ESP32-S3 · CTL-03 USB-C cable
+**Time** 25 min · **Needs** CTL-02 ESP32-S3 · CTL-03 USB-C cable · M00.3 (usbipd) · internet (downloads MicroPython)
 
 #### Do
 
-1. Plug the ESP32-S3's **USB** connector (not UART) into the laptop; WSL: `usbipd attach` it too (303a:…).
-2. Read the module can: N8R8 / N16R8 → `bash scripts/hub.sh flash oct`; otherwise `bash scripts/hub.sh flash plain`.
-3. Press RST, then `bash scripts/hub.sh`.
+1. The ESP32-S3 board has two USB-C sockets. Plug the cable into the one marked **USB** (not UART or COM), other end into the laptop.
+2. PowerShell (administrator): `usbipd list`; find the line with VID `303a:` (Espressif); `usbipd bind --busid <busid>`; `usbipd attach --wsl --busid <busid>`.
+3. Ubuntu: `ls /dev/ttyACM*` shows a port for it. If the SKR Pico is attached too there are two ports; the scripts tell them apart by the USB maker number.
+4. Read the print on the metal can of the module: `N8R8` or `N16R8` → `bash scripts/hub.sh flash oct`; anything else → `bash scripts/hub.sh flash plain`. The script downloads MicroPython (version pinned in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.
+5. The board restarts after writing and drops off Ubuntu: `usbipd attach --wsl --busid <busid>` again.
+6. Press the board's RST button, then `bash scripts/hub.sh` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
 
 #### Verify
 
@@ -155,8 +174,10 @@ Membrane keys on the ESP32-S3 hub drive the machine. · 0/3 steps done · ~1.1 h
 
 #### If a check fails
 
-- Flash can't connect: hold BOOT, tap RST, release BOOT (download mode), run it again.
+- Flash can't connect: hold BOOT, tap RST, release BOOT (download mode); `usbipd attach` again (the mode change re-enumerates the board); run the flash command again.
 - `mpremote` can't find it: `ls /dev/ttyACM*` empty → attach with usbipd again.
+- Download fails: no internet inside Ubuntu; check with `curl -I https://micropython.org`.
+- No `303a:` line: the cable is in the UART socket; move it to USB.
 
 #### Record
 

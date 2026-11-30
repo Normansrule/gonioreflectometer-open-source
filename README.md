@@ -9,8 +9,18 @@ Measures how materials reflect light — the bidirectional reflectance distribut
 <p>
 <a href="https://normansrule.github.io/gonioreflectometer-open-source/app/"><img src="docs/assets/buttons/app.svg" height="44" alt="Open the app in your browser (simulated machine)"></a>
 <a href="https://normansrule.github.io/gonioreflectometer-open-source/"><img src="docs/assets/buttons/website.svg" height="44" alt="Website"></a>
-<a href="https://normansrule.github.io/gonioreflectometer-open-source/build.html"><img src="docs/assets/buttons/manual.svg" height="44" alt="Build manual, 25 steps"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/build.html"><img src="docs/assets/buttons/manual.svg" height="44" alt="Build manual: 25 assembly pages and every step from laptop setup to first measurement"></a>
 <a href="https://normansrule.github.io/gonioreflectometer-open-source/wiring.html"><img src="docs/assets/buttons/wiring.svg" height="44" alt="Wiring guide"></a>
+</p>
+<p>
+<b>Explore:</b>&nbsp;
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/xr.html"><img src="docs/assets/buttons/trainer.svg" height="44" alt="AR and VR trainer: axis arcs, light paths and the BRDF lobe, 5 lessons (runs in the browser; not yet run on a headset)"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/light.html"><img src="docs/assets/buttons/light.svg" height="44" alt="Slow motion: one beam from lamp to number, and every equation derived"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/lab.html"><img src="docs/assets/buttons/lab.svg" height="44" alt="Lab: interactive physics of the measurement"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/render.html"><img src="docs/assets/buttons/render.svg" height="44" alt="Render: the fitted material on a scanned object, live"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/machine.html"><img src="docs/assets/buttons/machine.svg" height="44" alt="3D machine: move the four axes"></a>
+<a href="https://normansrule.github.io/gonioreflectometer-open-source/inside.html"><img src="docs/assets/buttons/inside.svg" height="44" alt="How it works, step by step"></a>
+<a href="https://github.com/Normansrule/gonioreflectometer-open-source/wiki"><img src="docs/assets/buttons/wiki.svg" height="44" alt="Wiki: all the detail"></a>
 </p>
 <p>
 <b>Desktop app:</b>&nbsp;
@@ -33,6 +43,9 @@ Unzip and run `OpenGonio`: it opens the control app on the simulated machine, no
 - **A control app** in the browser or a desktop window: connect, home, jog, light, capture and see the curve ([Website and app](#website-and-app)).
 - **Graphics:** the fitted material on the scanned object as a `.glb` for Blender, Unity, Unreal or three.js, and a live renderer in the browser ([Render page](docs/render.html), `opengonio render`).
 - **Training in AR and VR:** axis arcs with their limits, light paths and the BRDF lobe, in a headset or in the browser ([AR and VR page](docs/xr.html), [wiki](wiki/XR-training.md)). Runs in a desktop browser; not yet run on a headset.
+- **Physics twin:** the four axes as rigid bodies with stepper drives, in the MuJoCo engine: move times, lag, torque margin and gravity sag before the hardware exists ([wiki](wiki/Physics-twin.md)). Checked against closed-form physics; not yet compared with the machine.
+- **Derivations:** every equation the software uses, step by step ([wiki](wiki/Derivations.md)).
+- **Accessibility and security:** tested against WCAG 2.2 level AA (0 automated violations on 12 pages, light and dark; no screen-reader review yet): [wiki](wiki/Accessibility.md). App protections and how to report a flaw: [SECURITY.md](SECURITY.md).
 - **Every control works without hardware.** A simulated machine with a hidden table error runs the whole chain; `make sim` ends `ALL PASS`.
 - **Honest numbers.** Every claim says whether it is simulated, modeled or measured ([Status](#status)).
 
@@ -471,7 +484,7 @@ Pin numbers as in Espressif's user guide (J1 on one long edge, J3 on the other).
 ## Build
 
 <!-- next:start -->
-**Next step: [M01.1 Get the papers](phases/00-plan/README.md#m011-get-the-papers)** · 20 min · 0 of 157 steps done
+**Next step: [M00.1 Install Ubuntu on Windows (WSL)](phases/00-plan/README.md#m001-install-ubuntu-on-windows-wsl)** · 20 min · 0 of 163 steps done
 <!-- next:end -->
 
 Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make next` prints the next step; `make done id=M05.1` ticks it and closes its issue.
@@ -481,18 +494,18 @@ Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make
 <!-- phases:start -->
 | # | Stage | Milestones | Hours | Done | Cost |
 |---:|---|---|---:|---:|---:|
-| 00 | [Plan](phases/00-plan/) | M01 Read and decide, M02 Software runs on the laptop, M03 CAD and printer ready | 6.7 h | 0/12 | $64 |
+| 00 | [Plan](phases/00-plan/) | M00 Laptop ready, M01 Read and decide, M02 Software runs on the laptop, M03 CAD and printer ready | 7.7 h | 0/16 | $64 |
 | 01 | [Power](phases/01-power/) | M04 Order and check power parts, M05 Wire the power, M06 First power-on | 2.5 h | 0/8 | $67 |
-| 02 | [Controller and buttons](phases/02-controller/) | M07 Order controller parts, M08 One motor turns from the laptop, M09 Keypads work with the laptop, M10 Controller box closed | 4.5 h | 0/12 | $71 |
+| 02 | [Controller and buttons](phases/02-controller/) | M07 Order controller parts, M08 One motor turns from the laptop, M09 Keypads work with the laptop, M10 Controller box closed | 4.9 h | 0/12 | $71 |
 | 03 | [Frame](phases/03-frame/) | M11 Print and join the deck, M12 Assemble the frame | 2.8 h | 0/5 | $22 |
 | 04 | [Light arm (M4)](phases/04-light-arm/) | M13 Ring drive built, M14 Light arm homes and repeats | 5.4 h | 0/9 | $77 |
 | 05 | [Table (M3)](phases/05-table/) | M15 Table axis built, M16 Table homes and repeats | 3.2 h | 0/7 | $24 |
-| 06 | [Camera and light](phases/06-camera-light/) | M17 Camera sees the zero point, M18 Lamp on and safe, M19 Mirror test, M20 First reflectance curves | 6.2 h | 0/12 | $116 |
+| 06 | [Camera and light](phases/06-camera-light/) | M17 Camera sees the zero point, M18 Lamp on and safe, M19 Mirror test, M20 First reflectance curves | 8.2 h | 0/13 | $116 |
 | 07 | [Calibrate → game material](phases/07-calibrate/) | M21 Dark box, M22 Camera response and angle calibration, M23 Brightness calibration, M24 First game material | 4.8 h | 0/11 | $40 |
 | 08 | [Tilt (M2)](phases/08-tilt/) | M25 Tilt yoke built and homed, M26 Full isotropic scan | 3.8 h | 0/8 | $9 |
 | 09 | [Spin (M1)](phases/09-spin/) | M27 Spin wired and homed, M28 Anisotropic material measured | 2.3 h | 0/5 | $12 |
 | 10 | [Colour add-ons (optional)](phases/10-color/) | M29 Spectral sensor (optional kit), M30 LED bank and polarizers (optional kit) | 5.5 h | 0/8 | — |
-| 11 | [3D scan: capture](phases/11-scan-capture/) | M31 Scan hardware, M32 Camera position calibrated, M33 First full scan | 2.5 h | 0/7 | $2 |
+| 11 | [3D scan: capture](phases/11-scan-capture/) | M31 Scan hardware, M32 Camera position calibrated, M33 First full scan | 2.8 h | 0/8 | $2 |
 | 12 | [3D scan: mesh](phases/12-scan-mesh/) | M34 Quick 3D preview, M35 Full mesh | 2.2 h | 0/6 | — |
 | 13 | [Material on the 3D model](phases/13-object-material/) | M36 Textures on the mesh, M37 Object in a game engine | 6 h | 0/4 | — |
 | 14 | [Laptop app](phases/14-laptop-app/) | M38 Control page, M39 Presets and resume | 16 h | 0/6 | — |

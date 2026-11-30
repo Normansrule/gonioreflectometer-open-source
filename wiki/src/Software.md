@@ -24,6 +24,7 @@ opengonio curve data/sim/plastic           # reflectance curve
 | pyserial | USB link to the motor board and the hub | `pip install "opengonio[hw]"` | simulator only |
 | pywebview | control app in its own window | `pip install "opengonio[desktop]"` | the app opens in the browser |
 | segno | QR code to pair a phone | `pip install "opengonio[lan]"` | type the address by hand |
+| MuJoCo | physics twin: rigid bodies and stepper drives (`opengonio twin`, the app's Physics twin panel) | `pip install "opengonio[twin]"` | no twin; everything else works |
 | COLMAP | dense 3D reconstruction from the scan photos | from colmap.github.io | visual hull only |
 | CadQuery | regenerating the printed parts | `pip install cadquery` | use the STEP and STL files in the repository |
 | LaTeX (latexmk, biber), pandoc | paper PDF, Word and wiki exports | system packages | `make paper` and `make export` are skipped |

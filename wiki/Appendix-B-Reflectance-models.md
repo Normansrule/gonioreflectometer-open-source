@@ -87,3 +87,5 @@ Background papers and sources, by topic. Format: APA reference — *what this pr
 - Karis, B. (2014). *Physically based shading on mobile*. — *Analytic environment-BRDF fit for the viewer's approximate studio light (`render/raster.py`, `render-gl.js`)* `[T57]`
 - Narkowicz, K. (2016). *ACES filmic tone mapping curve*. — *Tone curve shared by the software and WebGL renderers* `[T58]`
 - Kalman, R. E. (1960). A new approach to linear filtering and prediction problems. *Journal of Basic Engineering*, *82*(1), 35–45. https://doi.org/10.1115/1.3662552 — *Slip estimator: axis drift and belt creep from home-switch references (`gantry/slip.py`)* `[T59]`
+- Todorov, E., Erez, T., & Tassa, Y. (2012). MuJoCo: A physics engine for model-based control. *IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*, 5026–5033. https://doi.org/10.1109/IROS.2012.6386109 — *Rigid-body engine of the physics twin (`twin.py`)* `[T60]`
+- Acarnley, P. P. (2002). *Stepping motors: A guide to theory and practice* (4th ed.). — *Hybrid stepper static torque law and loss of synchronism in the physics twin* `[T61]`

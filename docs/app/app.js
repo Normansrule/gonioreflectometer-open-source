@@ -321,6 +321,43 @@
   }
   let grabT = 0; const grabSoon = () => { clearTimeout(grabT); grabT = setTimeout(grab, 150); };
 
+  /* ---------- physics twin: simulate the next move (opengonio/twin.py); nothing moves ---------- */
+  const TWIN_COL = { M4: "#29c79e", M3: "#f2a833", M2: "#9e85f2", M1: "#549efa" };
+  function twinDraw(r) {
+    const W = Math.max(280, Math.round($("twin-chart").clientWidth || 640)), H = W < 480 ? 150 : 180;    // real pixels: labels stay 11 px on a phone
+    $("twin-chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const L = 46, Rm = 10, T = 12, B = 26, t = r.t, tmax = t[t.length - 1] || 1;
+    const all = r.moving.flatMap(k => r.lag_deg[k]), lim = Math.max(0.03, ...all.map(Math.abs)) * 1.15;
+    const x = v => L + (W - L - Rm) * v / tmax, y = v => T + (H - T - B) * (0.5 - v / (2 * lim));
+    let s = `<title id="twin-chart-t">Simulated position error during the move</title>`;
+    s += `<rect class="band" x="${L}" y="${y(0.02)}" width="${W - L - Rm}" height="${y(-0.02) - y(0.02)}"/>`;
+    s += `<line class="axis" x1="${L}" y1="${y(0)}" x2="${W - Rm}" y2="${y(0)}"/><line class="axis" x1="${x(r.metrics.move_s)}" y1="${T}" x2="${x(r.metrics.move_s)}" y2="${H - B}"/>`;
+    s += `<text x="${L - 6}" y="${y(lim / 1.15) + 4}" text-anchor="end">+${(lim / 1.15).toFixed(2)}°</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">0</text>`;
+    s += `<text x="${L - 6}" y="${y(-lim / 1.15) + 4}" text-anchor="end">−${(lim / 1.15).toFixed(2)}°</text>`;
+    s += `<text x="${L}" y="${H - 8}">0 s</text><text x="${W - Rm}" y="${H - 8}" text-anchor="end">${tmax.toFixed(1)} s</text>`;
+    s += `<text x="${x(r.metrics.move_s) - 4}" y="${T + 10}" text-anchor="end">move ends</text>`;
+    r.moving.forEach(k => { s += `<path stroke="${TWIN_COL[k]}" d="${r.lag_deg[k].map((v, i) => (i ? "L" : "M") + x(t[i]).toFixed(1) + " " + y(v).toFixed(1)).join("")}"/>`; });
+    $("twin-chart").innerHTML = s;
+    $("twin-grid").innerHTML = r.moving.map(k => { const m = r.metrics.axes[k], e = m.final_error_deg;
+      return `<div class="tcell${m.lost_cycles ? " due" : ""}" role="group" aria-label="${k} ${NAMES[k]}, simulated">` +
+        `<div class="top"><span class="ax" style="color:${TWIN_COL[k]}">${k}<small>${NAMES[k]}</small></span>` +
+        `<span class="bound num">${m.lost_cycles ? "lost steps" : (e >= 0 ? "+" : "−") + Math.abs(e).toFixed(3) + "°"}<small>at rest</small></span></div>` +
+        `<p class="meta">lags up to ${m.peak_lag_deg.toFixed(3)}° while moving<br>uses ${Math.round(m.peak_torque_fraction * 100)} % of the motor's torque<br>` +
+        `${m.settle_after_move_s > 0.01 ? "settles " + m.settle_after_move_s.toFixed(2) + " s after the move" : "inside ±0.02° when the move ends"}</p></div>`; }).join("");
+  }
+  $("twin-run").addEventListener("click", async () => {
+    const note = $("twin-note"); $("twin-run").disabled = true; note.textContent = "Simulating…";
+    try {
+      const r = await api("/api/twin", { pose: pick(target) });
+      if (!r.available) { $("twin-out").hidden = true; note.textContent = "The physics twin is not installed here: " + r.reason; return; }
+      if (!r.moving.length) { $("twin-out").hidden = true; note.textContent = "The target equals the current pose: change an axis above, then simulate."; return; }
+      $("twin-out").hidden = false; twinDraw(r);
+      note.textContent = `${r.note} Move of ${r.metrics.path_deg.toFixed(1)}° takes ${r.metrics.move_s.toFixed(2)} s. Lines: simulated minus commanded angle; grey band ±0.02°. ` +
+        `${r.assumed.length} of ${r.parameters} model parameters are assumed, not measured.`;
+    } catch (e) { $("twin-out").hidden = true; note.textContent = "Could not simulate: " + (e.message || e); }
+    finally { $("twin-run").disabled = false; }
+  });
+
   /* ---------- moves ---------- */
   function move() { act("/api/move", { pose: pick(target) }, () => { dirty.clear(); grabSoon(); }); }
   $("move").addEventListener("click", move);

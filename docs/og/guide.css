@@ -253,3 +253,31 @@ code { font-size: 0.9em; background: var(--ground-3); padding: 0 4px; border-rad
 .pw-buy li { overflow-wrap: anywhere; }
 .pw-id { font-family: ui-monospace, monospace; font-size: 0.85em; color: var(--ink-2); margin-right: var(--s-1); }
 .pw-where { color: var(--ink-3); }
+
+/* build.html: every step, in order */
+.every { max-width: 1240px; margin: var(--s-9) auto 0; padding: 0 var(--margin); }
+.every h2 { font-size: var(--step-head); margin-bottom: var(--s-3); }
+.every-tools { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; margin: var(--s-5) 0; }
+.every-tools input { flex: 1 1 260px; min-height: 44px; min-width: 0; background: var(--ground-2); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 var(--s-3); font: inherit; }
+.every-tools span { color: var(--ink-2); font-size: var(--step-small); }
+.ev-stage { background: var(--ground-2); border-radius: var(--radius); margin-bottom: var(--s-2); }
+.ev-stage > summary { cursor: pointer; padding: var(--s-4) var(--s-5); display: flex; gap: var(--s-4); align-items: baseline; min-height: 44px; }
+.ev-stage > summary .ev-no { font-variant-numeric: tabular-nums; color: var(--light-text); font-weight: 600; }
+.ev-stage > summary .ev-t { font-weight: 600; font-size: var(--step-lead); flex: 1; }
+.ev-stage > summary .ev-c { color: var(--ink-2); font-size: var(--step-small); white-space: nowrap; }
+.ev-safe, .ev-ms { margin: 0 var(--s-5) var(--s-5); }
+.ev-safe { color: var(--ink-2); max-width: 90ch; }
+.ev-ms h3 { font-size: 1.25rem; margin: var(--s-5) 0 var(--s-1); }
+.ev-goal { color: var(--ink-2); margin: 0 0 var(--s-3); }
+.ev-step { background: var(--ground-3); border-radius: var(--radius); padding: var(--s-4) var(--s-5); margin-top: var(--s-3); scroll-margin-top: 80px; min-width: 0; }
+.ev-step h4 { font-size: 1.0625rem; margin: 0 0 var(--s-3); }
+.ev-step h4 small { font-weight: 400; color: var(--ink-2); margin-left: var(--s-2); }
+.ev-step h5 { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); margin: var(--s-3) 0 var(--s-1); letter-spacing: 0.02em; }
+.ev-step ul, .ev-step ol { margin: 0; padding-left: 1.3rem; max-width: 96ch; }
+.ev-step li { margin: 6px 0; overflow-wrap: anywhere; }
+.ev-step code { font-size: 0.875em; background: var(--ground); padding: 1px 5px; border-radius: 2px; overflow-wrap: anywhere; }
+.ev-part.do ol { font-size: 1.0625rem; }
+.ev-part.fail li, .ev-part.need li, .ev-rec { color: var(--ink-2); }
+.ev-rec { margin: var(--s-3) 0 0; font-size: var(--step-small); }
+.book.printing .every { display: none; }
+@media print { .every { display: none; } }

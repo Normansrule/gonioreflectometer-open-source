@@ -197,6 +197,7 @@
       return M; });
   }
   /** What the lessons do on their own (headset, or "Play" in the page): t in seconds. */
+  const REDUCE = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   function animate(R, s, t) {
     const tri = (period, lo, hi) => { const k = (t % period) / period; return lo + (hi - lo) * (k < 0.5 ? 2 * k : 2 - 2 * k); };
     const [a0, a1] = R.ranges.M4, p = { M1: 0, M2: 90, M3: 0, M4: 90 };
@@ -297,9 +298,15 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
       else if (d && d.pts.length) n.textContent = s.data.label + ": " + d.pts.length + " points at θi = " + d.theta_i + "°.";
       else n.textContent = s.data.label + ": no rows within 5° of this θi. Rows exist at θi = " + (d ? d.have.join("°, ") + "°" : "–") + ".";
     }
+    let rec = null;                                          // a page recording: the same log a headset session writes
     function pageFrame(t) {
       if (s.xr) return;
       s.clock = t / 1000;
+      if (rec) {
+        if (rec.last) rec.log.dts.push(t - rec.last); rec.last = t;
+        if (!rec.log.lessons_seen.includes(LESSONS[s.lesson].id)) rec.log.lessons_seen.push(LESSONS[s.lesson].id);
+        if (t - rec.t0 >= rec.ms) finishRecording();
+      }
       if (s.play) { animate(R, s, s.clock); syncSliders(); } else if (s.lesson === 4) s.sweep = s.pose.M4;
       const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
       if (w && h) {
@@ -314,6 +321,13 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
       requestAnimationFrame(pageFrame);
     }
 
+    function finishRecording() {
+      const log = rec.log, dts = log.dts; delete log.dts; rec = null;
+      log.ended = new Date().toISOString(); log.framebuffer = [canvas.width, canvas.height]; log.frame_times = summary(dts); s.logs.push(log);
+      s.play = $("xr-play").checked; $("xr-rec").disabled = false;
+      $("xr-log").textContent = JSON.stringify(log, null, 1); $("xr-save").disabled = false;
+      status("Page recording ended: " + log.frame_times.frames + " frames, " + (log.frame_times.fps || 0) + " frames per second.");
+    }
     /* ----- controls ----- */
     const sliders = { M4: $("xr-m4"), M3: $("xr-m3"), M2: $("xr-m2"), M1: $("xr-m1") };
     Object.keys(sliders).forEach(k => { const e = sliders[k]; e.min = R.ranges[k][0]; e.max = R.ranges[k][1]; e.step = 1; e.value = s.pose[k];
@@ -369,8 +383,8 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
       const front = [0, floor ? 0.75 : -0.45, -0.75];        // no alignment: the zero point 0.75 m ahead, at bench height
       s.placement = place(R, front, add(front, [0.35, 0, 0]));
       s.align = mode === "immersive-ar" && $("xr-align").checked ? { pts: [], src: null } : null;
-      s.xr = session; s.play = true; setLesson(0);
-      const log = { mode, started: new Date().toISOString(), user_agent: navigator.userAgent, reference_space: floor ? "local-floor" : "local",
+      s.xr = session; s.play = !REDUCE.matches; setLesson(0);   /* reduced motion: a still scene; pinch still steps the lessons */
+      const log = { mode, reduced_motion: REDUCE.matches, started: new Date().toISOString(), user_agent: navigator.userAgent, reference_space: floor ? "local-floor" : "local",
                     views: 0, framebuffer: null, alignment: null, occlusion: mode === "immersive-ar" && s.occlude, lessons_seen: [], dts: [] };
       let last = 0, t0 = 0, pending = null;
       session.addEventListener("select", ev => { pending = ev.inputSource; });
@@ -393,7 +407,7 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
           else if (!s.align) setLesson(s.lesson + 1);
           pending = null;
         }
-        s.clock = (t - t0) / 1000; animate(R, s, s.clock);
+        s.clock = (t - t0) / 1000; if (s.play) animate(R, s, s.clock);
         if (!log.lessons_seen.includes(LESSONS[s.lesson].id)) log.lessons_seen.push(LESSONS[s.lesson].id);
         const layer = session.renderState.baseLayer;
         gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
@@ -413,6 +427,12 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
       if (ok) btn.addEventListener("click", () => { if (s.xr) s.xr.end(); else enter(mode); });
     }
     await offer("immersive-ar", $("xr-ar"), $("xr-ar-note")); await offer("immersive-vr", $("xr-vr"), $("xr-vr-note"));
+    $("xr-rec").addEventListener("click", () => {          // no headset needed: record the page view for 10 s
+      if (rec || s.xr) return;
+      rec = { t0: performance.now(), ms: 10000, last: 0, log: { mode: "page", started: new Date().toISOString(), user_agent: navigator.userAgent,
+              reference_space: null, views: 1, framebuffer: null, alignment: null, occlusion: false, lessons_seen: [], dts: [] } };
+      s.play = true; $("xr-rec").disabled = true; status("Recording the page view for 10 seconds…");
+    });
     $("xr-save").addEventListener("click", () => { const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(s.logs, null, 1)], { type: "application/json" })); a.download = "opengonio-xr-log.json"; a.click(); URL.revokeObjectURL(a.href); });
     status(navigator.xr ? "Ready. Headset buttons are enabled where the browser offers them." : "Ready. This browser has no WebXR: the page view works; open the page in a headset browser for AR or VR.");

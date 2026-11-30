@@ -105,7 +105,7 @@
    <rect class="camera" x="164" y="-12" width="22" height="24"/>
    <text class="lbl" x="176" y="32" text-anchor="middle">camera</text>
    <circle class="lamp-halo" id="lamp-halo" r="20"/>
-   <circle class="lamp" id="lamp" r="9" tabindex="0" role="slider" aria-label="Lamp angle M4" aria-valuemin="20" aria-valuemax="324"/>
+   <circle class="lamp" id="lamp" r="9" tabindex="0" role="slider" aria-label="Lamp angle M4" aria-valuemin="20" aria-valuemax="324" aria-valuenow="20" aria-valuetext="not connected"/>
   </svg>
   <dl class="angles" id="angles" aria-label="BRDF angles at the homed pose">
    <div><dt>Incidence θi</dt><dd id="a-ti">–</dd></div>
@@ -164,6 +164,17 @@
    </div>
    <p class="small" id="trust-note"></p>
    <div class="trust-grid" id="trust-grid"></div>
+  </div>
+  <div class="group twin" id="twin">
+   <div class="group-head">
+    <h2>Physics twin</h2>
+    <button class="btn ghost" type="button" id="twin-run">Simulate the move to the target</button>
+   </div>
+   <p class="small" id="twin-note">Simulates the move from the current pose to the target above with the machine's masses, gearing and stepper motors. Nothing moves.</p>
+   <div class="twin-out" id="twin-out" hidden>
+    <svg id="twin-chart" viewBox="0 0 640 180" role="img" aria-labelledby="twin-chart-t"><title id="twin-chart-t">Simulated position error during the move</title></svg>
+    <div class="trust-grid twin-grid" id="twin-grid"></div>
+   </div>
   </div>
   <div class="group spectral">
    <div class="group-head"><h2 id="h-sensors">Spectral sensor</h2><button class="btn ghost" type="button" id="spec-read">Read once</button></div>

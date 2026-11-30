@@ -44,12 +44,13 @@ details.in-item > summary .t { font-weight: 600; overflow-wrap: anywhere; }
 details.in-item > summary .t::before { content: "▸ "; color: var(--ink-3); }
 details.in-item[open] > summary .t::before { content: "▾ "; }
 details.in-item > summary .s { color: var(--ink-2); font-size: var(--step-small); }
-details.in-item > summary .m { color: var(--ink-3); font-size: 0.8125rem; }
+details.in-item > summary .m { color: var(--ink-2); font-size: 0.8125rem; }
 details.in-item > div { padding: 0 var(--s-4) var(--s-4); }
 .in-list { margin: var(--s-2) 0; padding-left: 1.1rem; }
 .in-list li { margin: 4px 0; }
 .in-list code, .in-table code { font-size: 0.85em; }
 .in-table-wrap { overflow-x: auto; }
+.in-table-wrap:focus-visible { outline: 2px solid var(--light-mark); outline-offset: 2px; }
 .in-table { width: 100%; border-collapse: collapse; font-size: var(--step-small); }
 .in-table th, .in-table td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--rule); vertical-align: top; }
 .in-table th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }

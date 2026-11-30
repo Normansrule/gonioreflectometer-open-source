@@ -119,15 +119,15 @@
  <div class="in-two">
   <div class="in-card"><h3>SKR Pico · grblHAL</h3>
    <p>BTT SKR Pico V1.0 (RP2040, 4 × TMC2209). Moves the four axes in degrees, homes each to its switch, switches the lamp and fan. Settings from <code>firmware/grblhal/settings.txt</code>, sent with <code>bash scripts/controller.sh settings</code>.</p>
-   <div class="in-table-wrap"><table class="in-table" id="grbl-axes"></table></div>
+   <div class="in-table-wrap" tabindex="0" role="region" aria-label="Motor board axis settings (scrolls sideways)"><table class="in-table" id="grbl-axes"></table></div>
    <details class="in-item" style="margin-top:var(--s-3)"><summary><span class="t">General settings</span></summary><div><ul class="in-list" id="grbl-general"></ul></div></details>
   </div>
   <div class="in-card"><h3>ESP32-S3 hub · MicroPython</h3>
    <p id="hub-meta"></p>
-   <div class="in-table-wrap"><table class="in-table" id="hub-cmds"></table></div>
-   <div class="in-table-wrap" style="margin-top:var(--s-3)"><table class="in-table" id="hub-events"></table></div>
+   <div class="in-table-wrap" tabindex="0" role="region" aria-label="Hub commands (scrolls sideways)"><table class="in-table" id="hub-cmds"></table></div>
+   <div class="in-table-wrap" tabindex="0" role="region" aria-label="Hub events (scrolls sideways)" style="margin-top:var(--s-3)"><table class="in-table" id="hub-events"></table></div>
    <details class="in-item" style="margin-top:var(--s-3)"><summary><span class="t">Pins (GPIO)</span><span class="m">grey rows are reserved and stay unwired</span></summary><div>
-    <div class="in-table-wrap"><table class="in-table" id="hub-pins"></table></div></div></details>
+    <div class="in-table-wrap" tabindex="0" role="region" aria-label="Hub pins (scrolls sideways)"><table class="in-table" id="hub-pins"></table></div></div></details>
    <details class="in-item" style="margin-top:var(--s-2)"><summary><span class="t">I2C devices</span></summary><div><ul class="in-list" id="hub-i2c"></ul></div></details>
    <p style="margin-top:var(--s-3)"><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/firmware/hub/main.py">Read firmware/hub/main.py on GitHub</a></p>
   </div>
@@ -140,7 +140,7 @@
   bench walkthroughs that draw one wire at a time, with a test after each group. <code>make check</code> compares the hub pins with the firmware.</p>
  <div class="in-two">
   <figure class="in-fig"><img src="assets/wiring.svg" alt="Wiring overview: power, SKR Pico, hub, motors, endstops, lamp and sensors." loading="lazy"></figure>
-  <div class="in-card"><div class="in-table-wrap"><table class="in-table" id="w-table"></table></div>
+  <div class="in-card"><div class="in-table-wrap" tabindex="0" role="region" aria-label="Wiring connections (scrolls sideways)"><table class="in-table" id="w-table"></table></div>
    <p style="margin-top:var(--s-3)">Order: <a href="power.html">power</a> → <a href="controller.html">controller</a> → <a href="machine.html">machine</a>. Every wire, one per page: <a href="wiring.html">wiring guide</a>.</p></div>
  </div>
 </section>
@@ -153,7 +153,7 @@
 </section>
 </main>
 <footer class="site-foot">
- <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html" aria-current="page">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
+ <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html" aria-current="page">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="light.html">Slow motion and equations</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
  <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span></p>
 </footer>
 <script src="inside-data.js"></script>

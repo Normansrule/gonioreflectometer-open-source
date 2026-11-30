@@ -133,6 +133,18 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sim-drift", type=float, default=0.0, metavar="PCT", help="simulated lamp dimming per shot")
     ap.add_argument("--sim-gamma", type=float, default=1.0, metavar="G", help="simulated camera response (2.2 = sRGB-like)")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    tw = sub.add_parser("twin", help="physics twin: simulate moves with the machine's masses and stepper drives (needs MuJoCo; no hardware)")
+    tw.add_argument("action", choices=["params", "move", "plan", "compare"])
+    tw.add_argument("target", nargs="*", help="move: axis=degrees ... ; compare: a run folder")
+    tw.add_argument("--from", dest="start", nargs="*", default=[], help="move: start pose, axis=degrees ... (default: home)")
+    tw.add_argument("--plan", default="inplane", choices=["inplane", "isotropic"], help="plan: which pose list")
+    tw.add_argument("--payload-g", type=float, default=0.0, help="sample mass on the platter, grams")
+    tw.add_argument("--csv", help="move: write time, commanded and simulated angles here")
+    xr = sub.add_parser("xr", help="export the AR / VR trainer's scene for other engines: scene.json + lobe.glb (no hardware)")
+    xr.add_argument("action", choices=["export"])
+    xr.add_argument("pose", nargs="*", help="axis=degrees ... (default M4=90 M3=0)")
+    xr.add_argument("--out", default="xr_bundle")
+    xr.add_argument("--material", default="plastic", help="a simulated material name, or a run folder with fit.json")
     sub.add_parser("doctor", help="which software this project uses is installed (OpenCV, pyserial, COLMAP, LaTeX): versions and gaps")
     it = sub.add_parser("init", help="copy the default machine.yaml to ~/.config/opengonio/ (installed package)")
     it.add_argument("--force", action="store_true", help="replace an existing user machine.yaml (old one kept as .bak)")
@@ -205,6 +217,16 @@ def _main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "init":
         return _init(a.force)
+    if a.cmd == "twin":
+        from .twin_cli import run as twin_run
+        return twin_run(a, load_config(a.config) if getattr(a, "config", None) else load_config())
+    if a.cmd == "xr":
+        from .render.material import Material
+        from .xr_export import export
+        mat = Material.from_fit(Path(a.material) / "fit.json") if Path(a.material).is_dir() else Material.sim(a.material)
+        pose = {k: float(v) for k, v in (p.split("=", 1) for p in a.pose)}
+        print(json.dumps(export(a.out, load_config(a.config) if getattr(a, "config", None) else load_config(), mat, pose), indent=2))
+        return 0
     if a.cmd == "doctor":
         from .doctor import report
         text, code = report()

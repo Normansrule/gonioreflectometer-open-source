@@ -50,6 +50,96 @@ stages:
 - folder: 18-xr-training
   title: AR and VR training tool
 milestones:
+- id: M00
+  stage: 00-plan
+  title: Laptop ready
+  goal: 'A Windows laptop with Ubuntu, the project folder and the USB bridge: everything later steps type into.'
+  weeks: 1
+  steps:
+  - id: M00.1
+    title: Install Ubuntu on Windows (WSL)
+    time: 20 min
+    needs:
+    - Windows 10 or 11 laptop
+    - internet
+    - administrator password
+    do:
+    - Press the Windows key, type `PowerShell`, right-click *Windows PowerShell* → *Run as administrator* → *Yes*.
+    - Type `wsl --install -d Ubuntu` and press Enter. Wait until it says the installation finished.
+    - Restart the laptop when asked.
+    - 'After the restart an *Ubuntu* window opens by itself (if not: Windows key, type `Ubuntu`, Enter). It asks for a new user name: type a short lower-case name, Enter. Then a password twice (nothing
+      shows while you type; that is normal). Write both down.'
+    - 'In the Ubuntu window: `sudo apt update && sudo apt install -y git make python3-venv python3-pip usbutils` (asks for the password you just set).'
+    - Paste into the Ubuntu window with right-click (or Ctrl+Shift+V); copy from it by selecting text and pressing Enter.
+    verify:
+    - 'In PowerShell: `wsl -l -v` lists `Ubuntu` with VERSION `2`.'
+    - 'In Ubuntu: `git --version` and `python3 --version` each print a version number.'
+    fail:
+    - '`wsl` is not recognized: Windows is too old; run Windows Update, restart, try again.'
+    - 'VERSION shows `1`: PowerShell (admin) `wsl --set-version Ubuntu 2`.'
+    - 'Error about virtualization: enable *Virtualization* (Intel VT-x / AMD-V) in the laptop''s BIOS setup, then repeat.'
+    - 'macOS or Linux laptop: skip this step and M00.3; use the built-in Terminal; USB devices appear without a bridge.'
+    record: Nothing to record. `make done id=M00.1` works only after M00.2.
+  - id: M00.2
+    title: Download the project
+    time: 15 min
+    needs:
+    - M00.1
+    - internet
+    do:
+    - 'In the Ubuntu window: `mkdir -p ~/projects && cd ~/projects`'
+    - '`git clone https://github.com/Normansrule/gonioreflectometer-open-source.git`'
+    - '`cd gonioreflectometer-open-source` (every later command is typed in this folder; a new Ubuntu window starts in your home folder, so type `cd ~/projects/gonioreflectometer-open-source` first).'
+    - '`make setup` (downloads the Python packages into the folder `.venv`; 3 to 10 min).'
+    - '`source .venv/bin/activate` (the prompt now starts with `(.venv)`; repeat in every new Ubuntu window).'
+    - 'See the folder from Windows: in File Explorer''s address bar type `\\wsl$\Ubuntu\home\<your user name>\projects` and press Enter.'
+    - Your Windows Downloads folder, seen from Ubuntu, is `/mnt/c/Users/<your Windows name>/Downloads`.
+    verify:
+    - '`ls` shows `README.md`, `Makefile`, `phases`, `software`.'
+    - '`opengonio --help` prints the list of commands.'
+    - '`opengonio doctor` lists the required software as found.'
+    fail:
+    - '`git clone` asks for a user name: the repository is private; sign in with `gh auth login` (`sudo apt install -y gh`) or ask the owner for access.'
+    - '`make setup` fails with `ensurepip`: `sudo apt install -y python3-venv`, then `make setup` again.'
+    - '`opengonio: command not found`: `source .venv/bin/activate` was not run in this window.'
+    record: Nothing to record; `make done id=M00.2`.
+  - id: M00.3
+    title: USB bridge from Windows to Ubuntu
+    time: 15 min
+    needs:
+    - M00.1
+    - PowerShell (administrator)
+    do:
+    - 'PowerShell (administrator): `winget install --interactive --exact dorssel.usbipd-win` and click through the installer.'
+    - '`wsl --update`'
+    - Close PowerShell and open a new administrator PowerShell (so it finds the new command).
+    - '`usbipd list`'
+    - 'How it is used later, for each board (M08.1, M09.1): `usbipd list` → find the board''s BUSID (looks like `2-3`) → `usbipd bind --busid 2-3` (once per board) → `usbipd attach --wsl --busid 2-3` (again
+      after every unplug, reset or flash). An Ubuntu window must be open while you attach.'
+    verify:
+    - '`usbipd list` prints a table with the columns BUSID, VID:PID, DEVICE, STATE.'
+    - 'In Ubuntu: `lsusb` prints at least one line.'
+    fail:
+    - '`winget` is not recognized: install *App Installer* from the Microsoft Store, or download the `.msi` from the usbipd-win releases page on GitHub (dorssel/usbipd-win) and run it.'
+    - '`usbipd` is not recognized after installing: the PowerShell window is older than the install; open a new one.'
+    record: Nothing to record; `make done id=M00.3`.
+  - id: M00.4
+    title: Open the control app (no hardware)
+    time: 10 min
+    needs:
+    - M00.2
+    do:
+    - 'In Ubuntu, in the project folder with `(.venv)` showing: `opengonio app`'
+    - It prints an address starting `http://127.0.0.1:`. Hold Ctrl and click it, or copy it into Chrome or Edge on Windows.
+    - 'In the page: *Connect* → *Simulated machine* → *Home* → set a target → *Move*.'
+    - 'Stop the app: click the Ubuntu window and press Ctrl+C.'
+    verify:
+    - The page shows *Simulated machine* and the pose picture follows the move.
+    - After Ctrl+C the Ubuntu prompt is back.
+    fail:
+    - 'Page does not load: the app is not running (the Ubuntu window must stay open) or the address was mistyped.'
+    - '`Address already in use`: an earlier app is still running; close its window, or `opengonio app --port 8748`.'
+    record: Nothing to record; `make done id=M00.4`.
 - id: M01
   stage: 00-plan
   title: Read and decide
@@ -132,12 +222,13 @@ milestones:
     title: Install
     time: 20 min
     needs:
-    - laptop
+    - M00.2
     - internet
     do:
-    - 'In the repo folder: `make setup` (once).'
-    - '`source .venv/bin/activate` (every new terminal).'
-    - '`make all`'
+    - Open Ubuntu; `cd ~/projects/gonioreflectometer-open-source`; `source .venv/bin/activate` (M00.2 made both).
+    - '`git pull` (gets the newest version of the project).'
+    - '`make setup` (again only if `git pull` changed something).'
+    - '`make all` (builds the documents and runs every test: 5 to 15 min).'
     verify:
     - '`make all` ends with `passed` and no `failed`, after four `OK` lines from the check.'
     fail:
@@ -488,37 +579,55 @@ milestones:
     needs:
     - CTL-01 SKR Pico
     - CTL-03 USB-C cable
-    - Windows PowerShell (admin)
+    - M00.3 (usbipd)
+    - PowerShell (administrator)
+    - an open Ubuntu window
     do:
-    - 'Plug the SKR Pico into the laptop by USB-C (no motor power needed: its schematic feeds USB 5 V into the logic supply through a diode; if no LED lights, check the USB-C cable carries data; the board
-      gets motor power only in M08.3).'
-    - 'PowerShell (admin): `usbipd list` (the board shows as 2e8a:…); `usbipd bind --busid <busid>`; `usbipd attach --wsl --busid <busid>`.'
-    - 'Ubuntu: `sudo usermod -aG dialout $USER && newgrp dialout`; `ls /dev/ttyACM*`.'
+    - 'Nothing else connected to the SKR Pico: no motor power, no motors.'
+    - 'USB-C cable: small end into the SKR Pico''s USB-C socket, other end into the laptop. The board''s schematic feeds USB 5 V into the logic supply through a diode, so it powers up from USB alone.'
+    - 'PowerShell (administrator): `usbipd list`. Find the line whose VID:PID starts `2e8a:` (Raspberry Pi RP2040). Read its BUSID at the start of the line, for example `2-3`.'
+    - '`usbipd bind --busid 2-3` (your BUSID; once per board; STATE becomes *Shared*).'
+    - '`usbipd attach --wsl --busid 2-3` (STATE becomes *Attached*).'
+    - 'Ubuntu (first time only): `sudo usermod -aG dialout $USER`, then close the Ubuntu window and open a new one (the permission applies to new windows); `cd ~/projects/gonioreflectometer-open-source
+      && source .venv/bin/activate`.'
+    - '`lsusb` (the board''s line shows `2e8a`); `ls /dev/ttyACM*` (a serial port appears once firmware is on the board, M08.2).'
     verify:
-    - The board is listed (as RP2 Boot or a serial port).
+    - '`usbipd list` shows the `2e8a:` line as *Attached*.'
+    - '`lsusb` in Ubuntu shows a line with `2e8a`.'
     fail:
-    - 'Not listed in `usbipd list`: charge-only cable; swap it.'
-    - 'Vanishes after replug or flashing: run `usbipd attach` again (needed after every re-enumeration).'
+    - 'No `2e8a:` line in `usbipd list`: charge-only cable (swap it), or try another USB port on the laptop.'
+    - 'No LED on the board: same causes; the board gets motor power only in M08.3.'
+    - '`usbipd attach` says no WSL distribution is running: open the Ubuntu window first.'
+    - 'The board vanishes from Ubuntu after an unplug, RESET or flashing: run `usbipd attach --wsl --busid …` again (the BUSID can change when the board restarts in another mode: check `usbipd list`).'
     record: Tick the boxes; `make done id=M08.1`.
   - id: M08.2
     title: Flash grblHAL
-    time: 25 min
+    time: 40 min
     needs:
     - M08.1
     - BOOT jumper cap
     do:
-    - '`bash scripts/controller.sh flash` and follow its four steps: build the .uf2 in the grblHAL Web Builder (board BTT SKR Pico 1.0, 4 axes), BOOT jumper on, RESET, copy the .uf2 onto `RPI-RP2`, jumper
-      off, RESET.'
-    - '`bash scripts/controller.sh settings` (sends `firmware/grblhal/settings.txt`, then prints `$$`).'
-    - '`bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; set `lights.white.output` (HE) and `lights.multispectral.output` (HB) in `software/config/machine.yaml` if they differ
-      from 4 and 3.'
+    - '**Build the firmware file.** Ubuntu: `bash scripts/controller.sh flash` prints the four steps and the Web Builder address. Open that address in the Windows browser.'
+    - 'In the Web Builder choose: driver RP2040; board *BTT SKR Pico 1.0*; axes 4 (X Y Z A); Trinamic driver support on; spindle and coolant off if the page allows it (the heater and fan outputs then stay
+      free for the lamps). Exact names of the page''s buttons: [TBD] at first use; write them in `phases/02-controller/design.md`.'
+    - Generate and download. A file ending `.uf2` lands in the Windows *Downloads* folder.
+    - '**Put the board in boot mode.** Unplug the USB-C cable from the board. Push the jumper cap onto the two pins marked BOOT. Plug USB-C back in. Press the RESET button once.'
+    - 'Do **not** attach the board to Ubuntu now: in boot mode it must stay with Windows. File Explorer shows a new drive named `RPI-RP2`.'
+    - '**Copy.** Drag the `.uf2` file from *Downloads* onto the `RPI-RP2` drive. The drive closes by itself after a few seconds: the board has restarted with grblHAL.'
+    - '**Leave boot mode.** Pull the BOOT jumper cap off (store it on one pin only). Press RESET.'
+    - '**Hand the board to Ubuntu.** PowerShell (administrator): `usbipd list` (the board has a new line: bind it if STATE is *Not shared*), then `usbipd attach --wsl --busid <busid>`.'
+    - 'Ubuntu: `ls /dev/ttyACM*` shows a port (usually `/dev/ttyACM0`). The software finds it by itself (`port: auto` in `software/config/machine.yaml`).'
+    - '**Settings.** `bash scripts/controller.sh settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).'
+    - '**Lamp outputs.** `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`;
+      save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).'
     verify:
     - '`opengonio send ''$I''` lists grblHAL and `BTT SKR Pico 1.0`.'
     - '`opengonio send ''?''` prints a line starting `<Alarm|MPos:` (homing required) or `<Idle|MPos:`.'
     - '`$$` shows `$22=15` and `$10=17`.'
     fail:
     - '`error:` on a settings line: that number doesn''t exist in your build (an option was left out in the Web Builder); rebuild with 4 axes and the Trinamic driver, or remove the line and note it in design.md.'
-    - 'No `RPI-RP2` drive: BOOT jumper not on the right pins, or RESET not pressed after fitting it.'
+    - '`RPI-RP2` does not appear: the board is attached to Ubuntu (PowerShell: `usbipd detach --busid <busid>`), or the jumper is on the wrong pins, or RESET was not pressed after fitting it.'
+    - '`opengonio send` says no port found: the board is not attached (`usbipd attach` again) or the window lacks the dialout permission (M08.1).'
     record: C1 in `phases/02-controller/test.csv`.
   - id: M08.3
     title: Bench motor
@@ -552,19 +661,27 @@ milestones:
   steps:
   - id: M09.1
     title: Hub firmware
-    time: 15 min
+    time: 25 min
     needs:
     - CTL-02 ESP32-S3
     - CTL-03 USB-C cable
+    - M00.3 (usbipd)
+    - internet (downloads MicroPython)
     do:
-    - 'Plug the ESP32-S3''s **USB** connector (not UART) into the laptop; WSL: `usbipd attach` it too (303a:…).'
-    - 'Read the module can: N8R8 / N16R8 → `bash scripts/hub.sh flash oct`; otherwise `bash scripts/hub.sh flash plain`.'
-    - Press RST, then `bash scripts/hub.sh`.
+    - The ESP32-S3 board has two USB-C sockets. Plug the cable into the one marked **USB** (not UART or COM), other end into the laptop.
+    - 'PowerShell (administrator): `usbipd list`; find the line with VID `303a:` (Espressif); `usbipd bind --busid <busid>`; `usbipd attach --wsl --busid <busid>`.'
+    - 'Ubuntu: `ls /dev/ttyACM*` shows a port for it. If the SKR Pico is attached too there are two ports; the scripts tell them apart by the USB maker number.'
+    - 'Read the print on the metal can of the module: `N8R8` or `N16R8` → `bash scripts/hub.sh flash oct`; anything else → `bash scripts/hub.sh flash plain`. The script downloads MicroPython (version pinned
+      in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.'
+    - 'The board restarts after writing and drops off Ubuntu: `usbipd attach --wsl --busid <busid>` again.'
+    - Press the board's RST button, then `bash scripts/hub.sh` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
     verify:
     - '`hub.sh` prints `PONG OpenGonio-hub 4`.'
     fail:
-    - 'Flash can''t connect: hold BOOT, tap RST, release BOOT (download mode), run it again.'
+    - 'Flash can''t connect: hold BOOT, tap RST, release BOOT (download mode); `usbipd attach` again (the mode change re-enumerates the board); run the flash command again.'
     - '`mpremote` can''t find it: `ls /dev/ttyACM*` empty → attach with usbipd again.'
+    - 'Download fails: no internet inside Ubuntu; check with `curl -I https://micropython.org`.'
+    - 'No `303a:` line: the cable is in the UART socket; move it to USB.'
     record: C4 (PING part) in `test.csv`.
   - id: M09.2
     title: Wire the keypads
@@ -1253,6 +1370,25 @@ milestones:
     - '`switch not found`: the probe search is `pulloff_deg + max_correct_deg`; check `$27` = 2 and the flag still enters the switch.'
     - 'FluidNC board: keep `slip.mode: rehome` (no probe); skip the measurement and note it in design.md.'
     record: Both JSON reports in phases/06-camera-light/design.md → Results; commit.
+  - id: M19.3
+    title: Physics twin against the machine
+    time: 2 h
+    needs:
+    - '`pip install "opengonio[twin]"`'
+    - kitchen scale (1 g)
+    - one finished run folder from stage 07
+    do:
+    - '`opengonio twin params`: note the ASSUMED lines.'
+    - Weigh the bought parts that ride on moving axes (tilt motor, spin motor, lamp head). Put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`.
+    - '`opengonio twin compare RUN_FOLDER` on a real run.'
+    - Set the twin's lost-step prediction for that run's plan (`opengonio twin plan`) against the events found in M19.2.
+    verify:
+    - Move-time mismatch ≤ 0.3 s RMS after the overhead is removed (design target, not yet measured).
+    - The twin predicts lost steps if and only if M19.2 found lost-step events.
+    fail:
+    - 'Large mismatch: check the firmware rates and accelerations still equal `twin.yaml` (`make test`).'
+    - 'Twin says no lost steps but M19.2 found some: belt tension or a loose pulley; the twin has no belt model.'
+    record: Mismatch, weighed masses and the comparison in the stage results; commit.
 - id: M20
   stage: 06-camera-light
   title: First reflectance curves
@@ -1806,11 +1942,17 @@ milestones:
     needs:
     - SCN-03 prints
     do:
-    - Print `SCN-03a/b/c` risers, `SCN-03d_scan_camera_plate_15.stl` and a second `CAM-03a_aperture_stop_f8.stl`.
+    - Slice with the printer profile from M03 (black ABS, enclosed). Print the three risers `SCN-03a`, `SCN-03b`, `SCN-03c` (STL files in `phases/11-scan-capture/3d/`), flat side down.
+    - Print `SCN-03d_scan_camera_plate_15.stl` with its clamp channel upright.
+    - Print a second `CAM-03a_aperture_stop_f8.stl` (the scan lens gets its own f/8 stop).
+    - 'Pick the riser that puts the middle of your object at the zero point: support surface below the zero point = 60 mm − riser height. Write that number into `scan.platter_offset_mm` in `software/config/machine.yaml`.'
     verify:
     - Risers sit flat on the platter.
     - 'Scan plate: its face leans 15° to its clamp channel (phone level app: 75° on the face with the channel vertical).'
     record: Tick the boxes; `make done id=M31.1`.
+    fail:
+    - 'Riser rocks: elephant''s foot on the first layer; scrape the edge flat with a knife or reprint with the bed 5 °C cooler.'
+    - 'Plate angle off by more than 1°: it warped; reprint with a brim.'
   - id: M31.2
     title: Mount the scan camera
     time: 45 min
@@ -1839,10 +1981,33 @@ milestones:
     - 100 g object
     - SCN-02 ChArUco mat
     do:
-    - Object on the riser with putty; `opengonio move M2=80`; spin `M1` three turns (`opengonio move M1=180` … `-180`).
+    - Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat around the object's foot.
+    - '`opengonio home`, then `opengonio move M2=80` (the steepest tilt the scan uses is 85).'
+    - 'Spin three turns: `opengonio move M1=180`, `opengonio move M1=-180`, three times.'
+    - 'Compare a picture after turn 1 with one after turn 3 at the same pose (control app, `opengonio app` → *Frame*): look at where the mat''s corners sit.'
     verify:
     - Mat corners move ≤ 1 px between turn 1 and turn 3.
     record: S3 in `phases/11-scan-capture/test.csv`.
+    fail:
+    - 'Corners moved: more putty, or a lower object; anything over `scan.object_max_radius_mm` (55 mm) or 100 g is outside what this step tests.'
+  - id: M31.4
+    title: Practice the scan in simulation (no hardware)
+    time: 15 min
+    needs:
+    - laptop with the software (M02.1)
+    do:
+    - '`opengonio scan plan`: read the plan. 144 views in 5 rings (camera 20°, 35°, 50°, 65°, 80° above the platter: 36 + 36 + 36 + 24 + 12 pictures); the lamp stays at M4 = 30; the object turns on M1 and
+      tilts on M2 (first view M2 = 85, last M2 = 25).'
+    - '`opengonio scan demo --out data/sim/scan_demo`: a simulated 30 mm ball is photographed, carved into a visual hull and its surface directions found by photometric stereo.'
+    - Open `data/sim/scan_demo/visual_hull.ply` in Blender (File → Import → Stanford PLY) or drag it onto the Render page's viewer.
+    verify:
+    - '`scan plan` prints `"views": 144`, `"two_cameras": true` and both clearances above 0.'
+    - '`scan demo` prints `visual_hull_equiv_radius_mm` within 1 mm of `sphere_radius_mm` (30.0).'
+    - The file opens as a ball.
+    fail:
+    - 'Clearance ≤ 0: `scan.camera_elevation_deg` in `software/config/machine.yaml` was changed; the scan camera''s picture would include the measuring camera.'
+    - '`command not found`: `source .venv/bin/activate` first.'
+    record: Nothing to record; `make done id=M31.4`.
 - id: M32
   stage: 11-scan-capture
   title: Camera position calibrated
@@ -1885,10 +2050,17 @@ milestones:
     needs:
     - empty platter with the riser
     do:
-    - 'Riser on, no object, lamp at M4 = 30: `opengonio scan run --background --out scan_cube`.'
+    - 'Why: the software finds the object''s outline by comparing each picture with the same view of the empty platter.'
+    - Riser on the platter, no object, room lights as they will be for the scan. Lamp warmed up (60 s).
+    - '`opengonio home`'
+    - '`opengonio scan run --background --out scan_cube` (144 pictures: the machine tilts and turns through all 5 rings with the lamp at M4 = 30).'
+    - Do not touch the riser, the lamp or the room lights between this pass and M33.2.
     verify:
     - '`ls scan_cube/background | wc -l` prints 144.'
     record: Tick the boxes; `make done id=M33.1`.
+    fail:
+    - 'Fewer than 144 files: the run stopped; read the last line it printed, fix it, and run again with `--overwrite`.'
+    - 'Move refused as unsafe: the tilt axis is not homed, or `scan.rings` asks for a view below the tilt limit.'
   - id: M33.2
     title: Cube scan
     time: 15 min
@@ -1897,12 +2069,17 @@ milestones:
     - printed 40 mm cube
     - putty
     do:
-    - Cube on the riser, one face toward M1 = 0.
-    - '`opengonio scan run --out scan_cube`'
+    - Cube on the riser with putty, one face toward M1 = 0, centred by eye on the platter's axis.
+    - '`opengonio scan run --out scan_cube` (same 144 views, now with the object; pictures go to `scan_cube/images/`).'
+    - When it ends, open three pictures from different rings at 100 % zoom.
     verify:
     - '`ls scan_cube/images | wc -l` prints 144; with the LED bank (M30), `scan_cube/ps/` has the photometric set.'
     - No image blurred at 100 % zoom.
     record: Folder name in phases/11-scan-capture/design.md → Results.
+    fail:
+    - 'Blurred pictures: the object wobbles after each move; more putty, a lower riser, or a lighter object.'
+    - 'Object leaves the picture in the top ring: it is taller than the riser choice allows; use a shorter riser and update `scan.platter_offset_mm`.'
+    - 'Bright glints on the cube: glossy objects need the matte spray of M35.3 for the shape pass.'
 - id: M34
   stage: 12-scan-mesh
   title: Quick 3D preview
@@ -1915,7 +2092,8 @@ milestones:
     needs:
     - scan_cube from M33
     do:
-    - '`opengonio scan hull --out scan_cube --voxel 0.5`'
+    - '`opengonio scan hull --out scan_cube --voxel 0.5` (carves away every 0.5 mm block of space that any picture shows as background; writes `scan_cube/hull.ply` and prints the size).'
+    - 'If the riser is included in the result, cut it off: add `--clip-below <height in mm>` (object frame).'
     verify:
     - '`size_mm` each 40 ± 1 (S4).'
     fail:
@@ -1927,10 +2105,14 @@ milestones:
     needs:
     - Blender
     do:
-    - 'Blender: File → Import → PLY → `scan_cube/hull.ply`.'
+    - 'Blender: File → Import → Stanford (.ply) → `scan_cube/hull.ply`. From Windows the file is under `\\wsl$\Ubuntu\home\<you>\projects\gonioreflectometer-open-source\scan_cube`.'
+    - Press Numpad . to frame it; orbit with the middle mouse button.
+    - 'A hull cannot show hollows (a cup''s inside stays filled): that is expected; the full mesh of M35 recovers them.'
     verify:
     - A cube with flat faces; no holes.
     record: Screenshot `phases/12-scan-mesh/hull.png`; commit.
+    fail:
+    - 'Holes or missing corners: those faces were as dark as the background; add light or a lighter background and redo M33.'
 - id: M35
   stage: 12-scan-mesh
   title: Full mesh
@@ -1944,10 +2126,16 @@ milestones:
     needs:
     - COLMAP (NVIDIA GPU) or Meshroom
     do:
-    - '`cd scan_cube && bash run_colmap.sh` — or Meshroom on `images/` without a GPU.'
+    - 'If `scan_cube/run_colmap.sh` is not there yet: `opengonio scan export-colmap --out scan_cube` (writes the known camera position of every picture, so COLMAP does not have to guess them, and the script).'
+    - 'With an NVIDIA graphics card: `cd scan_cube && bash run_colmap.sh`.'
+    - 'Without one: open Meshroom, drag the `scan_cube/images/` folder in, press Start.'
+    - 'Result: `scan_cube/dense/meshed-poisson.ply` (COLMAP).'
     verify:
     - '`dense/meshed-poisson.ply` exists and opens in Blender.'
     record: Tick the boxes; `make done id=M35.1`.
+    fail:
+    - 'COLMAP says no CUDA: dense reconstruction needs an NVIDIA card; use Meshroom, or keep the hull of M34.'
+    - 'Few points on plain surfaces: untextured objects give photogrammetry nothing to match; the hull and photometric stereo (M35.3) are the fallback.'
   - id: M35.2
     title: Measure the cube (S5)
     time: 20 min
@@ -1979,11 +2167,15 @@ milestones:
     needs:
     - 1:43 model car
     do:
-    - Background pass + scan + COLMAP as for the cube.
-    - Import into Blender.
+    - Car on the riser with putty, wheels blocked so it cannot roll at M2 = 85.
+    - Background pass (M33.1) with `--out scan_car`, then the scan (M33.2), then the hull (M34.1) and the mesh (M35.1).
+    - Import into Blender; Mesh → Clean Up → Merge by Distance.
+    - 'To put the measured material on it: `opengonio render` (see the wiki page Rendering) writes a `.glb` that Blender, Unity, Unreal and headsets open.'
     verify:
     - Opens without repair (Mesh → Clean Up finds nothing).
     record: S7; commit.
+    fail:
+    - 'Windows and chrome come out as holes: glass and mirror surfaces do not scan; matte spray, or accept the hull there.'
 - id: M36
   stage: 13-object-material
   title: Textures on the mesh

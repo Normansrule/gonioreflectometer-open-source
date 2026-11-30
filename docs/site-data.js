@@ -5,14 +5,15 @@ window.SITE = {
    "id": "00",
    "folder": "00-plan",
    "title": "Plan",
-   "goal": "Know what you are building, why, and what to buy.",
+   "goal": "A Windows laptop with Ubuntu, the project folder and the USB bridge: everything later steps type into.",
    "milestones": [
+    "Laptop ready",
     "Read and decide",
     "Software runs on the laptop",
     "CAD and printer ready"
    ],
-   "steps": 12,
-   "hours": 6.7,
+   "steps": 16,
+   "hours": 7.7,
    "cost": 63.96
   },
   {
@@ -41,7 +42,7 @@ window.SITE = {
     "Controller box closed"
    ],
    "steps": 12,
-   "hours": 4.5,
+   "hours": 4.9,
    "cost": 70.84
   },
   {
@@ -94,8 +95,8 @@ window.SITE = {
     "Mirror test",
     "First reflectance curves"
    ],
-   "steps": 12,
-   "hours": 6.2,
+   "steps": 13,
+   "hours": 8.2,
    "cost": 115.87
   },
   {
@@ -162,8 +163,8 @@ window.SITE = {
     "Camera position calibrated",
     "First full scan"
    ],
-   "steps": 7,
-   "hours": 2.5,
+   "steps": 8,
+   "hours": 2.8,
    "cost": 2.33
   },
   {
@@ -268,9 +269,15 @@ window.SITE = {
  ],
  "plan_usd": 504.11,
  "cap_usd": 630.0,
- "steps": 157,
- "hours": 235.5,
+ "steps": 163,
+ "hours": 239.2,
  "parts": 86,
+ "envelope_mm": [
+  1015,
+  616,
+  410
+ ],
+ "scan_views": 144,
  "evidence": [
   {
    "claim": "In-plane and out-of-plane BRDF, white light, flat samples ≤ 50 mm",

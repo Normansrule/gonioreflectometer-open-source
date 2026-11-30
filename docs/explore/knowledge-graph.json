@@ -94,10 +94,10 @@
    "id": "module:phases/00-plan",
    "type": "module",
    "name": "00 · Plan",
-   "summary": "Stage 00: Plan. Know what you are building, why, and what to buy. Tests, dry runs and the simulated machine work before any hardware. Printed parts fit first time. Safety: ABS gives off fumes (styrene) while printing: enclosed printer, door shut, in a ventilated room you don't sleep in; open the door only after it cools.",
+   "summary": "Stage 00: Plan. A Windows laptop with Ubuntu, the project folder and the USB bridge: everything later steps type into. Know what you are building, why, and what to buy. Tests, dry runs and the simulated machine work before any hardware. Safety: ABS gives off fumes (styrene) while printing: enclosed printer, door shut, in a ventilated room you don't sleep in; open the door only after it cools.",
    "tags": [
     "stage",
-    "3 milestones"
+    "4 milestones"
    ],
    "complexity": "moderate",
    "filePath": "phases/00-plan/README.md"
@@ -550,7 +550,7 @@
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
     78,
-    461
+    485
    ]
   },
   {
@@ -1278,6 +1278,30 @@
    ]
   },
   {
+   "id": "file:software/src/opengonio/twin.py",
+   "type": "file",
+   "name": "twin.py",
+   "summary": "Physics twin: the four axes as rigid bodies driven by stepper motors, simulated with MuJoCo.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/twin.py"
+  },
+  {
+   "id": "file:software/src/opengonio/twin_cli.py",
+   "type": "file",
+   "name": "twin_cli.py",
+   "summary": "`opengonio twin ...`: the physics twin from the command line. SPDX-License-Identifier: GPL-3.0-or-later",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/twin_cli.py"
+  },
+  {
    "id": "file:software/src/opengonio/verify.py",
    "type": "file",
    "name": "verify.py",
@@ -1288,6 +1312,29 @@
    ],
    "complexity": "moderate",
    "filePath": "software/src/opengonio/verify.py"
+  },
+  {
+   "id": "file:software/src/opengonio/xr_export.py",
+   "type": "file",
+   "name": "xr_export.py",
+   "summary": "Engine-neutral export of what the AR / VR trainer shows, for headsets and engines other than the web page.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/xr_export.py"
+  },
+  {
+   "id": "file:tools/a11y_audit.py",
+   "type": "file",
+   "name": "a11y_audit.py",
+   "summary": "Accessibility audit with a real browser: axe-core, WCAG 2.2 level A and AA rules, every website page and the control app, light and dark. Run by hand (needs Chrome and two packages that are not part of the build):",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/a11y_audit.py"
   },
   {
    "id": "file:tools/bom_check.py",
@@ -1332,6 +1379,17 @@
    ],
    "complexity": "moderate",
    "filePath": "tools/check.py"
+  },
+  {
+   "id": "file:tools/derive_page.py",
+   "type": "file",
+   "name": "derive_page.py",
+   "summary": "docs/derive-data.js from wiki/src/Derivations.md: the website's Equations page (docs/light.html) shows the same derivations as the wiki. Edit the wiki source; `make build` regenerates this.",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/derive_page.py"
   },
   {
    "id": "file:tools/explore_graph.py",
@@ -1598,6 +1656,17 @@
    "filePath": "tools/site_pictures.py"
   },
   {
+   "id": "file:tools/twin_model.py",
+   "type": "file",
+   "name": "twin_model.py",
+   "summary": "Mass, centre of mass and inertia of each moving group, for the physics twin (software/src/opengonio/twin.py).",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/twin_model.py"
+  },
+  {
    "id": "file:tools/wiring.py",
    "type": "file",
    "name": "wiring.py",
@@ -1677,7 +1746,7 @@
   {
    "id": "document:docs/build.html",
    "type": "document",
-   "name": "OpenGonio build book",
+   "name": "OpenGonio build manual: the build book and every step",
    "summary": "Put the OpenGonio machine together one step at a time, like a toy-brick instruction book: every printed and bought part from the CAD model, in order, with the screws for each step. Generated from docs/assembly.yaml.",
    "tags": [
     "website"
@@ -1728,6 +1797,17 @@
    ],
    "complexity": "simple",
    "filePath": "docs/lab.html"
+  },
+  {
+   "id": "document:docs/light.html",
+   "type": "document",
+   "name": "OpenGonio: one measurement in slow motion, and every equation",
+   "summary": "Follow one beam of light through the OpenGonio gonioreflectometer in slow motion: lamp, angle of incidence, reflection, camera, counts, BRDF, with the numbers of each step. Then every equation the software uses, derived step by step.",
+   "tags": [
+    "website"
+   ],
+   "complexity": "simple",
+   "filePath": "docs/light.html"
   },
   {
    "id": "document:docs/machine.html",
@@ -1807,6 +1887,17 @@
    "filePath": "wiki/src/3D-scanning.md"
   },
   {
+   "id": "document:wiki/src/Accessibility.md",
+   "type": "document",
+   "name": "Wiki: Accessibility",
+   "summary": "Target: Web Content Accessibility Guidelines (WCAG) 2.2, level AA, for the website, the control app and the trainer. WCAG level AA is the technical standard normally used to judge Americans with Disabilities Act (ADA) accessibility of web content. This page reports what was tested; it is not a legal certification, and no person using assistive technology has reviewed the project yet.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Accessibility.md"
+  },
+  {
    "id": "document:wiki/src/Build-guide.md",
    "type": "document",
    "name": "Wiki: Build guide",
@@ -1849,6 +1940,17 @@
    ],
    "complexity": "simple",
    "filePath": "wiki/src/Commands.md"
+  },
+  {
+   "id": "document:wiki/src/Derivations.md",
+   "type": "document",
+   "name": "Wiki: Derivations",
+   "summary": "Every equation the software uses, derived step by step, with the file that implements it. Summary without the steps: Theory. Symbols: angles in degrees unless a formula needs radians; unit vectors carry a hat.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Derivations.md"
   },
   {
    "id": "document:wiki/src/Extend.md",
@@ -1915,6 +2017,17 @@
    ],
    "complexity": "simple",
    "filePath": "wiki/src/Paper.md"
+  },
+  {
+   "id": "document:wiki/src/Physics-twin.md",
+   "type": "document",
+   "name": "Wiki: Physics twin",
+   "summary": "A simulation of the four axes as rigid bodies driven by stepper motors, run with the MuJoCo physics engine . It predicts how the machine moves before it is built; the same quantities are then measured on the built machine and compared.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Physics-twin.md"
   },
   {
    "id": "document:wiki/src/Rendering.md",
@@ -2553,6 +2666,14 @@
   },
   {
    "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/sim.py",
    "type": "imports",
    "direction": "forward",
@@ -2746,6 +2867,30 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/gantry/fluidnc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/twin_cli.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/render/material.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/xr_export.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3944,6 +4089,46 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/twin.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/twin_cli.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/twin_cli.py",
+   "target": "file:software/src/opengonio/plans/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/twin_cli.py",
+   "target": "file:software/src/opengonio/plans/hemisphere.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/twin_cli.py",
+   "target": "file:software/src/opengonio/plans/inplane.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/verify.py",
    "target": "file:software/src/opengonio/calibration.py",
    "type": "imports",
@@ -4018,6 +4203,54 @@
   {
    "source": "file:software/src/opengonio/verify.py",
    "target": "file:software/src/opengonio/plot.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/gltf.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/material.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/mesh.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4562,7 +4795,10 @@
     "class:software/src/opengonio/sim.py:SimTransport",
     "file:software/src/opengonio/station.py",
     "class:software/src/opengonio/station.py:Station",
-    "file:software/src/opengonio/verify.py"
+    "file:software/src/opengonio/twin.py",
+    "file:software/src/opengonio/twin_cli.py",
+    "file:software/src/opengonio/verify.py",
+    "file:software/src/opengonio/xr_export.py"
    ]
   },
   {
@@ -4570,10 +4806,12 @@
    "name": "Sources of truth and tools",
    "description": "The hand-edited files and the tools that rebuild everything from them.",
    "nodeIds": [
+    "file:tools/a11y_audit.py",
     "file:tools/bom_check.py",
     "file:tools/bom_readme.py",
     "file:tools/build_book.py",
     "file:tools/check.py",
+    "file:tools/derive_page.py",
     "file:tools/explore_graph.py",
     "file:tools/export_machine.py",
     "file:tools/exports.py",
@@ -4598,6 +4836,7 @@
     "file:tools/site_data.py",
     "file:tools/site_model.py",
     "file:tools/site_pictures.py",
+    "file:tools/twin_model.py",
     "file:tools/wiring.py",
     "file:tools/cad/parts.py",
     "config:.github/phases.yml",
@@ -4617,6 +4856,7 @@
     "document:docs/index.html",
     "document:docs/inside.html",
     "document:docs/lab.html",
+    "document:docs/light.html",
     "document:docs/machine.html",
     "document:docs/power.html",
     "document:docs/render.html",
@@ -4624,16 +4864,19 @@
     "document:docs/xr.html",
     "document:docs/explore/index.html",
     "document:wiki/src/3D-scanning.md",
+    "document:wiki/src/Accessibility.md",
     "document:wiki/src/Build-guide.md",
     "document:wiki/src/CAD.md",
     "document:wiki/src/Calibration.md",
     "document:wiki/src/Commands.md",
+    "document:wiki/src/Derivations.md",
     "document:wiki/src/Extend.md",
     "document:wiki/src/Hardware.md",
     "document:wiki/src/Home.md",
     "document:wiki/src/How-it-works.md",
     "document:wiki/src/Machine.md",
     "document:wiki/src/Paper.md",
+    "document:wiki/src/Physics-twin.md",
     "document:wiki/src/Rendering.md",
     "document:wiki/src/Repository-map.md",
     "document:wiki/src/Software.md",

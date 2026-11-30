@@ -101,8 +101,13 @@
    <h3>Session log</h3>
    <p class="small">Written when a headset session ends: frame times, views, alignment error. This is the data the
     platform comparison uses.</p>
-   <pre class="xr-log" id="xr-log">No headset session yet.</pre>
-   <div class="buttons"><button class="btn" type="button" id="xr-save" disabled>Download log (JSON)</button></div>
+   <pre class="xr-log" id="xr-log">No session yet.</pre>
+   <div class="buttons">
+    <button class="btn" type="button" id="xr-rec">Record 10 s in this page</button>
+    <button class="btn" type="button" id="xr-save" disabled>Download log (JSON)</button>
+   </div>
+   <p class="small">No headset? “Record 10 s in this page” writes the same log from the desktop view (mode <code>page</code>),
+    so the analysis can be built and checked on any computer.</p>
   </div>
  </div>
 </section>

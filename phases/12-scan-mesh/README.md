@@ -14,7 +14,8 @@ Shape from silhouettes in minutes. · 0/2 steps done · ~30 min hands-on · ~1 w
 
 #### Do
 
-1. `opengonio scan hull --out scan_cube --voxel 0.5`
+1. `opengonio scan hull --out scan_cube --voxel 0.5` (carves away every 0.5 mm block of space that any picture shows as background; writes `scan_cube/hull.ply` and prints the size).
+2. If the riser is included in the result, cut it off: add `--clip-below <height in mm>` (object frame).
 
 #### Verify
 
@@ -34,11 +35,17 @@ S4 in `phases/12-scan-mesh/test.csv`.
 
 #### Do
 
-1. Blender: File → Import → PLY → `scan_cube/hull.ply`.
+1. Blender: File → Import → Stanford (.ply) → `scan_cube/hull.ply`. From Windows the file is under `\\wsl$\Ubuntu\home\<you>\projects\gonioreflectometer-open-source\scan_cube`.
+2. Press Numpad . to frame it; orbit with the middle mouse button.
+3. A hull cannot show hollows (a cup's inside stays filled): that is expected; the full mesh of M35 recovers them.
 
 #### Verify
 
 - [ ] A cube with flat faces; no holes.
+
+#### If a check fails
+
+- Holes or missing corners: those faces were as dark as the background; add light or a lighter background and redo M33.
 
 #### Record
 
@@ -54,11 +61,19 @@ Accurate, detailed 3D model. · 0/4 steps done · ~1.7 h hands-on · ~1 wk
 
 #### Do
 
-1. `cd scan_cube && bash run_colmap.sh` — or Meshroom on `images/` without a GPU.
+1. If `scan_cube/run_colmap.sh` is not there yet: `opengonio scan export-colmap --out scan_cube` (writes the known camera position of every picture, so COLMAP does not have to guess them, and the script).
+2. With an NVIDIA graphics card: `cd scan_cube && bash run_colmap.sh`.
+3. Without one: open Meshroom, drag the `scan_cube/images/` folder in, press Start.
+4. Result: `scan_cube/dense/meshed-poisson.ply` (COLMAP).
 
 #### Verify
 
 - [ ] `dense/meshed-poisson.ply` exists and opens in Blender.
+
+#### If a check fails
+
+- COLMAP says no CUDA: dense reconstruction needs an NVIDIA card; use Meshroom, or keep the hull of M34.
+- Few points on plain surfaces: untextured objects give photogrammetry nothing to match; the hull and photometric stereo (M35.3) are the fallback.
 
 #### Record
 
@@ -107,12 +122,18 @@ S6 in `test.csv`; `normals_st00.png` into `phases/12-scan-mesh/`.
 
 #### Do
 
-1. Background pass + scan + COLMAP as for the cube.
-2. Import into Blender.
+1. Car on the riser with putty, wheels blocked so it cannot roll at M2 = 85.
+2. Background pass (M33.1) with `--out scan_car`, then the scan (M33.2), then the hull (M34.1) and the mesh (M35.1).
+3. Import into Blender; Mesh → Clean Up → Merge by Distance.
+4. To put the measured material on it: `opengonio render` (see the wiki page Rendering) writes a `.glb` that Blender, Unity, Unreal and headsets open.
 
 #### Verify
 
 - [ ] Opens without repair (Mesh → Clean Up finds nothing).
+
+#### If a check fails
+
+- Windows and chrome come out as holes: glass and mirror surfaces do not scan; matte spray, or accept the hull there.
 
 #### Record
 

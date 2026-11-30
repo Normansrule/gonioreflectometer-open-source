@@ -103,6 +103,28 @@ Read from the journal’s submission guidelines on 2026-11-25; re-read before su
 - Two-point alignment assumes a level bench and gives no tilt correction.
 - The lobe is the fitted model on a square-root scale. The points shipped with the page are simulated, not measured.
 
+## Other headsets and engines
+
+The web trainer is the only viewer that exists. For anything else, one command writes the same scene in a form any engine can load:
+
+    opengonio xr export M4=60 M3=30 --out xr_bundle              # simulated plastic
+    opengonio xr export --material data/my_run --out xr_bundle   # a run's fitted material
+
+| File                                         | Holds                                                                                                                                                                                                                                   |
+|----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `scene.json` (schema `opengonio.xr-scene/1`) | Frame, zero point, camera, lamp, each axis with its travel limits, the pose and its angles, the material (with the values to type into Unity, Unreal and Blender), the two alignment points, lesson ids, and the axis conversions below |
+| `lobe.glb`                                   | The BRDF lobe for that pose, glTF 2.0                                                                                                                                                                                                   |
+
+| Target                                                 | Path                                         | Frame conversion from the machine (x, y, z in mm) | Status                                              |
+|--------------------------------------------------------|----------------------------------------------|---------------------------------------------------|-----------------------------------------------------|
+| WebXR browsers: Meta Quest Browser, Edge on HoloLens 2 | `docs/xr.html`                               | built in                                          | Runs in a desktop browser; not yet run on a headset |
+| three.js, Babylon.js, Godot, visionOS (RealityKit)     | load `lobe.glb`; draw arcs from `scene.json` | (x, z, −y) × 0.001 m                              | Export tested; no loader written                    |
+| Unity (Mixed Reality Toolkit, Meta XR SDK)             | same files; glTF importer                    | (x, z, y) × 0.001 m                               | Export tested; no loader written                    |
+| Unreal                                                 | same files; glTF importer                    | (x, −y, z) × 0.1 cm                               | Export tested; no loader written                    |
+| Apple Quick Look (USDZ)                                | convert `lobe.glb` with a glTF-to-USD tool   | as glTF                                           | \[TBD\] not tried                                   |
+
+Rule for a new viewer: read numbers from `scene.json`; never retype a limit or a distance. A viewer is done when it reproduces θi and θr from `scene.json` for three poses and its alignment residual is logged like the web trainer’s.
+
 ## References
 
 Azuma, R. T. (1997). A survey of augmented reality. *Presence: Teleoperators and Virtual Environments*, *6*(4), 355–385. <https://doi.org/10.1162/pres.1997.6.4.355>

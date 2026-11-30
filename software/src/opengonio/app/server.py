@@ -218,6 +218,30 @@ class App:
         else:                                  # the capture's own cleanup switches every light off as it ends
             self.last_error = "stopped; the capture is still releasing the controller and will switch the lamp off"
 
+    def twin(self, pose: dict) -> dict:
+        """Physics twin: simulate the move from where the machine is to `pose`. Touches no hardware."""
+        try:
+            from ..twin import AXES, Twin
+            tw = self._twin = getattr(self, "_twin", None) or Twin(self.cfg)
+        except RuntimeError as e:
+            return {"available": False, "reason": str(e)}
+        start = {**self.cfg.default_pose(), **(self.g.position if self.g else {})}
+        target = {**start, **{k: float(v) for k, v in pose.items() if k in AXES}}
+        for k in AXES:
+            a = self.cfg.axes[k]
+            if not a.min_deg <= target[k] <= a.max_deg:
+                raise ValueError(f"{k} = {target[k]} is outside its travel ({a.min_deg} to {a.max_deg})")
+        r = tw.simulate(start, target)
+        moving = [k for k in AXES if abs(target[k] - start[k]) > 1e-9]
+        step = max(1, -(-len(r.t) // 400))                           # at most 400 points per curve
+        params = tw.parameters()
+        return {"available": True, "from": start, "to": target, "moving": moving, "metrics": r.metrics,
+                "t": [round(float(x), 3) for x in r.t[::step]],
+                "lag_deg": {k: [round(float(x), 5) for x in (r.actual[k] - r.commanded[k])[::step]] for k in moving},
+                "actual_deg": {k: [round(float(x), 3) for x in r.actual[k][::step]] for k in moving},
+                "assumed": [p["name"] for p in params if p["assumed"]], "parameters": len(params),
+                "note": "Simulation, not a measurement. Not yet compared with the machine."}
+
     def check(self, pose: dict) -> dict:
         cfg = self.cfg
         p = {**cfg.default_pose(), **(self.g.position if self.g else {}), **{k: float(v) for k, v in pose.items()}}
@@ -462,6 +486,19 @@ class App:
 
 
 PAIR_COOKIE = "og_pair"
+MAX_BODY = 1 << 20                              # largest request body read (1 MiB); the app's own requests are < 1 kB
+# Sent with every response. Scripts only from this server (no inline script, no eval); the page cannot be framed
+# (clickjacking a "Move" or "Lamp on"); nothing is sent to other sites; no camera, microphone or location for the page.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                               "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                               "form-action 'self'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), usb=(), serial=()",
+}
 NOT_PAIRED = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>OpenGonio: pair this device</title><body style="font:18px system-ui;background:#0c0b0a;color:#efe9df;padding:2rem;max-width:32rem">
 <h1 style="font-weight:500">Pair this device</h1><p>On the computer running OpenGonio, open <b>Phone</b> in the app's top bar and scan
@@ -482,6 +519,8 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
         super().end_headers()
 
     def _local_host(self) -> bool:
@@ -538,6 +577,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
+        if n < 0 or n > MAX_BODY:
+            raise ValueError("request body too large")
         if not n:
             return {}
         data = json.loads(self.rfile.read(n) or b"{}")
@@ -657,6 +698,7 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/stop": a.stop,
             "/api/move": lambda: a.move(b["pose"]),
             "/api/check": lambda: a.check(b.get("pose", {})),
+            "/api/twin": lambda: a.twin(b.get("pose", {})),
             "/api/light": lambda: a.light(b["name"], b["on"]),
             "/api/spectral": a.spectral,
             "/api/reference": lambda: a.reference(b.get("axis")),

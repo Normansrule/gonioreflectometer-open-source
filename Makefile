@@ -10,7 +10,7 @@ help:            ## list commands
 
 setup:           ## once: .venv with the software, tests and tools
 	python3 -m venv .venv
-	.venv/bin/pip install -q -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless
+	.venv/bin/pip install -q -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless mujoco
 	@echo "done. optional for 3D parts: .venv/bin/pip install cadquery numpy-stl matplotlib"
 
 build:           ## regenerate checklists, README tables, figures, budgets, 3D index (+ apply PARTS.md decisions)
@@ -19,6 +19,7 @@ build:           ## regenerate checklists, README tables, figures, budgets, 3D i
 	$(PY) tools/roadmap.py
 	$(PY) tools/export_machine.py > /dev/null
 	cp software/config/machine.yaml software/src/opengonio/data/machine.yaml   # packaged copy (wheel installs)
+	cp software/config/twin.yaml software/config/twin_bodies.json software/src/opengonio/data/   # physics twin data
 	$(PY) tools/bom_check.py
 	$(PY) tools/power_budget.py > /dev/null
 	$(PY) tools/grblhal_settings.py
@@ -28,6 +29,7 @@ build:           ## regenerate checklists, README tables, figures, budgets, 3D i
 	$(PY) tools/build_book.py
 	$(PY) tools/explore_graph.py
 	$(PY) tools/inside_data.py
+	$(PY) tools/derive_page.py > /dev/null
 	$(PY) tools/site_app.py
 	$(PY) tools/cad/index.py
 	$(PY) tools/cad/catalog.py
@@ -59,6 +61,7 @@ cad:             ## dummy models of bought parts (cad/bought), whole-machine ass
 	$(PY) tools/bom_readme.py
 	$(PY) tools/cad/interference.py
 	$(PY) tools/site_model.py           # the website's moving four-axis model (docs/og/model/rig.js)
+	$(PY) tools/twin_model.py           # mass and inertia of each moving group for the physics twin
 
 cad-check:       ## interference check of the assembly: shown pose + every axis across its travel (needs cadquery)
 	$(PY) tools/cad/interference.py

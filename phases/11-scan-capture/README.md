@@ -10,7 +10,7 @@ $2.33 · total so far $504.11 / $630
 
 ## M31 · Scan hardware
 
-Scan camera fixed at 650 mm, object held securely; nothing on the measuring side moves. · 0/3 steps done · ~1.2 h hands-on · ~1 wk
+Scan camera fixed at 650 mm, object held securely; nothing on the measuring side moves. · 0/4 steps done · ~1.5 h hands-on · ~1 wk
 
 ### M31.1 Print risers and scan plate
 
@@ -18,12 +18,20 @@ Scan camera fixed at 650 mm, object held securely; nothing on the measuring side
 
 #### Do
 
-1. Print `SCN-03a/b/c` risers, `SCN-03d_scan_camera_plate_15.stl` and a second `CAM-03a_aperture_stop_f8.stl`.
+1. Slice with the printer profile from M03 (black ABS, enclosed). Print the three risers `SCN-03a`, `SCN-03b`, `SCN-03c` (STL files in `phases/11-scan-capture/3d/`), flat side down.
+2. Print `SCN-03d_scan_camera_plate_15.stl` with its clamp channel upright.
+3. Print a second `CAM-03a_aperture_stop_f8.stl` (the scan lens gets its own f/8 stop).
+4. Pick the riser that puts the middle of your object at the zero point: support surface below the zero point = 60 mm − riser height. Write that number into `scan.platter_offset_mm` in `software/config/machine.yaml`.
 
 #### Verify
 
 - [ ] Risers sit flat on the platter.
 - [ ] Scan plate: its face leans 15° to its clamp channel (phone level app: 75° on the face with the channel vertical).
+
+#### If a check fails
+
+- Riser rocks: elephant's foot on the first layer; scrape the edge flat with a knife or reprint with the bed 5 °C cooler.
+- Plate angle off by more than 1°: it warped; reprint with a brim.
 
 #### Record
 
@@ -61,15 +69,47 @@ Index, height and the clearance numbers in phases/11-scan-capture/design.md → 
 
 #### Do
 
-1. Object on the riser with putty; `opengonio move M2=80`; spin `M1` three turns (`opengonio move M1=180` … `-180`).
+1. Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat around the object's foot.
+2. `opengonio home`, then `opengonio move M2=80` (the steepest tilt the scan uses is 85).
+3. Spin three turns: `opengonio move M1=180`, `opengonio move M1=-180`, three times.
+4. Compare a picture after turn 1 with one after turn 3 at the same pose (control app, `opengonio app` → *Frame*): look at where the mat's corners sit.
 
 #### Verify
 
 - [ ] Mat corners move ≤ 1 px between turn 1 and turn 3.
 
+#### If a check fails
+
+- Corners moved: more putty, or a lower object; anything over `scan.object_max_radius_mm` (55 mm) or 100 g is outside what this step tests.
+
 #### Record
 
 S3 in `phases/11-scan-capture/test.csv`.
+
+### M31.4 Practice the scan in simulation (no hardware)
+
+**Time** 15 min · **Needs** laptop with the software (M02.1)
+
+#### Do
+
+1. `opengonio scan plan`: read the plan. 144 views in 5 rings (camera 20°, 35°, 50°, 65°, 80° above the platter: 36 + 36 + 36 + 24 + 12 pictures); the lamp stays at M4 = 30; the object turns on M1 and tilts on M2 (first view M2 = 85, last M2 = 25).
+2. `opengonio scan demo --out data/sim/scan_demo`: a simulated 30 mm ball is photographed, carved into a visual hull and its surface directions found by photometric stereo.
+3. Open `data/sim/scan_demo/visual_hull.ply` in Blender (File → Import → Stanford PLY) or drag it onto the Render page's viewer.
+
+#### Verify
+
+- [ ] `scan plan` prints `"views": 144`, `"two_cameras": true` and both clearances above 0.
+- [ ] `scan demo` prints `visual_hull_equiv_radius_mm` within 1 mm of `sphere_radius_mm` (30.0).
+- [ ] The file opens as a ball.
+
+#### If a check fails
+
+- Clearance ≤ 0: `scan.camera_elevation_deg` in `software/config/machine.yaml` was changed; the scan camera's picture would include the measuring camera.
+- `command not found`: `source .venv/bin/activate` first.
+
+#### Record
+
+Nothing to record; `make done id=M31.4`.
 
 ## M32 · Camera position calibrated
 
@@ -122,11 +162,20 @@ S1, S2 in `test.csv`; commit.
 
 #### Do
 
-1. Riser on, no object, lamp at M4 = 30: `opengonio scan run --background --out scan_cube`.
+1. Why: the software finds the object's outline by comparing each picture with the same view of the empty platter.
+2. Riser on the platter, no object, room lights as they will be for the scan. Lamp warmed up (60 s).
+3. `opengonio home`
+4. `opengonio scan run --background --out scan_cube` (144 pictures: the machine tilts and turns through all 5 rings with the lamp at M4 = 30).
+5. Do not touch the riser, the lamp or the room lights between this pass and M33.2.
 
 #### Verify
 
 - [ ] `ls scan_cube/background | wc -l` prints 144.
+
+#### If a check fails
+
+- Fewer than 144 files: the run stopped; read the last line it printed, fix it, and run again with `--overwrite`.
+- Move refused as unsafe: the tilt axis is not homed, or `scan.rings` asks for a view below the tilt limit.
 
 #### Record
 
@@ -138,13 +187,20 @@ Tick the boxes; `make done id=M33.1`.
 
 #### Do
 
-1. Cube on the riser, one face toward M1 = 0.
-2. `opengonio scan run --out scan_cube`
+1. Cube on the riser with putty, one face toward M1 = 0, centred by eye on the platter's axis.
+2. `opengonio scan run --out scan_cube` (same 144 views, now with the object; pictures go to `scan_cube/images/`).
+3. When it ends, open three pictures from different rings at 100 % zoom.
 
 #### Verify
 
 - [ ] `ls scan_cube/images | wc -l` prints 144; with the LED bank (M30), `scan_cube/ps/` has the photometric set.
 - [ ] No image blurred at 100 % zoom.
+
+#### If a check fails
+
+- Blurred pictures: the object wobbles after each move; more putty, a lower riser, or a lighter object.
+- Object leaves the picture in the top ring: it is taller than the riser choice allows; use a shorter riser and update `scan.platter_offset_mm`.
+- Bright glints on the cube: glossy objects need the matte spray of M35.3 for the shape pass.
 
 #### Record
 

@@ -310,3 +310,21 @@ dialog.pair code { overflow-wrap: anywhere; }
 .mat-stage { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; margin: var(--s-3) 0;
   background: radial-gradient(120% 90% at 50% 30%, #2a2825 0%, #161513 55%, #0b0a09 100%); }
 .mat-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+
+/* physics twin */
+.twin { grid-column: 1 / -1; }
+.twin-out { display: grid; gap: var(--s-3); }
+#twin-chart { width: 100%; height: auto; background: var(--raised, transparent); border-radius: var(--radius); }
+#twin-chart text { font-size: 11px; fill: var(--ink-2); }
+#twin-chart .axis { stroke: var(--hair); stroke-width: 1; }
+#twin-chart .band { fill: var(--ink-2); opacity: 0.10; }
+#twin-chart path { fill: none; stroke-width: 1.6; }
+.twin .group-head { flex-wrap: wrap; gap: var(--s-2); }
+.trust-grid.twin-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+/* phones: the slip selector must not widen the page */
+.trust, .twin { min-width: 0; }
+.trust .group-head { flex-wrap: wrap; gap: var(--s-2); }
+.trust-tools { min-width: 0; max-width: 100%; }
+.simslip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; max-width: 100%; }
+.simslip select { min-width: 0; max-width: 100%; }
+@media (max-width: 480px) { .trust-tools { justify-content: flex-start; } .trust-tools .btn, .twin .group-head .btn { width: 100%; } }

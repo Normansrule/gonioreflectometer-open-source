@@ -65,6 +65,7 @@ def survey() -> list[Item]:
     for mod, level, why in (("numpy", REQUIRED, "arrays, fitting, the simulator"), ("yaml", REQUIRED, "machine.yaml, plans"),
                             ("serial", HARDWARE, "USB link to the motor board and the hub"),
                             ("cv2", HARDWARE, "camera, HDR merge, ArUco markers, image files"),
+                            ("mujoco", OPTIONAL, "physics twin (opengonio twin)"),
                             ("webview", OPTIONAL, "control app in a desktop window"), ("segno", OPTIONAL, "QR code to pair a phone"),
                             ("cadquery", OPTIONAL, "regenerate the printed parts"), ("openpyxl", OPTIONAL, "Excel parts list export")):
         ok, ver = _module(mod)

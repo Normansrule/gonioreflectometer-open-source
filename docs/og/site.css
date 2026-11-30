@@ -255,6 +255,9 @@ figcaption { margin-top: var(--s-3); font-size: var(--step-small); color: var(--
 .panel p { color: var(--ink-2); font-size: 1rem; }
 .panel canvas { width: 100%; display: block; }
 .panel .tag { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 0.8125rem; color: var(--ink-2); }
+.p-t { grid-column: span 4; } .p-t .btn { align-self: flex-start; } .p-t > p:last-child { margin-top: auto; }
+@media (max-width: 1000px) { .p-t { grid-column: span 6; } }
+@media (max-width: 640px) { .p-t { grid-column: 1 / -1; } }
 .p-a { grid-column: span 7; } .p-b { grid-column: span 5; } .p-c { grid-column: span 4; } .p-d { grid-column: span 8; }
 @media (max-width: 1000px) { .p-a, .p-b, .p-c, .p-d { grid-column: 1 / -1; } }
 .trio { width: 100%; border-collapse: collapse; margin-top: auto; font-variant-numeric: tabular-nums; }

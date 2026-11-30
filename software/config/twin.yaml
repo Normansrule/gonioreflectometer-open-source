@@ -1,0 +1,32 @@
+# Drive parameters of the physics twin (opengonio/twin.py). Bodies: twin_bodies.json (from the CAD, `make cad`).
+# Every value has a source. assumed: true = no datasheet value and no measurement on file; `opengonio twin params`
+# lists them. Replace an assumed value with a measured one and set assumed: false.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+stepper:
+  rotor_teeth: 50                      # 1.8 degree hybrid stepper: 200 full steps per turn / 4
+  motors:
+    nema17:                            # LAR-02 5-pack: M4, M3, M2
+      holding_Nm: {value: 0.42, source: "parts list LAR-02: 42 N cm at rated current", assumed: false}
+      rated_A: {value: 1.5, source: "parts list LAR-02", assumed: false}
+      rotor_inertia_kg_m2: {value: 5.4e-6, source: "typical 40 mm NEMA 17 rotor; no datasheet on file", assumed: true}
+    pancake:                           # SPN-01: M1
+      holding_Nm: {value: 0.16, source: "parts list SPN-01: 16 N cm at rated current", assumed: false}
+      rated_A: {value: 1.0, source: "parts list SPN-01", assumed: false}
+      rotor_inertia_kg_m2: {value: 1.2e-6, source: "typical 20 mm pancake rotor; no datasheet on file", assumed: true}
+
+axes:                                  # rate, acceleration, current: firmware/grblhal/settings.txt (a test compares them)
+  M4: {motor: nema17,  max_rate_deg_min: 900,  accel_deg_s2: 30, run_mA: 800}
+  M3: {motor: nema17,  max_rate_deg_min: 1800, accel_deg_s2: 60, run_mA: 800}
+  M2: {motor: nema17,  max_rate_deg_min: 900,  accel_deg_s2: 40, run_mA: 800}
+  M1: {motor: pancake, max_rate_deg_min: 1800, accel_deg_s2: 60, run_mA: 700}
+
+drive:
+  efficiency: {value: 0.95, source: "GT2 belt stage; not measured", assumed: true}
+  damping_ratio: {value: 0.15, source: "rotor and driver damping lumped; fit from a step response on the machine", assumed: true}
+  friction_Nm: {value: 0.002, source: "bearing and belt drag at the joint; not measured", assumed: true}
+
+simulation:
+  timestep_s: 0.0005
+  settle_tol_deg: 0.02                 # settled = inside this band of the target and staying there
+  settle_s: 0.6                        # time simulated after the commanded motion ends
