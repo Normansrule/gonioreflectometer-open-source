@@ -59,6 +59,10 @@ def check_phases() -> list[str]:
             mid = re.search(r"make done id=(M[\d.]+)", str(s.get("record", "")))
             if mid and mid.group(1) != s.get("id"):
                 errs.append(f"phases.yml: {s.get('id')} record says `make done id={mid.group(1)}`")
+            for key in ("do", "verify", "fail", "needs"):                      # a stray "word: word" in an unquoted line turns it into a mapping
+                for x in s.get(key) or []:
+                    if not isinstance(x, str):
+                        errs.append(f"phases.yml: {s.get('id')} has a {key} line that is not text ({x!r}): quote it")
             if any("TODO" in str(x) for x in s.get("do", []) + s.get("verify", []) + s.get("fail", []) + s.get("needs", [])):
                 errs.append(f"phases.yml: {s.get('id')} still has TODO lines")
     return errs

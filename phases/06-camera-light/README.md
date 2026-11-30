@@ -271,10 +271,12 @@ Two real materials measured and pictured. · 0/2 steps done · ~40 min hands-on 
 
 #### Do
 
-1. Clamp the paper on the table.
-2. `opengonio capture inplane --step 10 --out data/paper`
-3. `opengonio verify data/paper`
-4. `opengonio curve data/paper`; open `curve.svg`.
+1. Clamp the paper flat on the table, room dark, lamp warmed up.
+2. `opengonio home`
+3. `opengonio capture inplane --step 10 --out data/paper` (moves through the in-plane poses and takes a picture at each; do not touch the machine).
+4. `opengonio verify data/paper`
+5. `opengonio curve data/paper`; open `data/paper/curve.svg` in a browser (from Windows: `\\wsl$\Ubuntu\home\<you>\projects\gonioreflectometer-open-source\data\paper`).
+6. Before the run you can see what the physics twin expects for the motion: `opengonio twin plan --plan inplane`.
 
 #### Verify
 

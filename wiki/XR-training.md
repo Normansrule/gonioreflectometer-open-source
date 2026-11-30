@@ -103,6 +103,12 @@ Read from the journal’s submission guidelines on 2026-11-25; re-read before su
 - Two-point alignment assumes a level bench and gives no tilt correction.
 - The lobe is the fitted model on a square-root scale. The points shipped with the page are simulated, not measured.
 
+## Quiz
+
+Eight multiple-choice questions on the five lessons (`docs/xr.html#quiz`). Each keyed answer is computed by the lesson’s own functions and tested against the Python kinematics and fit model. The result (`mode: "quiz"`, score, per-question right or wrong, lessons seen before) is added to the session log.
+
+Use for the platform comparison: same quiz after the page, after AR and after VR. Status: no participant has taken it; whether it measures learning is untested, and a study with people needs your institution’s ethics approval first.
+
 ## Other headsets and engines
 
 The web trainer is the only viewer that exists. For anything else, one command writes the same scene in a form any engine can load:

@@ -34,8 +34,10 @@ Tick the boxes; `make done id=M21.1`.
 
 #### Do
 
-1. PTFE at 45:0 (`opengonio move M4=45 M3=0`). Room lights on.
-2. `opengonio capture white --out data/stray_on`; then the same with the room light on: `--out data/stray_gap`.
+1. PTFE at 45:0 (`opengonio move M4=45 M3=0`). Lamp on and warmed up (`warmup_s`).
+2. Room lights on: `opengonio capture white --out data/stray_on`.
+3. Room dark (lights off, blinds shut, laptop screen turned away): `opengonio capture white --out data/stray_off`.
+4. `opengonio curve data/stray_on`; `opengonio curve data/stray_off`. Open both `curve.csv` files and compare the `centre_mean` column.
 
 #### Verify
 

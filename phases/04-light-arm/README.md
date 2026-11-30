@@ -142,10 +142,13 @@ T6 in `phases/01-power/test.csv`; `make done id=M14.1`.
 
 #### Do
 
-1. Set `installed_phase: 4` and `M4.gear_ratio` (from M13.1).
-2. `make test`
-3. Power-cycle the SKR Pico (e-stop, then USB): `opengonio send '?'`.
-4. `opengonio home` ten times.
+1. Open the machine description: `nano software/config/machine.yaml`. Near the top set `installed_phase: 4`. Under the axis `M4` set `gear_ratio:` to the number from M13.1. Save with Ctrl+O, Enter; leave with Ctrl+X.
+2. `make build` (regenerates the firmware settings from the new ratio), then `bash scripts/controller.sh settings` (sends them).
+3. `make test`
+4. Power-cycle the SKR Pico: press the e-stop, unplug its USB-C, wait 5 s, plug it in, `usbipd attach --wsl --busid <busid>` in PowerShell, release the e-stop.
+5. `opengonio send '?'` (reads the state; nothing moves).
+6. Hand near the e-stop. `opengonio home`. Watch the arm go to its home switch and stop on the flag.
+7. Nine more times: `for i in $(seq 9); do opengonio home || break; done`
 
 #### Verify
 
@@ -168,7 +171,9 @@ T6 in `phases/01-power/test.csv`; `make done id=M14.1`.
 
 #### Do
 
-1. `opengonio move M4=90`, read the scale; `M4=180`; `M4=270`.
+1. `opengonio home`
+2. `opengonio move M4=90`. Read the ring scale at the arm's pointer with your eye straight above it (from the side the reading shifts). Write it down.
+3. The same for `opengonio move M4=180` and `opengonio move M4=270`.
 
 #### Verify
 

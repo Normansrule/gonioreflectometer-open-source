@@ -73,6 +73,35 @@
     return { matrix: mul(T(p0), mul(rot([0, 1, 0], yaw), mul(rot([1, 0, 0], -90), mul(S(0.001), T([0, 0, -R.zero_z]))))),
              residual_mm: (got - want) * 1000, yaw_deg: yaw };
   }
+  /** Eight questions on what the lessons teach. Every number is computed from the same functions the lessons draw
+      with, so the right answer is the model's answer. [{id, lesson, q, options, answer (index), why}] */
+  function quiz(R) {
+    const mat = { base: 0.2, rough: 0.3, metal: 0 }, r1 = x => Math.round(x * 10) / 10;
+    const a = optics(R, { M4: 80, M3: 25, M2: 0, M1: 0 }, mat);
+    const on = optics(R, { M4: 80, M3: 40, M2: 0, M1: 0 }, mat), offp = optics(R, { M4: 80, M3: 20, M2: 0, M1: 0 }, mat);
+    const ratio = Math.round(on.brdf / offp.brdf), white = Math.round(0.99 / Math.PI * 1000) / 1000, lo = R.ranges.M4[0];
+    const tilt = optics(R, { M4: 80, M3: 40, M2: 30, M1: 0 }, mat);
+    const qs = [
+      { id: "theta_i", lesson: "incident", q: "The lamp is at M4 = 80° and the table at M3 = 25°, no tilt. What is the angle of incidence θi?",
+        right: r1(a.ti) + "°", wrong: ["80°", "25°", "105°"], why: "θi is the angle between the light and the sample's normal: 80° − 25°." },
+      { id: "mirror_pose", lesson: "reflect", q: "The lamp is at M4 = 80°. At which table angle does a mirror send it straight into the camera?",
+        right: "40°", wrong: ["80°", "20°", "160°"], why: "The normal must sit halfway between the lamp and the camera: M3 = M4 / 2." },
+      { id: "fixed_part", lesson: "arcs", q: "Which part never moves during a measurement?",
+        right: "The camera", wrong: ["The lamp", "The sample table", "The tilt yoke"], why: "The camera is fixed on +x; every angle comes from the motors turning the lamp and the sample." },
+      { id: "lamp_limit", lesson: "arcs", q: `Why can the lamp arm not go below M4 = ${lo}°?`,
+        right: "It would run into the camera", wrong: ["The cable is too short", "The motor loses steps there", "The lamp overheats there"], why: "The camera sits at 0°; the red part of the arc is the keep-out zone around it." },
+      { id: "roughness", lesson: "lobe", q: "You lower the roughness of the material. What happens to the reflection lobe?",
+        right: "It gets narrower and taller", wrong: ["It gets wider and lower", "It turns toward the lamp", "Nothing changes"], why: "A smoother surface has its microfacets better aligned, so the light concentrates near the mirror direction." },
+      { id: "specular_ratio", lesson: "scan", q: "Plastic (roughness 0.3), lamp at 80°. How much brighter does the camera see the mirror pose (M3 = 40°) than a pose 20° away (M3 = 20°)?",
+        right: "About " + ratio + " times", wrong: ["About 2 times", "The same", "About " + ratio * 10 + " times"], why: `The model gives ${on.brdf.toFixed(2)} sr⁻¹ at the mirror pose and ${offp.brdf.toFixed(3)} sr⁻¹ off it.` },
+      { id: "white_tile", lesson: "scan", q: "An ideal matte white tile reflects 99 % of the light. What is its BRDF?",
+        right: white + " sr⁻¹", wrong: ["0.99 sr⁻¹", "1 sr⁻¹", "3.11 sr⁻¹"], why: "A perfect diffuser spreads the light evenly over the hemisphere: ρ / π." },
+      { id: "tilt", lesson: "reflect", q: "From the mirror pose (M4 = 80°, M3 = 40°) you tilt the sample by M2 = 30°. Does the camera still see the highlight?",
+        right: `No: the mirror direction now misses the camera by ${Math.round(tilt.off)}°`, wrong: ["Yes: tilt does not move the mirror direction", "Yes, but dimmer by half", "No: the lamp no longer lights the sample"], why: "Tilting turns the normal out of the plane; the mirror direction follows it and leaves the plane the camera sits in." },
+    ];
+    return qs.map((x, i) => { const k = (i * 3 + 1) % 4, options = x.wrong.slice(); options.splice(k, 0, x.right);       // fixed, different position per question
+      return { id: x.id, lesson: x.lesson, q: x.q, options, answer: k, why: x.why }; });
+  }
   /** Frame-time summary for the platform comparison (milliseconds between frames). */
   function summary(dts) {
     if (!dts.length) return { frames: 0 };
@@ -433,12 +462,32 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
               reference_space: null, views: 1, framebuffer: null, alignment: null, occlusion: false, lessons_seen: [], dts: [] } };
       s.play = true; $("xr-rec").disabled = true; status("Recording the page view for 10 seconds…");
     });
+    /* quiz: eight questions, graded here, the result added to the session log */
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const Q = quiz(R), form = $("xr-quiz");
+    if (form) {
+      form.querySelector("#xr-quiz-list").innerHTML = Q.map((x, i) => `<fieldset class="xr-q" id="xr-q-${i}"><legend>${i + 1}. ${esc(x.q)}</legend>` +
+        x.options.map((o, j) => `<label class="check"><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("") + `<p class="xr-why" id="xr-why-${i}" hidden></p></fieldset>`).join("");
+      const t0 = performance.now();
+      form.addEventListener("submit", e => { e.preventDefault();
+        const picked = Q.map((x, i) => { const c = form.querySelector(`input[name=q${i}]:checked`); return c ? +c.value : null; });
+        const missing = picked.findIndex(v => v === null);
+        if (missing >= 0) { $("xr-quiz-out").textContent = `Question ${missing + 1} has no answer yet.`; form.querySelector(`#xr-q-${missing} input`).focus(); return; }
+        let score = 0;
+        Q.forEach((x, i) => { const ok = picked[i] === x.answer; if (ok) score++; const w = $("xr-why-" + i);
+          w.hidden = false; w.className = "xr-why " + (ok ? "ok" : "bad"); w.textContent = (ok ? "Right. " : "Not this one. The answer is: " + x.options[x.answer] + ". ") + x.why; });
+        const entry = { mode: "quiz", started: new Date().toISOString(), seconds: Math.round((performance.now() - t0) / 1000), score, of: Q.length,
+          answers: Q.map((x, i) => ({ id: x.id, lesson: x.lesson, correct: picked[i] === x.answer })), lessons_seen_before: s.logs.flatMap(l => l.lessons_seen || []).filter((v, i, a) => a.indexOf(v) === i) };
+        s.logs.push(entry); $("xr-log").textContent = JSON.stringify(entry, null, 1); $("xr-save").disabled = false;
+        $("xr-quiz-out").textContent = `${score} of ${Q.length} right. The result is in the session log; download it with the log button.`;
+      });
+    }
     $("xr-save").addEventListener("click", () => { const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(s.logs, null, 1)], { type: "application/json" })); a.download = "opengonio-xr-log.json"; a.click(); URL.revokeObjectURL(a.href); });
     status(navigator.xr ? "Ready. Headset buttons are enabled where the browser offers them." : "Ready. This browser has no WebXR: the page view works; open the page in a headset browser for AR or VR.");
     requestAnimationFrame(pageFrame);
   }
 
-  window.XRTrain = { LESSONS, brdf, frame, optics, place, summary, dataPoints, parseCurve, scene, animate, start };
+  window.XRTrain = { LESSONS, brdf, frame, optics, place, summary, quiz, dataPoints, parseCurve, scene, animate, start };
   if (typeof document !== "undefined" && document.getElementById("xr-gl")) start().catch(e => { const n = document.getElementById("xr-status"); if (n) n.textContent = "Could not start: " + e.message; });
 })();

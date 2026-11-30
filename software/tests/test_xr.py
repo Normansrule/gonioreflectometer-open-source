@@ -93,3 +93,28 @@ def test_curve_csv_parser_keeps_gaps_and_rejects_a_missing_column():
     assert rows == [[20, 0, 10, 180, 0.5], [20, 0, 80, 180, None]]
     bad = js(r"(() => { try { XRTrain.parseCurve('theta_i,phi_i\n1,2\n'); return 'ok'; } catch (e) { return e.message; } })()")
     assert "theta_r" in bad
+
+
+def test_quiz_answers_are_the_models():
+    """Every keyed answer is what the kinematics and the fit model give; options are distinct."""
+    cfg = load_config()
+    q = {x["id"]: x for x in js("XRTrain.quiz(window.RIG)")}
+    assert len(q) == 8
+    for x in q.values():
+        assert len(set(x["options"])) == 4 and 0 <= x["answer"] < 4 and x["why"]
+    right = {k: v["options"][v["answer"]] for k, v in q.items()}
+    c = K.brdf_coords(cfg, {"M4": 80.0, "M3": 25.0, "M2": 0.0, "M1": 0.0})
+    assert right["theta_i"] == f"{round(c.theta_i, 1):g}°" == "55°"
+    assert right["mirror_pose"] == f"{K.specular_m3(80.0):g}°"
+    assert right["fixed_part"] == "The camera" and "camera" in right["lamp_limit"]
+    assert f"{cfg.axes['M4'].min_deg:g}°" in q["lamp_limit"]["q"]
+    assert right["white_tile"] == f"{round(0.99 / np.pi, 3)} sr⁻¹"
+
+    def f(m3):
+        cc = K.brdf_coords(cfg, {"M4": 80.0, "M3": m3, "M2": 0.0, "M1": 0.0})
+        ti, tr, dp = np.radians([cc.theta_i, cc.theta_r, cc.phi_r - cc.phi_i])
+        return float(ggx(np.array([np.sin(ti), 0, np.cos(ti)]), np.array([np.sin(tr) * np.cos(dp), np.sin(tr) * np.sin(dp), np.cos(tr)]), 0.2, 0.3, 0.0))
+    assert right["specular_ratio"] == f"About {round(f(40.0) / f(20.0))} times"
+    n, l = K.sample_normal(40.0, 30.0, 0.0), K.light_dir(80.0)
+    off = np.degrees(np.arccos(np.clip((2 * (n @ l) * n - l) @ K.camera_dir(), -1, 1)))
+    assert f"by {round(off)}°" in right["tilt"] and n @ l > 0

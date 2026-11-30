@@ -19,7 +19,7 @@
 <header class="bar">
  <a class="mark display" href="./">OpenGonio</a>
  <nav aria-label="Training sections">
-  <a href="#trainer">Trainer</a><a href="#headset">Headset</a><a href="#compare">Compare</a><a href="#graphics">Graphics</a><a href="#limits">Limits</a>
+  <a href="#trainer">Trainer</a><a href="#headset">Headset</a><a href="#quiz">Quiz</a><a href="#compare">Compare</a><a href="#graphics">Graphics</a><a href="#limits">Limits</a>
  </nav>
  <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
 </header>
@@ -110,6 +110,16 @@
     so the analysis can be built and checked on any computer.</p>
   </div>
  </div>
+</section>
+
+<section id="quiz">
+ <h2>Check what you learned</h2>
+ <p class="sub">Eight questions on the five lessons. The numbers in them are computed by the same model the lessons draw with. Your score goes into the session log, so a class can compare scores after the page, after AR and after VR.</p>
+ <form class="card" id="xr-quiz" data-ui>
+  <div id="xr-quiz-list"></div>
+  <p><button class="btn btn-light" type="submit">Check my answers</button></p>
+  <p class="status" id="xr-quiz-out" role="status">Answer every question, then check.</p>
+ </form>
 </section>
 
 <section id="compare">

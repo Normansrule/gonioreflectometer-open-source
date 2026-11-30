@@ -16,7 +16,7 @@ Sample table turns on its fixed bolt axle without wobble. · 0/3 steps done · ~
 
 #### Do
 
-1. {'Print `TBL-07a_table_drum`, 2 × `TBL-07b_home_flag` (tilt and spin), `TBL-07c_table_motor_bracket`, `TBL-07d_table_post`, `TBL-07f_spacers`, `TBL-07g_endstop_riser` (foot on the bed), `TBL-07h_table_flag` (as exported': 'bridge on the bed, fin up).'}
+1. Print `TBL-07a_table_drum`, 2 × `TBL-07b_home_flag` (tilt and spin), `TBL-07c_table_motor_bracket`, `TBL-07d_table_post`, `TBL-07f_spacers`, `TBL-07g_endstop_riser` (foot on the bed) and `TBL-07h_table_flag` (as exported, bridge on the bed, fin up). STL files: `phases/05-table/3d/`.
 
 #### Verify
 
@@ -119,11 +119,18 @@ Readings in design.md.
 
 #### Do
 
-1. Mirror on the table; `opengonio repeat M3 --at 0 --away 45 --n 20`.
+1. Mirror flat on the table; laser pointer fixed to the bench, aimed at the mirror so its spot lands on a wall 2.0 m away. Tape a paper on the wall and mark the spot.
+2. `opengonio repeat M3 --at 0 --away 45 --n 20`: the table goes away and comes back 20 times; after each return it asks for the spot's distance from the mark in mm. Type the number, Enter.
+3. It prints the angle each shift stands for and `pass`.
 
 #### Verify
 
 - [ ] `"pass": true`.
+
+#### If a check fails
+
+- `"pass": false`: belt slack or a pulley grub screw loose on its flat; tighten, then repeat.
+- The spot wanders with nothing moving: the laser or the mirror is not fixed; tape them down.
 
 #### Record
 

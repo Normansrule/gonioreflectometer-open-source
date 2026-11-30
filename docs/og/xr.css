@@ -15,3 +15,14 @@
 @media (max-width: 560px) { .xr-read { grid-template-columns: 1fr; } }
 .xr-data { display: grid; gap: var(--s-2); }
 .xr-file { cursor: pointer; }
+
+/* quiz */
+.xr-q { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: var(--s-4) 0; min-width: 0; }
+.xr-q:first-child { border-top: 0; padding-top: 0; }
+.xr-q legend { font-weight: 600; padding: 0; margin-bottom: var(--s-2); max-width: 80ch; }
+.xr-q label.check { display: flex; grid-template-columns: none; gap: var(--s-3); align-items: center; min-height: 44px; margin: 0; }
+.xr-why { margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--ground); font-size: var(--step-small); max-width: 80ch; }
+.xr-why.ok { box-shadow: inset 3px 0 0 var(--patch-green); }
+.xr-why.bad { box-shadow: inset 3px 0 0 var(--patch-red); }
+.xr-q label.check input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; }
+.xr-q label.check { align-items: flex-start; padding: 10px 0; }

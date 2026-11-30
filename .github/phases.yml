@@ -1049,10 +1049,14 @@ milestones:
     needs:
     - '`software/config/machine.yaml`'
     do:
-    - 'Set `installed_phase: 4` and `M4.gear_ratio` (from M13.1).'
+    - 'Open the machine description: `nano software/config/machine.yaml`. Near the top set `installed_phase: 4`. Under the axis `M4` set `gear_ratio:` to the number from M13.1. Save with Ctrl+O, Enter;
+      leave with Ctrl+X.'
+    - '`make build` (regenerates the firmware settings from the new ratio), then `bash scripts/controller.sh settings` (sends them).'
     - '`make test`'
-    - 'Power-cycle the SKR Pico (e-stop, then USB): `opengonio send ''?''`.'
-    - '`opengonio home` ten times.'
+    - 'Power-cycle the SKR Pico: press the e-stop, unplug its USB-C, wait 5 s, plug it in, `usbipd attach --wsl --busid <busid>` in PowerShell, release the e-stop.'
+    - '`opengonio send ''?''` (reads the state; nothing moves).'
+    - Hand near the e-stop. `opengonio home`. Watch the arm go to its home switch and stop on the flag.
+    - 'Nine more times: `for i in $(seq 9); do opengonio home || break; done`'
     verify:
     - Tests pass.
     - 'After power-up `?` shows `<Alarm` (must_home: nothing moves until homed); after homing `<Idle`.'
@@ -1068,7 +1072,9 @@ milestones:
     needs:
     - protractor scale FRM-09c
     do:
-    - '`opengonio move M4=90`, read the scale; `M4=180`; `M4=270`.'
+    - '`opengonio home`'
+    - '`opengonio move M4=90`. Read the ring scale at the arm''s pointer with your eye straight above it (from the side the reading shifts). Write it down.'
+    - The same for `opengonio move M4=180` and `opengonio move M4=270`.
     verify:
     - Each reading within ±0.5° of the command.
     fail:
@@ -1102,9 +1108,8 @@ milestones:
     needs:
     - stage-05 parts `have` in `PARTS.md`
     do:
-    - ? Print `TBL-07a_table_drum`, 2 × `TBL-07b_home_flag` (tilt and spin), `TBL-07c_table_motor_bracket`, `TBL-07d_table_post`, `TBL-07f_spacers`, `TBL-07g_endstop_riser` (foot on the bed), `TBL-07h_table_flag`
-        (as exported
-      : bridge on the bed, fin up).
+    - 'Print `TBL-07a_table_drum`, 2 × `TBL-07b_home_flag` (tilt and spin), `TBL-07c_table_motor_bracket`, `TBL-07d_table_post`, `TBL-07f_spacers`, `TBL-07g_endstop_riser` (foot on the bed) and `TBL-07h_table_flag`
+      (as exported, bridge on the bed, fin up). STL files: `phases/05-table/3d/`.'
     verify:
     - A 608 presses into each drum seat by thumb and stays.
     - The M8 bolt head drops into the post's hex pocket from below and can't turn.
@@ -1192,10 +1197,15 @@ milestones:
     - laser + mirror
     - wall 2.0 m
     do:
-    - Mirror on the table; `opengonio repeat M3 --at 0 --away 45 --n 20`.
+    - Mirror flat on the table; laser pointer fixed to the bench, aimed at the mirror so its spot lands on a wall 2.0 m away. Tape a paper on the wall and mark the spot.
+    - '`opengonio repeat M3 --at 0 --away 45 --n 20`: the table goes away and comes back 20 times; after each return it asks for the spot''s distance from the mark in mm. Type the number, Enter.'
+    - It prints the angle each shift stands for and `pass`.
     verify:
     - '`"pass": true`.'
     record: JSON in phases/05-table/design.md → Results.
+    fail:
+    - '`"pass": false`: belt slack or a pulley grub screw loose on its flat; tighten, then repeat.'
+    - 'The spot wanders with nothing moving: the laser or the mirror is not fixed; tape them down.'
   - id: M16.4
     title: Both axes and collision guard
     time: 15 min
@@ -1424,10 +1434,12 @@ milestones:
     needs:
     - matte printer paper
     do:
-    - Clamp the paper on the table.
-    - '`opengonio capture inplane --step 10 --out data/paper`'
+    - Clamp the paper flat on the table, room dark, lamp warmed up.
+    - '`opengonio home`'
+    - '`opengonio capture inplane --step 10 --out data/paper` (moves through the in-plane poses and takes a picture at each; do not touch the machine).'
     - '`opengonio verify data/paper`'
-    - '`opengonio curve data/paper`; open `curve.svg`.'
+    - '`opengonio curve data/paper`; open `data/paper/curve.svg` in a browser (from Windows: `\\wsl$\Ubuntu\home\<you>\projects\gonioreflectometer-open-source\data\paper`).'
+    - 'Before the run you can see what the physics twin expects for the motion: `opengonio twin plan --plan inplane`.'
     verify:
     - 'verify: `lamp_drift_pct` within ±2, `result` PASS.'
     - 'Chart: flat-ish curves; centre_mean ÷ cos(θr) varies < 15 % for θr ≤ 60° at a fixed θi (from `curve.csv`).'
@@ -1472,8 +1484,10 @@ milestones:
     - PTFE tile (CAL-01)
     - darkened room
     do:
-    - PTFE at 45:0 (`opengonio move M4=45 M3=0`). Room lights on.
-    - '`opengonio capture white --out data/stray_on`; then the same with the room light on: `--out data/stray_gap`.'
+    - PTFE at 45:0 (`opengonio move M4=45 M3=0`). Lamp on and warmed up (`warmup_s`).
+    - 'Room lights on: `opengonio capture white --out data/stray_on`.'
+    - 'Room dark (lights off, blinds shut, laptop screen turned away): `opengonio capture white --out data/stray_off`.'
+    - '`opengonio curve data/stray_on`; `opengonio curve data/stray_off`. Open both `curve.csv` files and compare the `centre_mean` column.'
     verify:
     - 'Dark vs lit room: centre brightness differs < 0.5 % (`opengonio curve` each, compare `centre_mean`): ambient light is negligible.'
     fail:
