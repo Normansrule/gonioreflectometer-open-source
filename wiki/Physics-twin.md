@@ -62,15 +62,43 @@ Reading: with the assumed parameters the motors have a wide torque margin at the
 
 ## Comparing with the machine
 
-| Step | Command                                                                                                       | Gives                                                                                                       |
-|------|---------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
-| 1    | `opengonio twin params`                                                                                       | The assumed parameters to replace first                                                                     |
-| 2    | Weigh the bought parts on the moving axes; put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad` | Real masses                                                                                                 |
-| 3    | `opengonio run ...` on the machine, then `opengonio twin compare RUN_FOLDER`                                  | Predicted move times against the time between shots; the constant capture overhead is estimated and removed |
-| 4    | `opengonio slip M3 --n 5` (roadmap M19.2)                                                                     | Measured drift, to set against the twin’s lost-step prediction                                              |
-| 5    | Fit damping and friction to a recorded step response                                                          | \[TBD\]: needs a position sensor on one axis; not built                                                     |
+| Step | Command                                                                                                                               | Gives                                                                                                                                              |
+|------|---------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1    | `opengonio twin params`                                                                                                               | The assumed parameters to replace first                                                                                                            |
+| 2    | Weigh the bought parts on the moving axes; put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`                         | Real masses                                                                                                                                        |
+| 3    | A capture on the machine (`opengonio capture inplane --out data/x`), then `opengonio twin compare data/x`, or open the run in the app | Predicted move times against the time each move really took (`move_s` in the run’s record); the constant command overhead is estimated and removed |
+| 4    | `opengonio slip M3 --n 5` (roadmap M19.2)                                                                                             | Measured drift, to set against the twin’s lost-step prediction                                                                                     |
+| 5    | Fit damping and friction to a recorded step response                                                                                  | \[TBD\]: needs a position sensor on one axis; not built                                                                                            |
 
 A mismatch is a result: it says which assumption is wrong.
+
+What the comparison needs is in every run record made from this version on (`manifest.json`):
+
+| Field                    | Meaning                                                                                                        |
+|--------------------------|----------------------------------------------------------------------------------------------------------------|
+| `shots[].move_s`         | Seconds from sending the move to the controller reporting idle                                                 |
+| `shots[].t`              | When the frame was taken (seconds since 1970)                                                                  |
+| `shots[].rehomed_before` | Axes sent back to their switch before that move: the move is left out of the comparison                        |
+| `simulated`              | `true` for the simulated machine and dry runs: the twin refuses to compare (their timing is not a measurement) |
+
+Older records have no timing: the comparison says so and asks for a new capture. Before this version `twin compare` could not work on a laptop capture at all (no shot carried a time).
+
+## A whole plan, played on the machine model
+
+In the app: Position → Physics twin → **Simulate the whole plan** (the plan chosen under Capture). It runs in the background, with a Stop button, and needs no connection.
+
+| Shows                                                            | Meaning                                                                                                                                                                                           |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Verdict OK / Check / Problem, with reasons                       | Lost steps; torque above the margins; rest error against `machine.repeatability_target_deg`                                                                                                       |
+| Moves, motion time, peak torque, largest lag, largest rest error | Over the whole plan; only the axes that are built are judged                                                                                                                                      |
+| 3D machine                                                       | The CAD model at the simulated pose. Play (1× to 60×), step move by move, or drag the time slider. Drag or arrow keys turn the view. With reduced motion set, Play is off; step and slider remain |
+| Torque strip                                                     | One bar per move: fraction of the torque at which the motor slips, with the margin lines                                                                                                          |
+
+The plan is simulated as a capture runs it: built axes start on their home switches, every pose names every built axis, and an axis that is not built yet stays flat and unspun.
+
+Margins (`software/config/twin.yaml`, `verdict:`): warn at 50 % of the slip torque, fail at 80 %, warn when an axis rests further off target than 50 % of the repeatability target. These three numbers are design choices, not measurements: set them to the margin you want.
+
+From the command line: `opengonio twin plan --plan inplane` prints the same summary and verdict (exit code 1 on a Problem).
 
 ## Commands
 

@@ -7,6 +7,8 @@
 <meta name="description" content="Augmented and virtual reality training for the OpenGonio gonioreflectometer: the axis arcs and their limits, the light path and the BRDF lobe, in a headset or in this page. Not yet run on a headset.">
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="manifest" href="site.webmanifest" data-offline="sw.js">
 <link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="og/og.css">
 <script src="og/og.js"></script>
@@ -36,7 +38,7 @@
 
 <section id="trainer">
  <h2>Trainer</h2>
- <p class="sub">Drag to orbit, wheel to zoom, arrow keys orbit, + and − zoom. Five lessons, each adds one idea.</p>
+ <p class="sub">Drag to orbit, wheel or two fingers to zoom, arrow keys orbit, + and − zoom. Five lessons, each adds one idea.</p>
  <div class="grid">
   <div class="stage" id="xr-stage">
    <canvas id="xr-gl" tabindex="0" role="img" aria-label="3D view of the gonioreflectometer with its axis arcs, the light ray from the lamp to the sample, the mirror direction and the BRDF lobe; the angles are given beside it"></canvas>
@@ -88,11 +90,17 @@
     <button class="btn" type="button" id="xr-vr" disabled>Enter VR</button>
    </div>
    <p class="small">AR: <span id="xr-ar-note">checking…</span> · VR: <span id="xr-vr-note">checking…</span></p>
+   <p class="small">On a phone: iPhone and iPad Safari have no WebXR, so the two buttons stay off there and the trainer
+    runs in its on-screen 3D view (drag to turn, two fingers to zoom). Chrome on Android offers WebXR in part;
+    AR through a phone's camera is untested.</p>
    <label class="check"><input type="checkbox" id="xr-align" checked> Align to the real machine in AR (two points)</label>
+   <label class="check"><input type="checkbox" id="xr-check" checked> Then touch a deck corner to measure the alignment error (third point)</label>
    <label class="check"><input type="checkbox" id="xr-occlude" checked> Hide lines behind the machine in AR</label>
    <ol class="xr-steps">
     <li><b>Align (AR).</b> Pinch at the centre of the sample, then pinch at the camera lens. The overlay snaps to those
      two points; height comes from gravity.</li>
+    <li><b>Check (AR).</b> A red marker appears at the deck corner far from the camera. Pinch at the real corner. The
+     distance between your pinch and the marker is logged: it shows a heading error that the first two points cannot.</li>
     <li><b>Step.</b> Pinch, or pull the trigger, for the next lesson. The lessons play on their own.</li>
     <li><b>Leave.</b> End the session from the headset's menu. The frame-time log appears below.</li>
    </ol>

@@ -178,7 +178,7 @@ def apa(refs: list[dict]) -> dict[str, str]:
         md = Path(td) / "n.md"
         md.write_text("---\nnocite: |\n  " + ", ".join("@" + r["id"] for r in refs) + "\n---\n", encoding="utf-8")
         out = subprocess.run(["pandoc", str(md), "--citeproc", f"--csl={CSL}", f"--bibliography={BIB}", "-t", "html"],
-                             capture_output=True, text=True, check=True).stdout
+                             capture_output=True, text=True, check=True, encoding="utf-8").stdout
     res = {}
     for key, body in re.findall(r'<div id="ref-([^"]+)" class="csl-entry"[^>]*>\s*(.*?)\s*</div>', out, re.S):
         body = re.sub(r"<em>(.*?)</em>", r"*\1*", body, flags=re.S)
@@ -199,7 +199,7 @@ def build_pages() -> int:
         else:
             out = subprocess.run(["pandoc", "-f", "markdown-implicit_figures", "-t", "gfm-raw_html", "--wrap=none", "--citeproc",
                                   f"--csl={CSL}", f"--bibliography={BIB}", "-M", "reference-section-title=References"],
-                                 input=text, capture_output=True, text=True, check=True).stdout
+                                 input=text, capture_output=True, text=True, check=True, encoding="utf-8").stdout
             (WIKI / src.name).write_text(head + out.replace("\n# References\n", "\n## References\n"), encoding="utf-8")
         n += 1
     return n

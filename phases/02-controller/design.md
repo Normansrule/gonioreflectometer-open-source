@@ -29,7 +29,7 @@ SKR Pico pins from the maker pin diagram and grblHAL board map [C12][R85]:
 | FAN1 (IO17) | optional 40 mm fan (CTL-08) | `P2` (expected) |
 | POWER 12/24 V screw terminal | red / black motor-power leads (via the J3 over-travel loop) | — |
 
-Output port numbers depend on the firmware build: check them with `bash scripts/controller.sh pins` (grblHAL `$PINS`)
+Output port numbers depend on the firmware build: check them with `opengonio controller pins` (grblHAL `$PINS`)
 and set `lights.<name>.output` in machine.yaml to match.
 
 ESP32-S3 hub pins (GPIO numbers; all clear of the strapping, USB, flash/PSRAM and UART0 pins [R86]):
@@ -82,15 +82,15 @@ ls /dev/ttyACM*                          # SKR Pico and ESP32-S3 both appear as 
 **2. SKR Pico motion board (grblHAL)** [R85]:
 
 ```bash
-bash scripts/controller.sh flash             # prints the steps: Web Builder .uf2, BOOT jumper + RESET, copy to RPI-RP2
-bash scripts/controller.sh settings          # sends firmware/grblhal/settings.txt (generated from machine.yaml)
-bash scripts/controller.sh pins              # output port numbers for machine.yaml lights
+opengonio controller flash                   # prints the steps: Web Builder .uf2, BOOT jumper + RESET, copy to RPI-RP2
+opengonio controller settings                # sends firmware/grblhal/settings.txt (generated from machine.yaml)
+opengonio controller pins                    # output port numbers for machine.yaml lights
 ```
 
 **3. Motors** (24 V adapter in, e-stop released):
 
 ```bash
-bash scripts/controller.sh test              # info, home, M4=60, M4=90 M3=45, motors off ($SLP)
+opengonio controller test                    # info, home, M4=60, M4=90 M3=45, motors off ($SLP)
 opengonio send '?'                           # status
 opengonio send '$HX'                         # home M4 only
 opengonio send 'G53 G1 X40 F600'             # raw move: M4 to 60° (grblHAL reads 0 at the switch, 20°)
@@ -103,8 +103,8 @@ Then add the line to `tools/grblhal_settings.py` so the next `make build` keeps 
 **4. ESP32-S3 button hub** [C13]: plug in its **USB** connector (not UART), then:
 
 ```bash
-bash scripts/hub.sh flash oct                # MicroPython; "oct" if the module can says N8R8 / N16R8, else "plain"
-bash scripts/hub.sh                          # copies main.py, prints PONG
+opengonio hub flash oct                      # MicroPython; "oct" if the module can says N8R8 / N16R8, else "plain"
+opengonio hub install                        # copies main.py, prints PONG
 opengonio panel                              # buttons drive the machine
 ```
 

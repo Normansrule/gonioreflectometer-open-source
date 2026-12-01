@@ -55,6 +55,7 @@ Risk: if Edge on the lab's HoloLens 2 does not start an AR session, the web buil
 | Frame rate | session log, mean | frames per second | [TBD] | [TBD] |
 | Frame time, 95th percentile | session log | ms | [TBD] | [TBD] |
 | Alignment residual | session log: distance between the two pinches minus 350 mm | mm | [TBD] | [TBD] |
+| Registration error at the third point | session log `alignment.check.error_mm`: pinch at the real deck corner against the drawn marker | mm | [TBD] | [TBD] |
 | Drift | ruler at the 20° stop after one walk round the bench, 5 repeats | mm | [TBD] | [TBD] |
 | Arc in view | fraction of the M4 arc visible at 0.75 m without moving the head | % | [TBD] | [TBD] |
 | Legibility | rating 1–5, lab lights on with lamp on, and lights off | score | [TBD] | [TBD] |
@@ -63,7 +64,19 @@ Risk: if Edge on the lab's HoloLens 2 does not start an AR session, the web buil
 | Workload | NASA Task Load Index [@X10] | 0–100 | [TBD] | [TBD] |
 | Discomfort | Simulator Sickness Questionnaire [@X11] | score | [TBD] | [TBD] |
 
-The last four rows need participants and ethics approval (M53.2). Without approval they stay out of the paper. Related work on AR for learning: [@X12; @X13].
+The last four rows need participants and ethics approval (M53.2). Without approval they stay out of the paper. Related work on AR for learning: [@X12; @X13]. Closest found so far (first search, 2026-11-29): a HoloLens 2 environment over an undergraduate light-polarization experiment, piloted with 73 students [@X14], and an AR application that draws computed light rays through a virtual lens [@X16].
+
+### What to expect from the alignment
+
+| Fact | Value | Source |
+|---|---|---|
+| Mid-air touch error on these headsets | about 15 mm (HoloLens 2), 16 mm (Oculus Quest) | [@X15] |
+| One pinch off by 15 mm across the 350 mm baseline | overlay turned by atan(15/350) = 2.5° | geometry; `test_touch_error_of_15_mm_turns_the_overlay_by_2_5_degrees` |
+| Effect on the lamp arc (radius 300 mm) | 13 mm | geometry |
+| Effect on the logged residual | 0.3 mm: the residual does not see it | geometry |
+| Effect at the third point (deck corner, 424 mm from the sample's vertical) | 18 mm | `test_third_point_measures_the_heading_error_the_residual_cannot_see` |
+
+So the residual alone cannot say whether the overlay is turned. The third pinch (deck corner, at the red marker) measures it. All of this is an expectation from published touch accuracy; nothing is measured on this system.
 
 ## Graphics development
 

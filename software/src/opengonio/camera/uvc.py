@@ -65,11 +65,12 @@ def parse_v4l2_get(text: str) -> dict[str, int]:
 def v4l2_configure(dev: str, s: CameraSettings, run: Callable = subprocess.run) -> dict:
     """Set with the new control names, fall back to the old ones, then read back and check.
     run(args, ...) -> object with returncode/stdout (subprocess.run signature; injectable for tests)."""
-    names = None
+    names, refused = None, []
     for new in (True, False):
         res = [run(a, check=False, capture_output=True, text=True) for a in v4l2_args(dev, s, new)]
         if all(r.returncode == 0 for r in res[:3]):                     # manual mode, exposure, gain are mandatory
             names = NEW if new else OLD
+            refused = [what for r, what in zip(res[3:], ("auto white balance off", "white balance")) if r.returncode != 0]
             break
     if names is None:
         raise CameraSettingsError(f"{dev}: v4l2-ctl could not set manual exposure/gain (check `v4l2-ctl -d {dev} -l`)")
@@ -79,8 +80,37 @@ def v4l2_configure(dev: str, s: CameraSettings, run: Callable = subprocess.run) 
     want_units = max(1, round(s.exposure_ms * 10))
     if got.get(names["auto"]) != 1 or got.get(names["exposure"]) != want_units or got.get("gain") != s.gain:
         raise CameraSettingsError(f"{dev}: read-back {got} does not confirm manual exposure {want_units} x 100 us, gain {s.gain}")
-    return {"exposure_ms": got[names["exposure"]] / 10.0, "gain": got["gain"], "auto_exposure": "manual",
-            "wb_kelvin": got.get("white_balance_temperature"), "method": f"v4l2-ctl ({'new' if names is NEW else 'old'} names)"}
+    applied = {"exposure_ms": got[names["exposure"]] / 10.0, "gain": got["gain"], "auto_exposure": "manual",
+               "wb_kelvin": got.get("white_balance_temperature"), "method": f"v4l2-ctl ({'new' if names is NEW else 'old'} names)"}
+    if refused:
+        applied["not_applied"] = refused                                # verify: WARN, with these words
+    return applied
+
+
+MAC_NOTE = (" macOS: OpenCV often cannot set the exposure of a USB camera there (wiki page Platforms). Capture from "
+            "Linux, a Raspberry Pi or Windows; the simulator, the analysis, the app and the physics twin run on this Mac.")
+
+
+def opencv_configure(cap, cv2, s: CameraSettings, system: str) -> dict:
+    """Windows (DirectShow) and macOS: set through OpenCV properties, then read back. Raises unless the camera
+    confirms the exposure; gain and white balance that the backend refuses are listed in `not_applied`.
+    cap: object with set(prop, value) -> bool and get(prop) -> float (cv2.VideoCapture; a stand-in in tests)."""
+    sets = {cv2.CAP_PROP_AUTO_EXPOSURE: 0.25,                             # DirectShow "manual"
+            cv2.CAP_PROP_EXPOSURE: round(math.log2(s.exposure_ms / 1000.0)),
+            cv2.CAP_PROP_GAIN: s.gain, cv2.CAP_PROP_AUTO_WB: 0, cv2.CAP_PROP_WB_TEMPERATURE: s.wb_kelvin}
+    failed = [k for k, v in sets.items() if not cap.set(k, v)]
+    exp = cap.get(cv2.CAP_PROP_EXPOSURE)
+    if cv2.CAP_PROP_EXPOSURE in failed or abs(exp - sets[cv2.CAP_PROP_EXPOSURE]) > 0.5:
+        raise CameraSettingsError(f"exposure not applied (read back {exp}, wanted {sets[cv2.CAP_PROP_EXPOSURE]})."
+                                  + (MAC_NOTE if system == "Darwin" else ""))
+    applied = {"exposure_ms": 1000.0 * 2 ** exp, "gain": cap.get(cv2.CAP_PROP_GAIN),
+               "wb_kelvin": cap.get(cv2.CAP_PROP_WB_TEMPERATURE), "method": "OpenCV get() after set()",
+               "note": "OpenCV exposure is log2 seconds: applied value quantised to a power of 2"}
+    names = {cv2.CAP_PROP_GAIN: "gain", cv2.CAP_PROP_AUTO_WB: "auto white balance off", cv2.CAP_PROP_WB_TEMPERATURE: "white balance"}
+    refused = [names[k] for k in failed if k in names]
+    if refused:
+        applied["not_applied"] = refused
+    return applied
 
 
 class UvcCamera:  # pragma: no cover - needs hardware
@@ -104,17 +134,7 @@ class UvcCamera:  # pragma: no cover - needs hardware
         if platform.system() == "Linux" and shutil.which("v4l2-ctl"):
             applied = v4l2_configure(f"/dev/video{self.index}", s)
         else:
-            cv2 = self.cv2
-            sets = {cv2.CAP_PROP_AUTO_EXPOSURE: 0.25,                     # DirectShow "manual"
-                    cv2.CAP_PROP_EXPOSURE: round(math.log2(s.exposure_ms / 1000.0)),
-                    cv2.CAP_PROP_GAIN: s.gain, cv2.CAP_PROP_AUTO_WB: 0, cv2.CAP_PROP_WB_TEMPERATURE: s.wb_kelvin}
-            failed = [k for k, v in sets.items() if not self.cap.set(k, v)]
-            exp = self.cap.get(cv2.CAP_PROP_EXPOSURE)
-            if cv2.CAP_PROP_EXPOSURE in failed or abs(exp - sets[cv2.CAP_PROP_EXPOSURE]) > 0.5:
-                raise CameraSettingsError(f"exposure not applied (read back {exp}, wanted {sets[cv2.CAP_PROP_EXPOSURE]})")
-            applied = {"exposure_ms": 1000.0 * 2 ** exp, "gain": self.cap.get(cv2.CAP_PROP_GAIN),
-                       "wb_kelvin": self.cap.get(cv2.CAP_PROP_WB_TEMPERATURE), "method": "OpenCV get() after set()",
-                       "note": "OpenCV exposure is log2 seconds: applied value quantised to a power of 2"}
+            applied = opencv_configure(self.cap, self.cv2, s, platform.system())
         for _ in range(self.discard):
             self.cap.read()
         self.applied = {**applied, "width": self.size[0], "height": self.size[1], "discard_frames": self.discard,

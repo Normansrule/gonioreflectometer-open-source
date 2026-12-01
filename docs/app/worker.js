@@ -3,7 +3,10 @@
    (software/src/opengonio/app/server.py). Simulated machine only. SPDX-License-Identifier: GPL-3.0-or-later */
 "use strict";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
-importScripts(PYODIDE + "pyodide.js");
+const NO_PYTHON = "Couldn't download Python for the browser (cdn.jsdelivr.net, about 20 MB). Check the connection, or a " +
+  "network filter that blocks that address, then reload. The other pages of this website work without it.";
+let blocked = false;                      // offline, or the content network is blocked: say so instead of waiting for ever
+try { importScripts(PYODIDE + "pyodide.js"); } catch (e) { blocked = true; }
 
 const GLUE = `
 import json, sys, threading
@@ -46,6 +49,7 @@ def handle(method, path, query, body):
 `;
 
 const ready = (async () => {
+  if (blocked) throw new Error(NO_PYTHON);
   postMessage({ type: "status", text: "Loading Python in your browser (Pyodide)…" });
   const py = await loadPyodide({ indexURL: PYODIDE });
   postMessage({ type: "status", text: "Loading numpy and PyYAML…" });
@@ -56,7 +60,7 @@ const ready = (async () => {
   await py.runPythonAsync(GLUE);
   return py.globals.get("handle");
 })();
-ready.catch(e => postMessage({ type: "status", text: "Couldn't start Python here: " + e.message }));
+ready.catch(e => postMessage({ type: "status", failed: true, text: blocked ? NO_PYTHON : "Couldn't start Python here: " + e.message }));
 
 onmessage = async e => {
   const m = e.data;
@@ -68,6 +72,6 @@ onmessage = async e => {
     if (bin) postMessage({ id: m.id, status, ctype: body, bin }, [bin.buffer]);
     else postMessage({ id: m.id, status, body });
   } catch (err) {
-    postMessage({ id: m.id, status: 500, body: JSON.stringify({ error: String(err.message || err), kind: "internal" }) });
+    postMessage({ id: m.id, status: blocked ? 503 : 500, body: JSON.stringify({ error: String(err.message || err), kind: blocked ? "demo" : "internal" }) });
   }
 };

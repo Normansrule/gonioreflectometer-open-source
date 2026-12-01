@@ -32,7 +32,7 @@ Tick the boxes; `make done id=M29.1`.
 #### Do
 
 1. SPC-02 cable: SDA (blue) → ESP32-S3 J3-4 (GPIO 1), SCL (yellow) → J3-5 (GPIO 2), VIN (red) → 3V3 lever connector (fed from J1-2), GND (black) → sensor GND lever connector (fed from J3-22) (same bus as the OLED: README → Wiring → 8).
-2. `bash scripts/hub.sh`; `python -m serial.tools.miniterm /dev/ttyACM1 115200` (the hub's port); type `SPEC?`.
+2. `opengonio hub install`; `python -m serial.tools.miniterm /dev/ttyACM1 115200` (the hub's port); type `SPEC?`.
 
 #### Verify
 

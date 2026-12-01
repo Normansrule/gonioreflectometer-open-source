@@ -2,7 +2,7 @@
 
 ## Start here
 
-1. **Set up once:** publish the repo ([commands](Commands.md#publish-and-update-the-private-github-repo-ubuntu)), then `make setup`. Decide your parts in [PARTS.md]({{REPO}}/PARTS.md).
+1. **Set up once:** publish the repo ([commands](Commands.md#publish-and-update-the-github-repo-ubuntu)), then `make setup`. Decide your parts in [PARTS.md]({{REPO}}/PARTS.md).
 2. **Try the software without hardware:** [Try without hardware](Commands.md#try-without-hardware).
 3. **Do the steps in order.** `make next` prints the next one; its stage checklist has the full instructions.
 4. **After each step:** `make done id=M05.1` closes its GitHub issue, ticks it in the checklists and figures, and publishes.

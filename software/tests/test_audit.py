@@ -55,7 +55,7 @@ def png_save(p, img):
 
 
 def manifest(d):
-    return json.loads((Path(d) / "manifest.json").read_text())
+    return json.loads((Path(d) / "manifest.json").read_text(encoding="utf-8"))
 
 
 def good_run(cfg, tmp_path, name="run"):
@@ -76,7 +76,7 @@ def test_V02_text_file_named_png_fails(cfg, tmp_path):
     out = good_run(cfg, tmp_path)
     m = manifest(out)
     f = out / m["shots"][0]["file"]
-    f.write_text("not an image")
+    f.write_text("not an image", encoding="utf-8")
     rep = verify(out, cfg)
     assert rep["result"] == "FAIL" and not rep["data_valid"]
     assert m["shots"][0]["file"] in rep["corrupt"]
@@ -99,7 +99,7 @@ def test_V03_malformed_spectral_fails_and_valid_spectral_only_run_passes(cfg, tm
     m = manifest(ok)
     for bad in ([1] * 9, [1] * 9 + [70000], [1] * 9 + ["x"], None):
         m["shots"][0]["spectral"] = bad
-        (ok / "manifest.json").write_text(json.dumps(m))
+        (ok / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
         rep = verify(ok, cfg)
         assert rep["result"] == "FAIL" and not rep["data_valid"], bad
 
@@ -108,7 +108,7 @@ def test_V04_out_of_range_pose_fails(cfg, tmp_path):
     out = good_run(cfg, tmp_path)
     m = manifest(out)
     m["shots"][0]["pose"]["M3"] = 999.0
-    (out / "manifest.json").write_text(json.dumps(m))
+    (out / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
     rep = verify(out, cfg)
     assert rep["result"] == "FAIL" and "0" in rep["unsafe"]
 
@@ -117,7 +117,7 @@ def test_reported_pose_mismatch_fails(cfg, tmp_path):
     out = good_run(cfg, tmp_path)
     m = manifest(out)
     m["shots"][0]["reported_pose"]["M3"] += 0.5
-    (out / "manifest.json").write_text(json.dumps(m))
+    (out / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
     assert any("controller reported" in p for p in verify(out, cfg)["invalid_shots"]["0"])
 
 
@@ -126,7 +126,7 @@ def test_planned_count_status_and_numbering(cfg, tmp_path):
     assert verify(out, cfg)["acquisition_complete"]
     m = manifest(out)
     for change in ({"planned": 3}, {"status": "error", "finished": False}, {"shots": [m["shots"][0], m["shots"][0]]}):
-        (out / "manifest.json").write_text(json.dumps({**m, **change}))
+        (out / "manifest.json").write_text(json.dumps({**m, **change}), encoding="utf-8")
         rep = verify(out, cfg)
         assert rep["result"] == "FAIL" and not rep["acquisition_complete"], change
 
@@ -237,7 +237,7 @@ def test_F17_station_scan_job_writes_scanner_format(cfg, tmp_path):
     st.handle("BTN", "START")
     for _ in range(len(st.plan) + 30):
         st.tick()
-    meta = json.loads((st.run_dir / "scan.json").read_text())
+    meta = json.loads((st.run_dir / "scan.json").read_text(encoding="utf-8"))
     assert meta["schema"] == 2 and meta["background"] and len(meta["plan"]) == len(st.plan)
     assert meta["image_ext"] == ".png" and (st.run_dir / "images" / "img_0000.png").exists()
     assert (st.run_dir / "background" / f"img_{len(st.plan) - 1:04d}.png").exists()     # what `scan hull` reads
@@ -253,7 +253,7 @@ def test_S02_scanner_camera_failure_turns_lights_off(cfg, tmp_path, monkeypatch)
     hub = FakeHub()
     with pytest.raises(RuntimeError, match="camera disconnected"):
         run_scan(c10, g, Cam(fail_at=3), hub, tmp_path / "scan", 20.0, ps=False)
-    meta = json.loads((tmp_path / "scan" / "scan.json").read_text())
+    meta = json.loads((tmp_path / "scan" / "scan.json").read_text(encoding="utf-8"))
     assert meta["status"] == "error" and len(meta["files"]) == 2 and t.lines[-1] == "M63 P4"
     assert "BAND OFF" in hub.sent
 
@@ -295,7 +295,7 @@ def test_homing_reaches_configured_home(cfg):
 
 def test_firmware_homing_position_matches_machine_yaml(cfg):
     import yaml
-    fw = yaml.safe_load((ROOT / "firmware/fluidnc/config.yaml").read_text())
+    fw = yaml.safe_load((ROOT / "firmware/fluidnc/config.yaml").read_text(encoding="utf-8"))
     for k, ax in cfg.axes.items():
         assert float(fw["axes"][ax.fluidnc_axis.lower()]["homing"]["mpos_mm"]) == ax.home_deg, k
     assert fw["start"]["must_home"] is True
@@ -379,12 +379,12 @@ def test_R02_curve_uses_capture_snapshot_and_recalibration_is_separate(cfg, tmp_
     snap_id = manifest(out)["calibration"]["id"]
     later = Calibration(merged({"gamma": 2.2, "dark_counts": 10.0}), tmp_path / "cal2.yaml")
     c1 = curve(out, cfg, cal=later)
-    assert json.loads(c1.with_suffix(".json").read_text())["calibration"]["id"] == snap_id
-    row = c1.read_text().splitlines()[1].split(",")
+    assert json.loads(c1.with_suffix(".json").read_text(encoding="utf-8"))["calibration"]["id"] == snap_id
+    row = c1.read_text(encoding="utf-8").splitlines()[1].split(",")
     assert float(row[11]) == pytest.approx(120.0, abs=0.5)                  # linear = counts (gamma 1, dark 0)
     c2 = curve(out, cfg, cal=later, recalibrate=True)
     assert c2.name.startswith("curve_recal-") and c1.exists() and c2 != c1
-    assert json.loads(c2.with_suffix(".json").read_text())["calibration"]["capture_id"] == snap_id
+    assert json.loads(c2.with_suffix(".json").read_text(encoding="utf-8"))["calibration"]["capture_id"] == snap_id
 
 
 def test_R03_white_reference_checks(cfg, tmp_path):
@@ -402,7 +402,7 @@ def test_R03_white_reference_checks(cfg, tmp_path):
                    sleep=lambda s: None, reference=False, exposure_ms=20.0)
     with pytest.raises(CalibrationError):
         from_white(cal, sat, cfg)
-    d = manifest(out); d["status"] = "aborted"; (out / "manifest.json").write_text(json.dumps(d))
+    d = manifest(out); d["status"] = "aborted"; (out / "manifest.json").write_text(json.dumps(d), encoding="utf-8")
     with pytest.raises(CalibrationError):
         from_white(cal, out, cfg)
 
@@ -479,7 +479,7 @@ def test_F19_hull_refuses_low_coverage_and_huge_grids(cfg, tmp_path):
     c10 = cfg.with_phase(max(cfg.installed_phase, 10))
     plan = rings_plan(c10)
     (tmp_path / "images").mkdir(); (tmp_path / "background").mkdir()
-    (tmp_path / "scan.json").write_text(json.dumps(scan_meta(c10, plan, background=True, image_ext=".png")))
+    (tmp_path / "scan.json").write_text(json.dumps(scan_meta(c10, plan, background=True, image_ext=".png")), encoding="utf-8")
     for i in range(3):                                                       # 3 of many views captured
         for f in ("images", "background"):
             png_save(tmp_path / f / f"img_{i:04d}.png", np.full((60, 80), 100, np.uint8))
@@ -494,17 +494,17 @@ def test_F21_fit_reports_holdout_and_provenance(cfg, tmp_path):
     from opengonio.sim import demo
     rep = demo(cfg.with_phase(max(cfg.installed_phase, 6)), tmp_path)
     run = next(p.parent for p in tmp_path.rglob("fit.json"))
-    res = json.loads((run / "fit.json").read_text())
+    res = json.loads((run / "fit.json").read_text(encoding="utf-8"))
     assert res["holdout"]["rows_held_out"] >= 2 and res["provenance"]["calibration"]["id"]
     assert "one channel" in res["provenance"]["quantity"] and rep["result"] == "ALL PASS"
 
 
 # ---- F27: scripts ---------------------------------------------------------------------------------------------
 def test_F27_scripts_do_not_mask_failures_or_lose_station_config():
-    e4 = (ROOT / "scripts/e4.sh").read_text()
+    e4 = (ROOT / "scripts/e4.sh").read_text(encoding="utf-8")
     assert "|| echo" not in e4 and "releases/latest" not in e4 and "FLUIDNC_VERSION" in e4
-    assert (ROOT / "firmware/fluidnc/FLUIDNC_VERSION").read_text().strip().startswith("v")
-    st = (ROOT / "scripts/station.sh").read_text()
+    assert (ROOT / "firmware/fluidnc/FLUIDNC_VERSION").read_text(encoding="utf-8").strip().startswith("v")
+    st = (ROOT / "scripts/station.sh").read_text(encoding="utf-8")
     assert "rm -rf ~/opengonio &&" not in st and "calibration.yaml" in st and "opengonio.prev" in st
 
 
@@ -513,7 +513,7 @@ def test_packaged_config_is_current_and_version_single_sourced():
     from opengonio import __version__
     from opengonio.gantry.config import PACKAGED_CONFIG, REPO_CONFIG
     assert PACKAGED_CONFIG.read_bytes() == REPO_CONFIG.read_bytes(), "run `make build` (packaged machine.yaml is stale)"
-    py = (ROOT / "software/pyproject.toml").read_text()
+    py = (ROOT / "software/pyproject.toml").read_text(encoding="utf-8")
     assert 'dynamic = ["version"]' in py and 'attr = "opengonio.__version__"' in py and '\nversion = "' not in py
     assert __version__.count(".") == 2
 
@@ -525,7 +525,7 @@ def test_config_resolution_order(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "REPO_CONFIG", tmp_path / "none.yaml")
     monkeypatch.setattr(C, "USER_CONFIG", tmp_path / "user.yaml")
     assert C.default_config_path() == C.PACKAGED_CONFIG                     # installed, no init yet
-    (tmp_path / "user.yaml").write_text(C.PACKAGED_CONFIG.read_text())
+    (tmp_path / "user.yaml").write_text(C.PACKAGED_CONFIG.read_text(encoding="utf-8"), encoding="utf-8")
     assert C.default_config_path() == tmp_path / "user.yaml"                # after `opengonio init`
     monkeypatch.setenv("OPENGONIO_CONFIG", str(tmp_path / "x.yaml"))
     assert C.default_config_path() == tmp_path / "x.yaml"
@@ -553,7 +553,7 @@ def test_F09_colour_led_bank_cannot_be_switched_on(cfg):
         g.light("multispectral", True)
     assert "M62 P3" not in t.lines
     g.light("multispectral", False)                                          # switching it OFF is always allowed
-    loads = (ROOT / "phases/01-power/power_loads.yaml").read_text()
+    loads = (ROOT / "phases/01-power/power_loads.yaml").read_text(encoding="utf-8")
     assert "peak_w: 2.1" in loads
 
 
@@ -570,7 +570,7 @@ def test_review_schema2_requires_hash_reported_pose_and_plan(cfg, tmp_path):
     for change in (lambda m: m["shots"][0].pop("sha256"), lambda m: m["shots"][0].update(reported_pose=None),
                    lambda m: m.update(planned=None)):
         mm = json.loads(json.dumps(m)); change(mm)
-        (out / "manifest.json").write_text(json.dumps(mm))
+        (out / "manifest.json").write_text(json.dumps(mm), encoding="utf-8")
         assert verify(out, cfg)["result"] == "FAIL"
 
 
@@ -634,10 +634,10 @@ def test_grblhal_settings_current_and_match_machine_yaml(cfg):
     """SKR Pico settings are generated from machine.yaml: steps, travel, homing direction and the report mask."""
     import subprocess
     import sys
-    r = subprocess.run([sys.executable, str(ROOT / "tools/grblhal_settings.py"), "--check"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "tools/grblhal_settings.py"), "--check"], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stdout
     s = {}
-    for ln in (ROOT / "firmware/grblhal/settings.txt").read_text().splitlines():
+    for ln in (ROOT / "firmware/grblhal/settings.txt").read_text(encoding="utf-8").splitlines():
         ln = ln.split(";")[0].strip()
         if ln:
             k, v = ln.split("=")
@@ -653,7 +653,7 @@ def test_grblhal_settings_current_and_match_machine_yaml(cfg):
 
 def test_hub_firmware_avoids_esp32s3_reserved_pins():
     import ast
-    src = (ROOT / "firmware/hub/main.py").read_text()
+    src = (ROOT / "firmware/hub/main.py").read_text(encoding="utf-8")
     vals = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
@@ -673,11 +673,16 @@ def test_hub_firmware_avoids_esp32s3_reserved_pins():
     assert screen == {p for pair in vals["I2C_PAIRS"][2:] for p in pair} and not screen & reserved
 
 
-def test_controller_script_pins_firmware_and_settings():
-    sh = (ROOT / "scripts/controller.sh").read_text()
-    assert "firmware/grblhal/settings.txt" in sh and "BTT SKR Pico 1.0" in sh and "|| echo" not in sh
-    hub = (ROOT / "scripts/hub.sh").read_text()
-    assert "MICROPYTHON_VERSION" in hub and "latest" not in hub.replace("never \"latest\"", "")
+def test_board_setup_pins_firmware_and_settings():
+    """One implementation (opengonio/boards.py, any system); the shell scripts only install the tools and call it."""
+    src = (ROOT / "software/src/opengonio/boards.py").read_text(encoding="utf-8")
+    assert "firmware/grblhal/settings.txt" in src and "BTT SKR Pico 1.0" in src
+    assert "MICROPYTHON_VERSION" in src and "latest" not in src
+    sh = (ROOT / "scripts/controller.sh").read_text(encoding="utf-8")
+    assert 'exec opengonio controller "$1"' in sh and "|| echo" not in sh and "og send" not in sh
+    hub = (ROOT / "scripts/hub.sh").read_text(encoding="utf-8")
+    assert "exec opengonio hub flash" in hub and "exec opengonio hub install" in hub and "exec opengonio hub send" in hub
+    assert "esptool.py" not in hub and "curl" not in hub                    # no second copy of the flashing steps
 
 
 def test_review_pause_is_parsed_by_the_hub_client():

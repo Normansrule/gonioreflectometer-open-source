@@ -244,7 +244,7 @@ def gh(args: list[str], dry: bool, ok_codes: tuple[str, ...] = ()) -> str:
     if dry:
         print("DRY: gh", " ".join(a if len(a) < 60 else a[:57] + "..." for a in args[:8]))
         return "[]"
-    res = subprocess.run(["gh", *args], text=True, capture_output=True)
+    res = subprocess.run(["gh", *args], text=True, capture_output=True, encoding="utf-8")
     if res.returncode != 0:
         if any(c in (res.stdout + res.stderr) for c in ok_codes):
             return ""
@@ -322,7 +322,7 @@ def push_github(stages: list[dict], ms: list[dict], repo: str, dry: bool, prune:
 
 
 def repo_from_git() -> str:
-    url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, text=True, capture_output=True).stdout.strip()
+    url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, text=True, capture_output=True, encoding="utf-8").stdout.strip()
     m = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?$", url)
     if not m:
         raise SystemExit("no `origin` remote: pass --repo OWNER/NAME")

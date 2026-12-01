@@ -210,21 +210,26 @@ class Twin:
         return self.sign[k] * math.radians(angle_deg - self.shown[k])
 
     # ---- simulation
-    def simulate(self, start: dict[str, float], target: dict[str, float], feed_deg_min: float | None = None,
-                 motors: bool = True, record_every_s: float = 0.005, extra_s: float | None = None) -> MoveResult:
-        """One straight move in joint space, as the controller plans it, then `settle_s` of rest."""
-        mj = self.mj
-        data = mj.MjData(self.model)
+    def pace(self, start: dict[str, float], target: dict[str, float], feed_deg_min: float | None = None):
+        """How the controller plans one straight move: (start, target, path length, direction, rate, acceleration, time).
+        Closed form: no physics. The slowest axis sets the pace of the whole line."""
         s0 = {k: float(start.get(k, self.cfg.axes[k].home_deg)) for k in AXES}
         s1 = {k: float(target.get(k, s0[k])) for k in AXES}
         dist = np.array([s1[k] - s0[k] for k in AXES])
         L = float(np.linalg.norm(dist))
         u = dist / L if L > 0 else np.zeros(4)
         feed = (feed_deg_min if feed_deg_min is not None else self.cfg.controller.get("feed_deg_per_min", 600)) / 60.0
-        with np.errstate(divide="ignore"):                      # the slowest axis sets the pace of the whole line
+        with np.errstate(divide="ignore"):
             v = min([feed] + [self.drive[k]["v_max"] / abs(u[i]) for i, k in enumerate(AXES) if u[i] != 0])
             a = min([self.drive[k]["accel"] / abs(u[i]) for i, k in enumerate(AXES) if u[i] != 0] or [1.0])
-        t_move = trapezoid(L, v, a)[2]
+        return s0, s1, L, u, v, a, trapezoid(L, v, a)[2]
+
+    def simulate(self, start: dict[str, float], target: dict[str, float], feed_deg_min: float | None = None,
+                 motors: bool = True, record_every_s: float = 0.005, extra_s: float | None = None) -> MoveResult:
+        """One straight move in joint space, as the controller plans it, then `settle_s` of rest."""
+        mj = self.mj
+        data = mj.MjData(self.model)
+        s0, s1, L, u, v, a, t_move = self.pace(start, target, feed_deg_min)
         t_end = t_move + (self.p["simulation"]["settle_s"] if extra_s is None else extra_s)
         for k in AXES:
             data.qpos[self.adr[k]] = self.q(k, s0[k])
@@ -273,6 +278,43 @@ class Twin:
                        "settle_after_move_s": max((x["settle_after_move_s"] for x in axes.values()), default=0.0)}
         return res
 
+    def run_plan(self, poses: list[dict[str, float]], feed_deg_min: float | None = None, keyframe_s: float = 0.25,
+                 progress=None, stop=None, start: dict[str, float] | None = None) -> dict:
+        """A whole pose list from the home pose: per-move metrics, the simulated pose over time (one keyframe every
+        `keyframe_s`, for playback) and a summary. progress(done, total) after every move; stop() -> True ends early.
+        Each move starts at rest at its commanded start (the rest error of the move before is not carried over).
+        start: the pose before the first move (default: every axis on its home switch)."""
+        at = {k: self.cfg.axes[k].home_deg for k in AXES}
+        at.update({k: float(v) for k, v in (start or {}).items() if k in AXES})
+        moves, T, P, bounds, t0, stopped = [], [], {k: [] for k in AXES}, [0.0], 0.0, False
+        for i, pose in enumerate(poses):
+            if stop is not None and stop():
+                stopped = True
+                break
+            nxt = {**at, **{k: float(v) for k, v in pose.items() if k in AXES}}
+            r = self.simulate(at, nxt, feed_deg_min)
+            moves.append({"from": dict(at), "to": dict(nxt), **r.metrics})
+            every = max(1, int(round(keyframe_s / (r.t[1] - r.t[0])))) if len(r.t) > 1 else 1
+            idx = list(range(0, len(r.t), every))
+            if idx[-1] != len(r.t) - 1:
+                idx.append(len(r.t) - 1)
+            if i:                                            # the first sample repeats the end of the move before
+                idx = idx[1:]
+            T += [t0 + float(r.t[j]) for j in idx]
+            for k in AXES:
+                P[k] += [float(r.actual[k][j]) for j in idx]
+            t0 += float(r.t[-1])
+            bounds.append(t0)
+            at = nxt
+            if progress is not None:
+                progress(i + 1, len(poses))
+        worst = lambda key: {k: max((abs(m["axes"][k][key]) for m in moves), default=0.0) for k in AXES}   # noqa: E731
+        summary = {"moves": len(moves), "motion_s": float(sum(m["move_s"] for m in moves)), "simulated_s": t0,
+                   "peak_lag_deg": worst("peak_lag_deg"), "peak_torque_fraction": worst("peak_torque_fraction"),
+                   "worst_final_error_deg": worst("final_error_deg"),
+                   "lost_steps": any(m["lost_steps"] for m in moves), "lost_moves": [i for i, m in enumerate(moves) if m["lost_steps"]]}
+        return {"moves": moves, "t": T, "pose": P, "boundaries": bounds, "summary": summary, "stopped": stopped}
+
     def plan(self, poses: list[dict[str, float]], feed_deg_min: float | None = None) -> list[dict]:
         """Metrics of each move of a pose list, starting from the home pose."""
         at = {k: self.cfg.axes[k].home_deg for k in AXES}
@@ -284,25 +326,63 @@ class Twin:
         return out
 
 
-def compare_with_run(twin: Twin, manifest: dict) -> dict:
-    """Predicted move times against the time between shots of a run (manifest.json of `opengonio run`).
+LEVELS = {"ok": 0, "warn": 1, "fail": 2}
 
-    measured gap = move + settle + capture. The capture overhead is unknown, so it is estimated as the median of
-    (gap - predicted move): the comparison is of how the gaps vary with the move, not of the overhead.
-    """
-    shots = [s for s in manifest.get("shots", []) if "t" in s and "pose" in s]
-    rows = []
+
+def verdict(summary: dict, repeatability_target_deg: float, margins: dict) -> dict:
+    """ok / warn / fail for a simulated plan, with the reasons (worst first). The margins are design choices
+    (twin.yaml `verdict`), not measurements; the rest error is judged against machine.repeatability_target_deg."""
+    found: list[tuple[str, str]] = []
+    if summary.get("lost_steps"):
+        n = summary.get("lost_moves") or []
+        found.append(("fail", f"lost steps in move{'s' if len(n) != 1 else ''} {', '.join(str(i + 1) for i in n[:8])}"
+                              f"{' …' if len(n) > 8 else ''}: an axis fell behind by whole motor cycles"))
+    for k, f in summary.get("peak_torque_fraction", {}).items():
+        if f >= margins["torque_fail"]:
+            found.append(("fail", f"{k} uses {f:.0%} of the torque at which its motor slips (limit {margins['torque_fail']:.0%})"))
+        elif f >= margins["torque_warn"]:
+            found.append(("warn", f"{k} uses {f:.0%} of the torque at which its motor slips (margin {margins['torque_warn']:.0%})"))
+    for k, e in summary.get("worst_final_error_deg", {}).items():
+        if e > repeatability_target_deg:
+            found.append(("fail", f"{k} rests {e:.3f}° off target, more than the repeatability target {repeatability_target_deg:g}°"))
+        elif e > repeatability_target_deg * margins["rest_error_warn_fraction"]:
+            found.append(("warn", f"{k} rests {e:.3f}° off target, over {margins['rest_error_warn_fraction']:.0%} of the "
+                                  f"repeatability target {repeatability_target_deg:g}°"))
+    found.sort(key=lambda x: -LEVELS[x[0]])
+    return {"level": found[0][0] if found else "ok", "reasons": [r for _, r in found]}
+
+
+def compare_with_run(twin: Twin, manifest: dict) -> dict:
+    """Predicted move times against a run's record (manifest.json).
+
+    Two kinds of record:
+      move durations   each shot's `move_s`: how long its move took, measured around the move command
+      gaps between shots   only shot times `t` (older station records): gap = move + capture
+    Either way a constant overhead remains (command latency and status polling, or the capture). It is estimated as
+    the median of (measured - predicted) and removed: the comparison is of how the times vary with the move.
+    Refused for a simulated run (its timing is not a measurement) and for a record without timing."""
+    if manifest.get("simulated"):
+        return {"comparable": False, "moves": 0, "reason": "this run was made on the simulated machine: its timing is not a measurement"}
+    shots = [s for s in manifest.get("shots", []) if "pose" in s]
+    direct = len(shots) > 1 and all("move_s" in s for s in shots[1:])
+    if not direct and not (len(shots) > 1 and all("t" in s for s in shots)):
+        return {"comparable": False, "moves": 0,
+                "reason": "no timing in this run's record: it was recorded before shots carried `t` and `move_s`; capture it again"}
+    rows, skipped = [], 0
     for a, b in zip(shots, shots[1:]):
+        if b.get("rehomed_before"):                      # that move started at a home switch, not at the last pose
+            skipped += 1
+            continue
         start = {k: a["pose"].get(k, twin.cfg.axes[k].home_deg) for k in AXES}
         target = {k: b["pose"].get(k, start[k]) for k in AXES}
-        L = math.sqrt(sum((target[k] - start[k]) ** 2 for k in AXES))
+        _, _, L, _, _, _, t_move = twin.pace(start, target)
         if L == 0:
             continue
-        m = twin.simulate(start, target).metrics
-        rows.append({"path_deg": L, "predicted_move_s": m["move_s"], "measured_gap_s": float(b["t"]) - float(a["t"])})
+        rows.append({"path_deg": L, "predicted_move_s": t_move, "measured_s": float(b["move_s"]) if direct else float(b["t"]) - float(a["t"])})
     if not rows:
-        return {"moves": 0}
-    resid = np.array([r["measured_gap_s"] - r["predicted_move_s"] for r in rows])
+        return {"comparable": False, "moves": 0, "reason": "no move between two shots in this run"}
+    resid = np.array([r["measured_s"] - r["predicted_move_s"] for r in rows])
     overhead = float(np.median(resid))
-    return {"moves": len(rows), "overhead_s": overhead, "rms_mismatch_s": float(np.sqrt(np.mean((resid - overhead) ** 2))),
-            "worst_mismatch_s": float(np.max(np.abs(resid - overhead))), "simulated_run": bool(manifest.get("simulated", False)), "rows": rows}
+    return {"comparable": True, "moves": len(rows), "method": "move durations" if direct else "gaps between shots",
+            "overhead_s": overhead, "rms_mismatch_s": float(np.sqrt(np.mean((resid - overhead) ** 2))),
+            "worst_mismatch_s": float(np.max(np.abs(resid - overhead))), "skipped_after_rehome": skipped, "rows": rows}

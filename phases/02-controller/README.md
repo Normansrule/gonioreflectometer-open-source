@@ -66,18 +66,20 @@ Laptop → USB-C → SKR Pico (grblHAL) → motor works on the bench. · 0/3 ste
 
 #### Do
 
-1. Nothing else connected to the SKR Pico: no motor power, no motors.
-2. USB-C cable: small end into the SKR Pico's USB-C socket, other end into the laptop. The board's schematic feeds USB 5 V into the logic supply through a diode, so it powers up from USB alone.
-3. PowerShell (administrator): `usbipd list`. Find the line whose VID:PID starts `2e8a:` (Raspberry Pi RP2040). Read its BUSID at the start of the line, for example `2-3`.
-4. `usbipd bind --busid 2-3` (your BUSID; once per board; STATE becomes *Shared*).
-5. `usbipd attach --wsl --busid 2-3` (STATE becomes *Attached*).
-6. Ubuntu (first time only): `sudo usermod -aG dialout $USER`, then close the Ubuntu window and open a new one (the permission applies to new windows); `cd ~/projects/gonioreflectometer-open-source && source .venv/bin/activate`.
-7. `lsusb` (the board's line shows `2e8a`); `ls /dev/ttyACM*` (a serial port appears once firmware is on the board, M08.2).
+1. Windows without Ubuntu (wiki *Platforms*) or macOS: do the next two lines, then skip the `usbipd`, `usermod`, `lsusb` and `ls /dev/…` lines here and in M08.2 and M09.1; `opengonio bringup` then names the port it found. Linux itself: skip the `usbipd` lines only.
+2. Nothing else connected to the SKR Pico: no motor power, no motors.
+3. USB-C cable: small end into the SKR Pico's USB-C socket, other end into the laptop. The board's schematic feeds USB 5 V into the logic supply through a diode, so it powers up from USB alone.
+4. PowerShell (administrator): `usbipd list`. Find the line whose VID:PID starts `2e8a:` (Raspberry Pi RP2040). Read its BUSID at the start of the line, for example `2-3`.
+5. `usbipd bind --busid 2-3` (your BUSID; once per board; STATE becomes *Shared*).
+6. `usbipd attach --wsl --busid 2-3` (STATE becomes *Attached*).
+7. Ubuntu (first time only): `sudo usermod -aG dialout $USER`, then close the Ubuntu window and open a new one (the permission applies to new windows); `cd ~/projects/gonioreflectometer-open-source && source .venv/bin/activate`.
+8. `lsusb` (the board's line shows `2e8a`); `ls /dev/ttyACM*` (a serial port appears once firmware is on the board, M08.2).
 
 #### Verify
 
 - [ ] `usbipd list` shows the `2e8a:` line as *Attached*.
 - [ ] `lsusb` in Ubuntu shows a line with `2e8a`.
+- [ ] Without Ubuntu: after M08.2, `opengonio bringup` prints `OK  Motor board on USB: found at …`.
 
 #### If a check fails
 
@@ -96,7 +98,7 @@ Tick the boxes; `make done id=M08.1`.
 
 #### Do
 
-1. **Build the firmware file.** Ubuntu: `bash scripts/controller.sh flash` prints the four steps and the Web Builder address. Open that address in the Windows browser.
+1. **Build the firmware file.** `opengonio controller flash` prints the four steps and the Web Builder address. Open that address in the Windows browser.
 2. In the Web Builder choose: driver RP2040; board *BTT SKR Pico 1.0*; axes 4 (X Y Z A); Trinamic driver support on; spindle and coolant off if the page allows it (the heater and fan outputs then stay free for the lamps). Exact names of the page's buttons: [TBD] at first use; write them in `phases/02-controller/design.md`.
 3. Generate and download. A file ending `.uf2` lands in the Windows *Downloads* folder.
 4. **Put the board in boot mode.** Unplug the USB-C cable from the board. Push the jumper cap onto the two pins marked BOOT. Plug USB-C back in. Press the RESET button once.
@@ -105,8 +107,8 @@ Tick the boxes; `make done id=M08.1`.
 7. **Leave boot mode.** Pull the BOOT jumper cap off (store it on one pin only). Press RESET.
 8. **Hand the board to Ubuntu.** PowerShell (administrator): `usbipd list` (the board has a new line: bind it if STATE is *Not shared*), then `usbipd attach --wsl --busid <busid>`.
 9. Ubuntu: `ls /dev/ttyACM*` shows a port (usually `/dev/ttyACM0`). The software finds it by itself (`port: auto` in `software/config/machine.yaml`).
-10. **Settings.** `bash scripts/controller.sh settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).
-11. **Lamp outputs.** `bash scripts/controller.sh pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`; save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).
+10. **Settings.** `opengonio controller settings` (sends every line of `firmware/grblhal/settings.txt`, then prints all settings with `$$`).
+11. **Lamp outputs.** `opengonio controller pins`: note the port numbers of HE, HB and FAN1; if HE is not 4 or HB is not 3, open `software/config/machine.yaml` (`nano software/config/machine.yaml`; save with Ctrl+O, Enter; leave with Ctrl+X) and set `lights.white.output` (HE) and `lights.multispectral.output` (HB).
 12. **Check everything at once.** `opengonio bringup` (read-only: it asks the board for its version, settings and state; nothing moves). Each `FAIL` line names the step to go back to.
 
 #### Verify
@@ -165,15 +167,15 @@ Membrane keys on the ESP32-S3 hub drive the machine. · 0/3 steps done · ~1.2 h
 
 1. The ESP32-S3 board has two USB-C sockets. Plug the cable into the one marked **USB** (not UART or COM), other end into the laptop.
 2. PowerShell (administrator): `usbipd list`; find the line with VID `303a:` (Espressif); `usbipd bind --busid <busid>`; `usbipd attach --wsl --busid <busid>`.
-3. Ubuntu: `ls /dev/ttyACM*` shows a port for it. If the SKR Pico is attached too there are two ports; the scripts tell them apart by the USB maker number.
-4. Read the print on the metal can of the module: `N8R8` or `N16R8` → `bash scripts/hub.sh flash oct`; anything else → `bash scripts/hub.sh flash plain`. The script downloads MicroPython (version pinned in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.
+3. Ubuntu: `ls /dev/ttyACM*` shows a port for it. If the SKR Pico is attached too there are two ports; the software tells them apart by the USB maker number.
+4. Read the print on the metal can of the module: `N8R8` or `N16R8` → `opengonio hub flash oct`; anything else → `opengonio hub flash plain`. The command downloads MicroPython (version pinned in `firmware/hub/MICROPYTHON_VERSION`) into `.micropython/`, erases the board and writes it.
 5. The board restarts after writing and drops off Ubuntu: `usbipd attach --wsl --busid <busid>` again.
-6. Press the board's RST button, then `bash scripts/hub.sh` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
+6. Press the board's RST button, then `opengonio hub install` (copies `firmware/hub/main.py` onto the board as `main.py`, installs the display driver, restarts it, and asks it to answer).
 7. `opengonio bringup` again: the hub lines must now read `OK`.
 
 #### Verify
 
-- [ ] `hub.sh` prints `PONG OpenGonio-hub 4`.
+- [ ] `opengonio hub install` prints the port and `PONG OpenGonio-hub 4`.
 - [ ] `opengonio bringup` prints `OK  Hub firmware answers: PONG OpenGonio-hub 4 …`.
 
 #### If a check fails
@@ -308,7 +310,7 @@ C2, C3 in `test.csv`.
 
 #### If a check fails
 
-- Reads the wrong way round (`POWER 1` with the e-stop pressed): your module drives OUT high when powered; set `SENSE_ACTIVE_LOW = False` in `firmware/hub/main.py`, `bash scripts/hub.sh`.
+- Reads the wrong way round (`POWER 1` with the e-stop pressed): your module drives OUT high when powered; set `SENSE_ACTIVE_LOW = False` in `firmware/hub/main.py`, `opengonio hub install`.
 - Never changes: input `+` / `−` swapped, or OUT not on GPIO 17; the module's input LED must light with motor power on.
 
 #### Record

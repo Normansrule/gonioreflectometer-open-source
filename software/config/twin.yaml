@@ -30,3 +30,8 @@ simulation:
   timestep_s: 0.0005
   settle_tol_deg: 0.02                 # settled = inside this band of the target and staying there
   settle_s: 0.6                        # time simulated after the commanded motion ends
+
+verdict:                               # margins for the plan verdict (app, `opengonio twin plan`): design choices, not measurements
+  torque_warn: 0.5                     # warn when a move uses more than this fraction of the torque at which the motor slips
+  torque_fail: 0.8                     # fail above this fraction
+  rest_error_warn_fraction: 0.5        # warn when an axis rests further off target than this fraction of machine.repeatability_target_deg

@@ -121,6 +121,11 @@ a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 
 ::-webkit-scrollbar-track { background: var(--ground); }
 ::-webkit-scrollbar-thumb { background: var(--ground-4); border: 2px solid var(--ground); }
 input, select, textarea, button { font: inherit; color: inherit; caret-color: var(--light); }
+/* Touch screens: iOS Safari zooms the whole page when a field with text under 16 px takes focus. !important because
+   each page sets its own field size with a more specific rule. */
+@media (pointer: coarse) {
+  input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea { font-size: max(16px, 1em) !important; }
+}
 
 /* the one solid light element: the primary action */
 .btn {
@@ -146,6 +151,7 @@ input, select, textarea, button { font: inherit; color: inherit; caret-color: va
 .site-foot { background: var(--ink); color: var(--ground); padding: var(--s-7) var(--margin) var(--s-6); margin-top: var(--s-6);
   display: grid; gap: var(--s-5); }
 .site-foot a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.2em; }
+.site-foot nav a { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; }   /* 24 px target (WCAG 2.5.8) */
 .site-foot nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-3) var(--s-5); font-size: var(--step-small); }
 .site-foot .mark { font-family: var(--font-display); font-size: 1.75rem; text-decoration: none; margin-right: var(--s-4); }
 .site-foot [aria-current="page"] { text-decoration: none; font-weight: 600; }

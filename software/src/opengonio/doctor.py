@@ -39,7 +39,7 @@ def _program(name: str, flag: str = "--version") -> tuple[bool, str]:
     if not path:
         return False, ""
     try:
-        out = subprocess.run([path, flag], capture_output=True, text=True, timeout=10)
+        out = subprocess.run([path, flag], capture_output=True, text=True, timeout=10, encoding="utf-8")
         return True, ((out.stdout or out.stderr).strip().splitlines() or [""])[0][:60]
     except Exception:
         return True, ""

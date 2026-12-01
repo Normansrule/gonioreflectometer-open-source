@@ -3398,3 +3398,69 @@ VL  - 123
 DO  - 10.1016/j.compedu.2018.05.002
 SP  - 109-123
 ER  - 
+
+TY  - JOUR
+ID  - X14
+AU  - Schlummer, P.
+AU  - Abazi, A.
+AU  - Borkamp, R.
+AU  - Lauströer, J.
+AU  - Schulz-Schaeffer, R.
+AU  - Schuck, C.
+AU  - Pernice, W.
+AU  - Heusler, S.
+AU  - Laumann, D.
+TI  - Seeing the unseen – enhancing and evaluating undergraduate polarization experiments with interactive mixed-reality technology
+T2  - European Journal of Physics
+PY  - 2023
+VL  - 44
+IS  - 6
+DO  - 10.1088/1361-6404/acf0a7
+SP  - 065701
+ER  - 
+
+TY  - GEN
+ID  - X15
+AU  - Schneider, D.
+AU  - Biener, V.
+AU  - Otte, A.
+AU  - Gesslein, T.
+AU  - Gagel, P.
+AU  - Campos, C.
+AU  - Čopič Pucihar, K.
+AU  - Kljun, M.
+AU  - Ofek, E.
+AU  - Pahud, M.
+AU  - Kristensson, P. O.
+AU  - Grubert, J.
+TI  - Accuracy evaluation of touch tasks in commodity virtual and augmented reality head-mounted displays
+PY  - 2021
+UR  - https://arxiv.org/abs/2109.10607
+ER  - 
+
+TY  - CPAPER
+ID  - X16
+AU  - Wozniak, P.
+AU  - Vauderwange, O.
+AU  - Curticapean, D.
+AU  - Javahiraly, N.
+AU  - Israel, K.
+TI  - Perform light and optic experiments in augmented reality
+T2  - Proceedings of SPIE
+PY  - 2015
+DO  - 10.1117/12.2223069
+ER  - 
+
+TY  - GEN
+ID  - X17
+AU  - Can I use
+TI  - WebXR device API
+UR  - https://caniuse.com/webxr
+ER  - 
+
+TY  - GEN
+ID  - X18
+AU  - Can I use
+TI  - Color-mix()
+UR  - https://caniuse.com/wf-color-mix
+ER  - 

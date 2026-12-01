@@ -23,7 +23,7 @@ Found and fixed in this audit: a slider without a current value (app lamp handle
 | Screen reader | Landmarks and headings; names on all controls; status messages announced (`role="status"`); the 3D views carry a text description and every number shown in 3D is also in a table |
 | Low vision | Light and dark themes; text scales with browser zoom to 200 %; no information by colour alone (state patches carry text) |
 | Motion sensitivity | With “reduce motion” set in the operating system: no page animation, and the headset lesson starts as a still scene |
-| Touch | Targets ≥ 44 px on phones |
+| Touch | Main buttons ≥ 44 px (STOP 88 × 44 px in the phone layout); every link and button ≥ 24 px (WCAG 2.2, 2.5.8); form text ≥ 16 px on touch screens so iOS does not zoom the page; two-finger zoom in the trainer ([Platforms](Platforms.md)) |
 
 ## Not yet tested
 

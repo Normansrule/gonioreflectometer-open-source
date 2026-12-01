@@ -165,7 +165,7 @@ Still to buy = core parts not `ordered` / `have` / `swap` / `skip`, plus optiona
   - paid:
 - [x] **CTL-02** ESP32-S3-DevKitC-1 (owned) — you supply · status: have
   - <img src="docs/assets/parts/icon-board.svg" width="64" height="64" alt="CTL-02"> **Qty 1** · **Must meet:** ESP32-S3 dev board with pins soldered, USB-C, MicroPython (ESP32_GENERIC_S3)
-  - *why:* Buttons, PAUSE, e-stop sense, LED bank, OLED/AS7341 · Already owned. Flash: bash scripts/hub.sh flash oct|plain (oct if the module can says N8R8 / N16R8). Plug its USB connector (not UART) into the laptop.
+  - *why:* Buttons, PAUSE, e-stop sense, LED bank, OLED/AS7341 · Already owned. Flash: opengonio hub flash oct|plain (oct if the module can says N8R8 / N16R8). Plug its USB connector (not UART) into the laptop.
   - note:
 - [x] **CTL-09** Laptop (Windows or Linux) — you supply · status: have
   - <img src="docs/assets/parts/icon-laptop.svg" width="64" height="64" alt="CTL-09"> **Qty 1** · **Must meet:** Laptop with a free USB port per camera; Windows 10+ (camera via Windows Python) or Linux

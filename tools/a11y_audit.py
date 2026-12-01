@@ -60,6 +60,13 @@ def main() -> int:
                 page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                 page.goto(url, timeout=30000)
                 page.wait_for_timeout(1500)
+                if name == "app":                                  # audit the physics twin's plan playback too, when it can run
+                    try:
+                        page.click("#twin-plan-run")
+                        page.wait_for_selector("#twin-plan-out:not([hidden])", timeout=60000)
+                        page.wait_for_timeout(1500)
+                    except Exception:                              # noqa: BLE001 - no MuJoCo here: the rest is still audited
+                        print("  app: plan playback not audited (the physics twin did not run)")
                 res = Axe().run(page, options={"runOnly": {"type": "tag", "values": TAGS}})
                 n = 0
                 for v in res["violations"]:

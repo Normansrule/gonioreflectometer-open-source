@@ -25,7 +25,7 @@ opengonio verify data/mirror_40              # PASS / WARN / FAIL: missing image
 opengonio slip M3                            # axis drift: travel 360°, find the home switch again, 5 rounds (grblHAL; --sim plastic --creep 0.0008 to try)
 opengonio doctor                             # which software is installed: OpenCV (ArUco, HDR), pyserial, COLMAP, LaTeX; versions and gaps
 opengonio bringup                            # first connection: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)
-opengonio twin move M4=200 --from M4=20      # physics twin: simulate a move (time, lag, torque margin); also: params, plan, compare (needs MuJoCo)
+opengonio twin move M4=200 --from M4=20      # physics twin: simulate a move (time, lag, torque margin); also: params, plan (whole plan + verdict), compare RUN (needs MuJoCo)
 opengonio xr export M4=60 M3=30 --out xr_bundle   # trainer scene for other engines: scene.json + lobe.glb (Unity, Unreal, Godot, three.js)
 opengonio curve data/mirror_40               # curve.csv + curve.svg (picture of the run)
 opengonio calibrate mirror data/mirror_*     # angle offset -> software/config/calibration.yaml
@@ -54,15 +54,17 @@ Every run shoots its first pose again at the end (`ref_start.png`, `ref_end.png`
 
 ### Flash and move the motors
 
-Full steps (incl. WSL USB): [firmware.md]({{REPO}}/phases/02-controller/design.md).
+Full steps (incl. WSL USB): [firmware.md]({{REPO}}/phases/02-controller/design.md). The same commands on Windows, macOS and Linux ([Platforms](Platforms.md)); `bash scripts/controller.sh …` and `bash scripts/hub.sh …` install the tools and call them.
 
 ```bash
-bash scripts/controller.sh flash          # how to put grblHAL on the SKR Pico (Web Builder .uf2, drag and drop)
-bash scripts/controller.sh settings       # send firmware/grblhal/settings.txt over USB-C
-bash scripts/controller.sh pins           # output port numbers for machine.yaml lights
-bash scripts/e4.sh test                   # home, move, motors off
-bash scripts/hub.sh flash oct              # MicroPython onto the ESP32-S3 (oct = N8R8/N16R8 module)
-bash scripts/hub.sh                       # button hub firmware
+opengonio controller flash                # how to put grblHAL on the SKR Pico (Web Builder .uf2, drag and drop)
+opengonio controller settings             # send firmware/grblhal/settings.txt over USB-C, then list them back
+opengonio controller pins                 # output port numbers for machine.yaml lights
+opengonio controller test                 # info, home, move, motors off
+opengonio hub flash oct                   # MicroPython onto the ESP32-S3 (oct = N8R8/N16R8 module, else plain)
+opengonio hub install                     # button hub firmware: copy main.py, restart, PING
+opengonio hub send "SCREEN ON"            # one line to the hub, print its reply
+opengonio bringup                         # read-only check of both boards
 ```
 
 ### Control app: laptop, desktop, phone, website
@@ -88,7 +90,7 @@ opengonio pull aleks@opengonio.local              # later, on the laptop
 opengonio verify data/*                           # PASS / WARN / FAIL per job
 ```
 
-### Publish and update the private GitHub repo (Ubuntu)
+### Publish and update the GitHub repo (Ubuntu)
 
 ```bash
 # 1. Tools

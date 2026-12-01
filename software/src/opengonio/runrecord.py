@@ -6,7 +6,10 @@ status "running" and rewritten atomically after every shot, so a crash leaves a 
     status   running -> finished | aborted | error        (only "finished" can verify as complete)
     planned  number of shots the plan asked for            (verify compares it with the shots recorded)
     shots    {"i", "pose" (requested, true angles), "reported_pose" (controller), "file", "sha256", "bytes",
-              "shape", "exposure_ms", "spectral"}
+              "shape", "exposure_ms", "spectral", "t" (when the frame was taken, s since 1970), "move_s" (how long
+              the move to this pose took, start of the command to idle), "rehomed_before" (axes sent back to their
+              switch before this move)}
+    simulated  true when the controller was the offline stand-in: the timing is then not a measurement
     errors   what stopped the run;  cleanup_errors  what failed while making the machine safe afterwards
 """
 from __future__ import annotations
@@ -52,7 +55,7 @@ def make_run_dir(path: str | Path, overwrite: bool = False) -> Path:
         p.rename(aside)
     p.mkdir(parents=True, exist_ok=True)
     try:                                                   # claim it: a second process gets RunExistsError
-        (p / ".run").open("x").close()
+        (p / ".run").open("x", encoding="utf-8").close()
     except FileExistsError:
         raise RunExistsError(f"{p} is being written by another run") from None
     return p

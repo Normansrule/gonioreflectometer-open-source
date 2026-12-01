@@ -21,9 +21,9 @@ pytestmark = pytest.mark.skipif(node is None, reason="Node.js not installed")
 
 def js(expr: str):
     """Evaluate `expr` in Node with the rig's metadata (not its mesh) and the page's script loaded."""
-    code = ("globalThis.window = globalThis;\n" + (ROOT / "docs/og/model/rig.js").read_text().split("window.RIG.data", 1)[0]
-            + (ROOT / "docs/og/xr.js").read_text() + f"\nconsole.log(JSON.stringify({expr}));")
-    out = subprocess.run([node, "-"], input=code, capture_output=True, text=True, timeout=60)
+    code = ("globalThis.window = globalThis;\n" + (ROOT / "docs/og/model/rig.js").read_text(encoding="utf-8").split("window.RIG.data", 1)[0]
+            + (ROOT / "docs/og/xr.js").read_text(encoding="utf-8") + f"\nconsole.log(JSON.stringify({expr}));")
+    out = subprocess.run([node, "-"], input=code, capture_output=True, text=True, timeout=60, encoding="utf-8")
     assert out.returncode == 0, out.stderr[-400:]
     return json.loads(out.stdout)
 
@@ -76,7 +76,7 @@ def test_frame_time_summary():
 
 def test_run_data_lands_on_the_fitted_lobe():
     """The simulated run shipped with the site, drawn for theta_i = 50 degrees, must sit on the lobe of its own fit."""
-    pre = (ROOT / "docs/og/sim-examples.js").read_text()
+    pre = (ROOT / "docs/og/sim-examples.js").read_text(encoding="utf-8")
     out = js("(() => { " + pre + " const ex = SIM_EXAMPLES.plastic, m = {base: ex.fit.base_color, rough: ex.fit.roughness, metal: ex.fit.metallic};"
              " const o = XRTrain.optics(window.RIG, {M1:0, M2:0, M3:45, M4:95}, m), d = XRTrain.dataPoints(o, ex.rows, 5);"
              " const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];"
@@ -118,3 +118,41 @@ def test_quiz_answers_are_the_models():
     n, l = K.sample_normal(40.0, 30.0, 0.0), K.light_dir(80.0)
     off = np.degrees(np.arccos(np.clip((2 * (n @ l) * n - l) @ K.camera_dir(), -1, 1)))
     assert f"by {round(off)}°" in right["tilt"] and n @ l > 0
+
+
+def test_touch_error_of_15_mm_turns_the_overlay_by_2_5_degrees():
+    """The paper's registration estimate [X15]: one pinch off by 15 mm across the 350 mm baseline."""
+    p = js("XRTrain.place(window.RIG, [0, 0, 0], [0.35, 0, 0.015])")
+    assert abs(p["yaw_deg"]) == pytest.approx(np.degrees(np.arctan(15 / 350)), abs=1e-6) == pytest.approx(2.454, abs=1e-3)
+    assert 300 * np.tan(np.radians(abs(p["yaw_deg"]))) == pytest.approx(12.9, abs=0.1)          # shift of a point on the lamp arc, mm
+    assert abs(p["residual_mm"]) < 0.5                                                           # the logged residual barely sees it
+
+
+def test_third_point_measures_the_heading_error_the_residual_cannot_see():
+    """After the two alignment pinches the user touches a deck corner: the distance between the touch and where the
+    overlay puts that corner is the registration error, including heading."""
+    c = js("XRTrain.checkPoint(window.RIG)")
+    assert c == [-300, -300, 0]                                           # the deck corner far from the camera, deck top
+    exact = js("""(() => { const R = window.RIG, P = XRTrain.place(R, [1, 1.0, -2], [1.35, 1.0, -2]);
+        const z0 = R.zero_z / 1000, touch = [1 - 0.3, 1.0 - z0, -2 + 0.3];   /* the corner, 150 mm below the zero point */
+        return XRTrain.registrationError(R, P, touch); })()""")
+    assert exact["error_mm"] == pytest.approx(0.0, abs=1e-6)
+    off = js("""(() => { const R = window.RIG, good = XRTrain.place(R, [0, 0, 0], [0.35, 0, 0]), bad = XRTrain.place(R, [0, 0, 0], [0.35, 0, 0.015]);
+        const z0 = R.zero_z / 1000, touch = [-0.3, -z0, 0.3];
+        return [XRTrain.registrationError(R, good, touch), XRTrain.registrationError(R, bad, touch)]; })()""")
+    assert off[0]["error_mm"] == pytest.approx(0.0, abs=1e-6)
+    lever = float(np.hypot(300, 300))                                     # corner to the vertical through the zero point, mm
+    assert off[1]["error_mm"] == pytest.approx(2 * lever * np.sin(np.arctan(15 / 350) / 2), abs=0.05) == pytest.approx(18.2, abs=0.1)
+    assert off[1]["lever_mm"] == pytest.approx(lever, abs=0.01) and off[1]["heading_deg"] == pytest.approx(2.45, abs=0.01)
+
+
+def test_two_fingers_zoom_the_page_view():
+    """A phone has no wheel and no + key: spreading two fingers must bring the machine closer (zoom is a distance
+    factor, so it falls), within the same limits as the wheel."""
+    assert js("XRTrain.pinchZoom(1, 100, 200)") == pytest.approx(0.5)
+    assert js("XRTrain.pinchZoom(1, 200, 100)") == pytest.approx(2.0)
+    assert js("XRTrain.pinchZoom(0.5, 100, 400)") == pytest.approx(0.4)        # nearest
+    assert js("XRTrain.pinchZoom(2, 400, 100)") == pytest.approx(2.5)          # farthest
+    assert js("XRTrain.pinchZoom(1.3, 0, 50)") == pytest.approx(1.3)           # fingers started on one point: no jump
+    src = (ROOT / "docs/og/xr.js").read_text(encoding="utf-8")
+    assert "pointercancel" in src                                              # the system took the gesture: drop the drag

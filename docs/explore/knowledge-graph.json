@@ -533,8 +533,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    62,
-    63
+    66,
+    67
    ]
   },
   {
@@ -549,9 +549,21 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    78,
-    485
+    82,
+    562
    ]
+  },
+  {
+   "id": "file:software/src/opengonio/boards.py",
+   "type": "file",
+   "name": "boards.py",
+   "summary": "Board set-up, the same on Windows, macOS and Linux (no shell script, no Ubuntu-on-Windows needed).",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/boards.py"
   },
   {
    "id": "file:software/src/opengonio/brdf/__init__.py",
@@ -622,7 +634,7 @@
     "software",
     "camera"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "software/src/opengonio/camera/uvc.py"
   },
   {
@@ -636,6 +648,34 @@
    ],
    "complexity": "complex",
    "filePath": "software/src/opengonio/cli.py"
+  },
+  {
+   "id": "file:software/src/opengonio/data/firmware/hub/main.py",
+   "type": "file",
+   "name": "main.py",
+   "summary": "main.py",
+   "tags": [
+    "software",
+    "data"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/data/firmware/hub/main.py"
+  },
+  {
+   "id": "class:software/src/opengonio/data/firmware/hub/main.py:ST7789",
+   "type": "class",
+   "name": "ST7789",
+   "summary": "Minimal ST7789 driver for the status screen: init, clear, and text lines drawn at twice the 8 x 8 font size.",
+   "tags": [
+    "software",
+    "data"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/data/firmware/hub/main.py",
+   "lineRange": [
+    163,
+    220
+   ]
   },
   {
    "id": "file:software/src/opengonio/doctor.py",
@@ -1286,7 +1326,7 @@
    "filePath": "software/src/opengonio/station.py",
    "lineRange": [
     41,
-    233
+    239
    ]
   },
   {
@@ -2042,6 +2082,17 @@
    "filePath": "wiki/src/Physics-twin.md"
   },
   {
+   "id": "document:wiki/src/Platforms.md",
+   "type": "document",
+   "name": "Wiki: Platforms",
+   "summary": "What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each line was checked. \"Expected\" means the code path exists and has not been run on that system. Nothing on this page was run on a real phone, a Mac or a Windows laptop by the author.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Platforms.md"
+  },
+  {
    "id": "document:wiki/src/Rendering.md",
    "type": "document",
    "name": "Wiki: Rendering",
@@ -2429,6 +2480,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/data/firmware/hub/main.py",
+   "target": "class:software/src/opengonio/data/firmware/hub/main.py:ST7789",
+   "type": "contains",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/gantry/fluidnc.py",
    "target": "class:software/src/opengonio/gantry/fluidnc.py:SerialTransport",
    "type": "contains",
@@ -2598,6 +2657,46 @@
   },
   {
    "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/hemisphere.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/twin.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/imageio.py",
    "type": "imports",
    "direction": "forward",
@@ -2671,14 +2770,6 @@
   {
    "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/camera/uvc.py",
-   "type": "imports",
-   "direction": "forward",
-   "description": "",
-   "weight": 0.5
-  },
-  {
-   "source": "file:software/src/opengonio/app/server.py",
-   "target": "file:software/src/opengonio/twin.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -2887,6 +2978,30 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/twin_cli.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/boards.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/boards.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4078,6 +4193,14 @@
   },
   {
    "source": "file:software/src/opengonio/station.py",
+   "target": "file:software/src/opengonio/gantry/fluidnc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/station.py",
    "target": "file:software/src/opengonio/camera/uvc.py",
    "type": "imports",
    "direction": "forward",
@@ -4782,6 +4905,7 @@
     "file:software/src/opengonio/app/server.py",
     "class:software/src/opengonio/app/server.py:Refused",
     "class:software/src/opengonio/app/server.py:App",
+    "file:software/src/opengonio/boards.py",
     "file:software/src/opengonio/brdf/__init__.py",
     "file:software/src/opengonio/brdf/models.py",
     "file:software/src/opengonio/bringup.py",
@@ -4789,6 +4913,8 @@
     "file:software/src/opengonio/camera/__init__.py",
     "file:software/src/opengonio/camera/uvc.py",
     "file:software/src/opengonio/cli.py",
+    "file:software/src/opengonio/data/firmware/hub/main.py",
+    "class:software/src/opengonio/data/firmware/hub/main.py:ST7789",
     "file:software/src/opengonio/doctor.py",
     "file:software/src/opengonio/fit.py",
     "file:software/src/opengonio/gantry/__init__.py",
@@ -4922,6 +5048,7 @@
     "document:wiki/src/Machine.md",
     "document:wiki/src/Paper.md",
     "document:wiki/src/Physics-twin.md",
+    "document:wiki/src/Platforms.md",
     "document:wiki/src/Rendering.md",
     "document:wiki/src/Repository-map.md",
     "document:wiki/src/Software.md",

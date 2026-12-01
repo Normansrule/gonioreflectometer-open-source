@@ -7362,5 +7362,184 @@
     "title-short": "Augmented reality for STEM learning",
     "type": "article-journal",
     "volume": "123"
+  },
+  {
+    "DOI": "10.1088/1361-6404/acf0a7",
+    "author": [
+      {
+        "family": "Schlummer",
+        "given": "P."
+      },
+      {
+        "family": "Abazi",
+        "given": "A."
+      },
+      {
+        "family": "Borkamp",
+        "given": "R."
+      },
+      {
+        "family": "Lauströer",
+        "given": "J."
+      },
+      {
+        "family": "Schulz-Schaeffer",
+        "given": "R."
+      },
+      {
+        "family": "Schuck",
+        "given": "C."
+      },
+      {
+        "family": "Pernice",
+        "given": "W."
+      },
+      {
+        "family": "Heusler",
+        "given": "S."
+      },
+      {
+        "family": "Laumann",
+        "given": "D."
+      }
+    ],
+    "container-title": "European Journal of Physics",
+    "id": "X14",
+    "issue": "6",
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    },
+    "page": "065701",
+    "title": "Seeing the unseen – enhancing and evaluating undergraduate polarization experiments with interactive mixed-reality technology",
+    "type": "article-journal",
+    "volume": "44"
+  },
+  {
+    "URL": "https://arxiv.org/abs/2109.10607",
+    "author": [
+      {
+        "family": "Schneider",
+        "given": "D."
+      },
+      {
+        "family": "Biener",
+        "given": "V."
+      },
+      {
+        "family": "Otte",
+        "given": "A."
+      },
+      {
+        "family": "Gesslein",
+        "given": "T."
+      },
+      {
+        "family": "Gagel",
+        "given": "P."
+      },
+      {
+        "family": "Campos",
+        "given": "C."
+      },
+      {
+        "family": "Čopič Pucihar",
+        "given": "K."
+      },
+      {
+        "family": "Kljun",
+        "given": "M."
+      },
+      {
+        "family": "Ofek",
+        "given": "E."
+      },
+      {
+        "family": "Pahud",
+        "given": "M."
+      },
+      {
+        "family": "Kristensson",
+        "given": "P. O."
+      },
+      {
+        "family": "Grubert",
+        "given": "J."
+      }
+    ],
+    "id": "X15",
+    "issued": {
+      "date-parts": [
+        [
+          2021
+        ]
+      ]
+    },
+    "note": "arXiv:2109.10607, 2021",
+    "title": "Accuracy evaluation of touch tasks in commodity virtual and augmented reality head-mounted displays",
+    "type": ""
+  },
+  {
+    "DOI": "10.1117/12.2223069",
+    "author": [
+      {
+        "family": "Wozniak",
+        "given": "P."
+      },
+      {
+        "family": "Vauderwange",
+        "given": "O."
+      },
+      {
+        "family": "Curticapean",
+        "given": "D."
+      },
+      {
+        "family": "Javahiraly",
+        "given": "N."
+      },
+      {
+        "family": "Israel",
+        "given": "K."
+      }
+    ],
+    "container-title": "Proceedings of SPIE",
+    "id": "X16",
+    "issued": {
+      "date-parts": [
+        [
+          2015
+        ]
+      ]
+    },
+    "title": "Perform light and optic experiments in augmented reality",
+    "type": "paper-conference"
+  },
+  {
+    "URL": "https://caniuse.com/webxr",
+    "author": [
+      {
+        "literal": "Can I use"
+      }
+    ],
+    "id": "X17",
+    "note": "browser support table",
+    "title": "WebXR device API",
+    "type": ""
+  },
+  {
+    "URL": "https://caniuse.com/wf-color-mix",
+    "author": [
+      {
+        "literal": "Can I use"
+      }
+    ],
+    "id": "X18",
+    "note": "browser support table",
+    "title": "Color-mix()",
+    "type": ""
   }
 ]

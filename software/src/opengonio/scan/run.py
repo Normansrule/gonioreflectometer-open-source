@@ -104,7 +104,7 @@ def run_scan(cfg: Machine, g: Gantry, cam, hub, out_dir: str | Path, exposure_ms
         if not background:
             shutil.copyfile(cfg.scan["calibration"], calib_file)       # the run keeps its own copy
     applied = cam.configure(CameraSettings(exposure_ms))
-    meta = json.loads((out / "scan.json").read_text()) if background else \
+    meta = json.loads((out / "scan.json").read_text(encoding="utf-8")) if background else \
         scan_meta(cfg, plan, camera=applied, run_id=new_run_id(), calib_file=calib_file)
     files, errors = [], []
     try:

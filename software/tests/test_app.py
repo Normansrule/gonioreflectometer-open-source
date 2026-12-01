@@ -293,7 +293,7 @@ def test_security_headers_and_body_limit(api):
     csp = SECURITY_HEADERS["Content-Security-Policy"]
     assert "script-src 'self'" in csp and "'unsafe-eval'" not in csp and "frame-ancestors 'none'" in csp
     assert "'unsafe-inline'" not in csp.split("script-src")[1].split(";")[0]
-    html = (STATIC / "index.html").read_text()
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"<script(?![^>]*\bsrc=)", html)          # the policy would block an inline script
     assert not re.search(r"\son[a-z]+\s*=", html)                   # and inline event handlers
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
@@ -303,3 +303,123 @@ def test_security_headers_and_body_limit(api):
     c.endheaders()
     r = c.getresponse()
     assert r.status == 400 and b"too large" in r.read()
+
+
+def _wait_plan(api, timeout_s=60):
+    import time
+    end = time.time() + timeout_s
+    while time.time() < end:
+        code, s = api("/api/twin/plan")
+        assert code == 200
+        if s["state"] != "running":
+            return s
+        time.sleep(0.1)
+    raise AssertionError("twin plan did not finish")
+
+
+def test_physics_twin_simulates_a_whole_plan_in_the_background(api):
+    pytest.importorskip("mujoco")
+    assert api("/api/twin/plan")[1]["state"] == "idle"
+    code, s = api("/api/twin/plan", {"plan": "mirror", "theta": 30})
+    assert code == 200 and s["state"] in ("running", "done") and s["of"] == 31          # the mirror sweep: 31 poses
+    s = _wait_plan(api)
+    assert s["state"] == "done" and s["done"] == s["of"] == 31
+    r = s["result"]
+    assert r["summary"]["moves"] == 31 and r["verdict"]["level"] in ("ok", "warn", "fail")
+    assert len(r["t"]) == len(r["pose"]["M4"]) > 31 and r["t"][-1] == pytest.approx(r["summary"]["simulated_s"], abs=0.3)
+    assert r["plan"] == {"kind": "mirror", "theta": 30.0, "step": 10.0} and "not a measurement" in r["note"]
+    assert 0 < r["margins"]["torque_warn"] < r["margins"]["torque_fail"] and len(r["moves"]) == 31
+    assert api("/api/state")[1]["mode"] == "disconnected"                                # no machine was needed or touched
+
+
+def test_physics_twin_plan_can_be_stopped_and_bad_plans_are_refused(api):
+    pytest.importorskip("mujoco")
+    code, err = api("/api/twin/plan", {"plan": "inplane", "step": 1})
+    assert code == 400 and "step" in err["error"]
+    assert api("/api/twin/plan", {"plan": "inplane", "step": 10})[0] == 200
+    assert api("/api/twin/plan/stop", {})[0] == 200
+    s = _wait_plan(api)
+    assert s["state"] == "stopped" and s["done"] < s["of"]
+
+
+def test_twin_comparison_refuses_a_simulated_run(api):
+    pytest.importorskip("mujoco")
+    assert api("/api/connect", {"mode": "sim", "material": "mirror"})[0] == 200
+    assert api("/api/home", {})[0] == 200
+    assert api("/api/run", {"plan": "mirror", "theta": 30})[0] == 200
+    import time
+    for _ in range(300):                                    # the job's field is `status`; waiting on a wrong key
+        s = api("/api/state")[1]                            # ended the wait at once and raced the run's first file
+        if s["job"]["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert s["job"]["status"] == "finished", s["job"]
+    name = api("/api/runs")[1]["runs"][0]["name"]
+    code, c = api("/api/twin/compare?run=" + name)
+    assert code == 200 and c["comparable"] is False and "simulated" in c["reason"]
+
+
+def test_app_ships_the_plan_playback_and_the_machine_model():
+    """The playback controls exist, and the app carries the website's 3D machine view and model, byte for byte."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    for i in ("twin-plan-run", "twin-plan-stop", "twin-3d", "twin-play", "twin-scrub", "twin-prev", "twin-next", "twin-vs-run"):
+        assert f'id="{i}"' in html, i
+    docs = STATIC.parents[4] / "docs" / "og"
+    for f in ("rigview.js", "model/rig.js"):
+        assert (STATIC / "og" / f).read_bytes() == (docs / f).read_bytes(), f"{f}: run `make build`"
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "/api/twin/plan" in js and "/api/twin/compare" in js
+
+
+def _plan_result(app, kind="mirror", theta=30.0):
+    import time
+    app.twin_plan(kind, theta)
+    for _ in range(600):
+        s = app.twin_plan_state()
+        if s["state"] != "running":
+            return s["result"]
+        time.sleep(0.1)
+    raise AssertionError("twin plan did not finish")
+
+
+def test_twin_plan_moves_what_a_capture_would_move(tmp_path):
+    """Installed axes start at their home switch and get a value in every pose (as `complete` does for a capture);
+    axes that are not built yet stay flat and unspun."""
+    pytest.importorskip("mujoco")
+    cfg = load_config()
+    app = App(cfg.with_phase(6), tmp_path / "runs", str(tmp_path / "cal.yaml"))             # M4 and M3 only
+    r = _plan_result(app)
+    assert max(map(abs, r["pose"]["M2"])) < 0.1 and max(map(abs, r["pose"]["M1"])) < 0.1     # held flat (the model's sag only)
+    assert set(r["summary"]["worst_final_error_deg"]) == {"M4", "M3"}                        # an axis that is not built is not judged
+    assert r["pose"]["M3"][0] == pytest.approx(cfg.axes["M3"].home_deg, abs=0.05) and r["pose"]["M4"][0] == pytest.approx(cfg.axes["M4"].home_deg, abs=0.05)
+    full = App(cfg.with_phase(9), tmp_path / "runs9", str(tmp_path / "cal9.yaml"))          # tilt and spin built
+    r = _plan_result(full)
+    assert r["pose"]["M2"][0] == pytest.approx(cfg.axes["M2"].home_deg, abs=0.05)            # starts on its switch
+    assert r["moves"][0]["to"]["M2"] == 0.0 and r["moves"][0]["to"]["M1"] == 0.0             # the first move lays the sample flat
+    assert r["pose"]["M2"][-1] == pytest.approx(0.0, abs=0.1) and "M2" in r["summary"]["worst_final_error_deg"]
+
+
+def test_the_pairing_code_leaves_the_address_bar():
+    """A phone pairs with /?pair=<code>. Once the cookie is set the code must not stay on screen (a screenshot or
+    the share sheet would hand the machine to someone else). Other parts of the address are kept."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node not installed")
+    src = (STATIC / "app.js").read_text(encoding="utf-8")
+    line = next(ln for ln in src.splitlines() if ln.strip().startswith("const withoutPair = "))
+    code = line + '\nconsole.log(JSON.stringify([withoutPair("?pair=abc", "/", ""), withoutPair("?pair=abc&run=r1", "/", "#curve"), withoutPair("", "/x", "")]));'
+    out = subprocess.run([node, "-"], input=code, capture_output=True, text=True, timeout=30, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-300:]
+    assert json.loads(out.stdout) == ["/", "/?run=r1#curve", "/x"]
+    assert 'history.replaceState(null, "", withoutPair(' in src
+
+
+def test_stop_is_a_full_size_target_on_a_phone():
+    """At phone width the top bar's buttons shrink to 34 px to fit. STOP must not: it is the one button pressed in a hurry."""
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    i = css.index(".bar .btn { min-height: 34px;")
+    j = css.index(".bar .stop {", i)
+    rule = css[j:css.index("}", j)]
+    assert "min-height: 44px" in rule and "min-width: 88px" in rule

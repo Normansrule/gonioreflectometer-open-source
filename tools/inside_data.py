@@ -170,7 +170,7 @@ def hub() -> dict:
     i2c = [{"addr": f"0x{consts[k]:02X}", "part": part} for k, part in
            (("AS", "AS7341 spectral sensor (optional)"), ("INA", "INA219 power monitor (stage 17)"), ("AS5600", "AS5600 encoders (optional)"))]
     i2c.append({"addr": "0x3C", "part": "SSD1306 OLED (optional)"})
-    return {"path": "firmware/hub/main.py", "runtime": "MicroPython " + (ROOT / "firmware/hub/MICROPYTHON_VERSION").read_text().strip(),
+    return {"path": "firmware/hub/main.py", "runtime": "MicroPython " + (ROOT / "firmware/hub/MICROPYTHON_VERSION").read_text(encoding="utf-8").strip(),
             "lines": sum(1 for l in src.splitlines() if l.strip()),
             "commands": [{"cmd": k, "does": v} for k, v in HUB_COMMANDS.items()],
             "events": [{"line": a, "does": b} for a, b in HUB_EVENTS],

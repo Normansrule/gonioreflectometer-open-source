@@ -294,7 +294,7 @@ def main() -> None:
 
     # firmware
     hub = ROOT / "firmware" / "hub" / "main.py"
-    node("file:firmware/hub/main.py", "file", "Hub firmware (ESP32-S3)", first_line(ast.get_docstring(ast.parse(hub.read_text())) or "")
+    node("file:firmware/hub/main.py", "file", "Hub firmware (ESP32-S3)", first_line(ast.get_docstring(ast.parse(hub.read_text(encoding="utf-8"))) or "")
          or "MicroPython on the ESP32-S3: keypads, motor-power sense, sensors, OLED; talks to the laptop over USB serial.",
          ["firmware", "MicroPython"], "firmware", rel(hub), complexity(hub))
     node("config:firmware/grblhal/settings.txt", "config", "Motor board settings (grblHAL)",

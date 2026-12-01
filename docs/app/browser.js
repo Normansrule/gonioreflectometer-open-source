@@ -6,9 +6,21 @@
   const worker = new Worker("worker.js");
   const waiting = new Map();
   let next = 1;
+  let dead = null;                                    // why the demo cannot run; every request is then answered with it
+  const refuse = () => new Response(JSON.stringify({ error: dead, kind: "demo" }), { status: 503, headers: { "Content-Type": "application/json" } });
+  function fail(text) {
+    dead = text;
+    const el = document.getElementById("loading"), conn = document.getElementById("conn-text");
+    if (el) el.textContent = text;
+    if (conn) conn.textContent = "Demo not started";
+    waiting.forEach(done => done(refuse()));
+    waiting.clear();
+  }
+  worker.onerror = e => fail("The demo could not start in this browser (" + ((e && e.message) || "the worker script failed") + "). Reload, or try another browser.");
   worker.onmessage = e => {
     const m = e.data;
     if (m.type === "status") {
+      if (m.failed) return fail(m.text);
       const el = document.getElementById("loading");
       if (el) el.textContent = m.text;
       return;
@@ -24,6 +36,7 @@
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
     const i = url.pathname.indexOf("/api/");
     if (i < 0) return real(input, init);
+    if (dead) return Promise.resolve(refuse());
     const id = next++;
     return new Promise(resolve => {
       waiting.set(id, resolve);

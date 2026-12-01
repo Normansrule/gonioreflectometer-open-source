@@ -136,6 +136,7 @@
    <div class="group-head"><h2 id="result-title">Result</h2><span class="verdict" id="verdict"></span></div>
    <canvas id="curve" data-aspect="0.62" role="img" aria-label="Curve of the run"></canvas>
    <ul class="notes small" id="notes"></ul>
+   <p class="small" id="twin-vs-run" hidden></p>
   </div>
   <div class="group material" id="run-mat" hidden>
    <div class="group-head"><h2>Material</h2><span class="verdict" id="mat-kind"></span></div>
@@ -174,6 +175,37 @@
    <div class="twin-out" id="twin-out" hidden>
     <svg id="twin-chart" viewBox="0 0 640 180" role="img" aria-labelledby="twin-chart-t"><title id="twin-chart-t">Simulated position error during the move</title></svg>
     <div class="trust-grid twin-grid" id="twin-grid"></div>
+   </div>
+   <div class="twin-plan">
+    <div class="group-head">
+     <h3 id="twin-plan-h">Whole plan</h3>
+     <div class="twin-btns">
+      <button class="btn ghost" type="button" id="twin-plan-run">Simulate the whole plan</button>
+      <button class="btn ghost" type="button" id="twin-plan-stop" hidden>Stop</button>
+     </div>
+    </div>
+    <p class="small" id="twin-plan-note">Simulates every move of the plan chosen under Capture, starting from the home pose. Nothing moves.</p>
+    <div class="progress" id="twin-plan-progress" hidden>
+     <div class="track"><div class="fill" id="twin-plan-fill"></div></div>
+     <p class="small" id="twin-plan-text" aria-live="polite"></p>
+    </div>
+    <div class="twin-plan-out" id="twin-plan-out" hidden>
+     <p class="twin-verdict"><span class="verdict" id="twin-verdict"></span><span id="twin-reasons"></span></p>
+     <dl class="tiles twin-sum" id="twin-sum"></dl>
+     <div class="twin-stage">
+      <canvas id="twin-3d" tabindex="0" role="img" aria-label="3D view of the machine at the simulated pose. Arrow keys turn the view; the pose is written below."></canvas>
+      <p class="small" id="twin-3d-note" hidden></p>
+     </div>
+     <div class="twin-play">
+      <button class="btn" type="button" id="twin-prev" aria-label="Previous move">◀</button>
+      <button class="btn btn-light" type="button" id="twin-play">Play</button>
+      <button class="btn" type="button" id="twin-next" aria-label="Next move">▶</button>
+      <label class="twin-speed">Speed <select id="twin-speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+      <input type="range" id="twin-scrub" min="0" max="1000" step="1" value="0" aria-label="Time in the simulated plan">
+     </div>
+     <p class="small num" id="twin-pose"></p>
+     <svg id="twin-strip" viewBox="0 0 640 84" role="img" aria-labelledby="twin-strip-t"><title id="twin-strip-t">Motor torque used by each move of the plan</title></svg>
+    </div>
    </div>
   </div>
   <div class="group spectral">

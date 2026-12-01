@@ -43,8 +43,8 @@ def test_resolution_beats_target(cfg):
 
 
 def test_home_must_be_range_end(tmp_path):
-    txt = DEFAULT_CONFIG.read_text().replace("home_deg: 20.0", "home_deg: 90.0")
-    p = tmp_path / "m.yaml"; p.write_text(txt)
+    txt = DEFAULT_CONFIG.read_text(encoding="utf-8").replace("home_deg: 20.0", "home_deg: 90.0")
+    p = tmp_path / "m.yaml"; p.write_text(txt, encoding="utf-8")
     with pytest.raises(ConfigError):
         load_config(p)
 
@@ -254,7 +254,7 @@ def test_station_runs_job_without_laptop(tmp_path, cfg):
     st.handle("BTN", "START")
     for _ in range(100):
         st.tick()
-    m = json.loads((st.run_dir / "manifest.json").read_text())
+    m = json.loads((st.run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert m["finished"] and m["status"] == "finished" and m["schema"] == 2 and len(m["shots"]) == len(st.plan) > 10
     assert len(saved) == len(st.plan) + 2                              # + ref_start, ref_end (lamp drift)
     assert any("warm-up" in x for x in hub.sent) and "done" in hub.sent[-1]
@@ -266,7 +266,7 @@ def test_station_stop_and_next(tmp_path, cfg):
     assert "Swatch" in hub.sent[-1]
     st.handle("BTN", "START"); st.tick(); st.tick()
     st.handle("BTN", "STOP")
-    m = json.loads((st.run_dir / "manifest.json").read_text())
+    m = json.loads((st.run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert not st.running and m["aborted"] == "stopped" and not m["finished"]
 
 
@@ -278,12 +278,33 @@ def test_verify_pass_and_fail(tmp_path, cfg):
     for _ in range(100):
         st.tick()
     peak = min(st.plan, key=lambda p: abs(p["M3"] - p["M4"] / 2))
-    shots = json.loads((st.run_dir / "manifest.json").read_text())["shots"]
+    shots = json.loads((st.run_dir / "manifest.json").read_text(encoding="utf-8"))["shots"]
     img = lambda p: np.full((30, 30), 200.0 if p.stem.startswith("img") and shots[int(p.stem[4:])]["pose"] == peak else 50.0)
     rep = verify(st.run_dir, cfg, read_image=img)
     assert rep["result"] == "PASS" and abs(rep["mirror_peak_error_deg"]) < 0.2
     (st.run_dir / "img_0000.png").unlink()
     assert verify(st.run_dir, cfg, read_image=img)["result"] == "FAIL"
+
+
+def test_verify_warns_when_the_camera_refused_gain_or_white_balance(tmp_path, cfg):
+    """Windows and macOS: the camera library may refuse gain or white balance while the exposure is confirmed.
+    The run is kept, but its brightness or colour was not locked: say so, and do not call it PASS."""
+    import numpy as np
+    from opengonio.verify import verify
+    st, hub, saved, json = _station(tmp_path, cfg)
+    st.handle("BTN", "START")
+    for _ in range(100):
+        st.tick()
+    peak = min(st.plan, key=lambda p: abs(p["M3"] - p["M4"] / 2))
+    mp = st.run_dir / "manifest.json"
+    man = json.loads(mp.read_text(encoding="utf-8"))
+    img = lambda p: np.full((30, 30), 200.0 if p.stem.startswith("img") and man["shots"][int(p.stem[4:])]["pose"] == peak else 50.0)
+    assert verify(st.run_dir, cfg, read_image=img)["result"] == "PASS"
+    man["camera"] = {**(man.get("camera") or {}), "not_applied": ["gain", "white balance"]}
+    mp.write_text(json.dumps(man), encoding="utf-8")
+    rep = verify(st.run_dir, cfg, read_image=img)
+    assert rep["result"] == "WARN"
+    assert any("gain, white balance" in n and "not locked" in n for n in rep["notes"])
 
 
 def test_laser_repeatability_numbers():
@@ -308,8 +329,8 @@ def test_run_plan_and_curve(tmp_path, cfg):
     plan = inplane.mirror_sweep(30.0, span=1.0, step=0.5)
     out = run_plan(g, Cam(), plan, tmp_path / "m", lambda p, img: p.write_bytes(img), "Mirror check 30",
                    spectral=lambda: list(range(10)), sleep=lambda s: None)
-    assert (out / "spectral.csv").read_text().count("\n") == len(plan) + 1
+    assert (out / "spectral.csv").read_text(encoding="utf-8").count("\n") == len(plan) + 1
     img = lambda p: np.full((9, 9), 100.0)
     assert verify(out, cfg, read_image=img)["result"] != "FAIL"
-    rows = curve(out, cfg, read_image=img).read_text().splitlines()
+    rows = curve(out, cfg, read_image=img).read_text(encoding="utf-8").splitlines()
     assert len(rows) == len(plan) + 1 and rows[0].startswith("i,M4,M3")

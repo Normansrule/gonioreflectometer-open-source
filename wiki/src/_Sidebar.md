@@ -13,6 +13,7 @@
 - [Derivations](Derivations.md)
 - [Physics twin](Physics-twin.md)
 - [Accessibility](Accessibility.md)
+- [Platforms](Platforms.md)
 - [Software](Software.md)
 - [Commands](Commands.md)
 - [Build guide](Build-guide.md)

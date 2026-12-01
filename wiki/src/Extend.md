@@ -16,8 +16,8 @@ Everything is generated from a few source files. Edit the source, run `make all`
 | lamp warm-up, drift limit | `lights.white.warmup_s` (machine.yaml) · `drift_limit_pct` (calibration.yaml) | — |
 | what you paid | `Paid USD` column in `phases/NN/bom.csv` | `make` prints *spent so far* |
 | mark a stage done | — | `make release s=06` (tag `v0.6` + every STEP/STL as a zip on GitHub) |
-| motor board settings | `tools/grblhal_settings.py` → `firmware/grblhal/settings.txt` | `make build`, then `bash scripts/controller.sh settings` |
-| buttons, screen, spectral sensor | `firmware/hub/main.py` | `bash scripts/hub.sh` |
+| motor board settings | `tools/grblhal_settings.py` → `firmware/grblhal/settings.txt` | `make build`, then `opengonio controller settings` |
+| buttons, screen, spectral sensor | `firmware/hub/main.py` | `opengonio hub install` |
 | a reference | `python tools/new.py ref G "Source" "Used for (phase NN)"`; cite as `[G53]({{REPO}}/REFERENCES.md)` | `make all` |
 | how-to text for a stage | `phases/NN/design.md` (how) · `research.md` (why) | `make check` |
 | a test result | `phases/NN/test.csv` | commit |

@@ -8,6 +8,7 @@ rows:
   - {id: X-R2, measure: Frame rate, unit: frames per second, step: M53.1, hololens2: null, quest: null}
   - {id: X-R3, measure: "Frame time, 95th percentile", unit: ms, step: M53.1, hololens2: null, quest: null}
   - {id: X-R4, measure: Alignment residual, unit: mm, step: M52.2, hololens2: null, quest: null}
+  - {id: X-R12, measure: Registration error at the third point (deck corner), unit: mm, step: M52.2, hololens2: null, quest: null}
   - {id: X-R5, measure: Drift after one walk round the bench, unit: mm, step: M53.1, hololens2: null, quest: null}
   - {id: X-R6, measure: Fraction of the M4 arc in view at 0.75 m, unit: "%", step: M53.1, hololens2: null, quest: null}
   - {id: X-R7, measure: Legibility rating, unit: 1-5, step: M53.1, hololens2: null, quest: null}

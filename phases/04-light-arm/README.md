@@ -143,7 +143,7 @@ T6 in `phases/01-power/test.csv`; `make done id=M14.1`.
 #### Do
 
 1. Open the machine description: `nano software/config/machine.yaml`. Near the top set `installed_phase: 4`. Under the axis `M4` set `gear_ratio:` to the number from M13.1. Save with Ctrl+O, Enter; leave with Ctrl+X.
-2. `make build` (regenerates the firmware settings from the new ratio), then `bash scripts/controller.sh settings` (sends them).
+2. `make build` (regenerates the firmware settings from the new ratio), then `opengonio controller settings` (sends them).
 3. `make test`
 4. Power-cycle the SKR Pico: press the e-stop, unplug its USB-C, wait 5 s, plug it in, `usbipd attach --wsl --busid <busid>` in PowerShell, release the e-stop.
 5. `opengonio send '?'` (reads the state; nothing moves).
@@ -158,8 +158,8 @@ T6 in `phases/01-power/test.csv`; `make done id=M14.1`.
 
 #### If a check fails
 
-- Homes the wrong way: clear the X bit of `$23` (homing direction mask) in `tools/grblhal_settings.py`, `make build`, `bash scripts/controller.sh settings`.
-- Still `<Alarm` after homing the installed axes: your grblHAL build keeps the startup lock until every configured axis is homed. Note the version (`$I`) in design.md, set `$22=11` (no init lock) in `tools/grblhal_settings.py`, `make build`, `bash scripts/controller.sh settings`: the software still refuses every move until it has homed and checked the position.
+- Homes the wrong way: clear the X bit of `$23` (homing direction mask) in `tools/grblhal_settings.py`, `make build`, `opengonio controller settings`.
+- Still `<Alarm` after homing the installed axes: your grblHAL build keeps the startup lock until every configured axis is homed. Note the version (`$I`) in design.md, set `$22=11` (no init lock) in `tools/grblhal_settings.py`, `make build`, `opengonio controller settings`: the software still refuses every move until it has homed and checked the position.
 
 #### Record
 

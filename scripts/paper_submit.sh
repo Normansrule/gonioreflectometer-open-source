@@ -27,7 +27,7 @@ fi
 # 2. source zip: only what the manuscript reads, numbered style baked in
 figs=$(grep -o '\\includegraphics\[[^]]*\]{[^}]*}' paper/opengonio.tex | sed 's/.*{\(.*\)}/figures\/\1/')
 SRC="$OUT/source" && mkdir -p "$SRC"
-(cd paper && cp --parents references.bib generated/*.tex $figs "../$SRC/")
+(cd paper && tar -cf - references.bib generated/*.tex $figs) | (cd "$SRC" && tar -xf -)   # keeps the folders; BSD cp has no --parents
 sed 's/\\providecommand{\\ogrefstyle}{apa}/\\providecommand{\\ogrefstyle}{numeric}/' paper/opengonio.tex > "$SRC/opengonio.tex"
 grep -q 'ogrefstyle}{numeric}' "$SRC/opengonio.tex" || { echo "paper-submit: reference-style line not found in opengonio.tex"; exit 1; }
 (cd "$SRC" && zip -q -X -r ../opengonio-source.zip .) && rm -rf "$SRC"

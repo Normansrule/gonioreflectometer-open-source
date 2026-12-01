@@ -56,6 +56,18 @@
       b.addEventListener("click", () => setTheme(current() === "dark" ? "light" : "dark")));
   });
 
+  /* Website only: its pages carry <link rel="manifest" data-offline="sw.js">, the control app does not. After the page
+     has loaded, start the script that keeps opened pages for use without a network (https or localhost only). */
+  window.addEventListener("load", () => {
+    const link = document.querySelector('link[rel="manifest"][data-offline]');
+    if (!(link && "serviceWorker" in navigator && window.isSecureContext)) return;
+    const first = !navigator.serviceWorker.controller;        // first visit: this page loaded before the script ran
+    navigator.serviceWorker.register(link.dataset.offline).then(() => navigator.serviceWorker.ready).then(reg => {
+      if (first && reg.active)
+        reg.active.postMessage({ type: "keep", urls: [location.href.split("#")[0], ...performance.getEntriesByType("resource").map(e => e.name)] });
+    }).catch(() => { /* no offline copy: the page still works */ });
+  });
+
   window.OG = { tokens, alpha, rgb, theme: current, setTheme, spring,
     get reduced() { return mqReduce.matches; }, onReduce: f => mqReduce.addEventListener("change", f) };
 })();

@@ -38,7 +38,7 @@ def source_epoch() -> int:
     import os
     try:
         out = subprocess.run(["git", "log", "-1", "--format=%ct", "--", *SOURCES], cwd=ROOT, capture_output=True,
-                             text=True, check=True).stdout.strip()
+                             text=True, check=True, encoding="utf-8").stdout.strip()
         return int(out or os.environ.get("SOURCE_DATE_EPOCH", "0"))
     except (subprocess.CalledProcessError, FileNotFoundError, ValueError):
         return 0
@@ -54,7 +54,7 @@ def have(cmd: str) -> bool:
 def pandoc(*args: str, cwd: Path = ROOT) -> None:
     import os
     env = os.environ | {"SOURCE_DATE_EPOCH": str(EPOCH), "FORCE_SOURCE_DATE": "1"}
-    subprocess.run(["pandoc", *args], cwd=cwd, check=True, capture_output=True, text=True, env=env)
+    subprocess.run(["pandoc", *args], cwd=cwd, check=True, capture_output=True, text=True, env=env, encoding="utf-8")
 
 
 # ---------------- paper ----------------
@@ -339,7 +339,7 @@ def build_book() -> list[str]:
     try:
         import playwright  # noqa: F401
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_book.py"), "--pdf"], cwd=ROOT, capture_output=True,
-                           text=True, timeout=600)
+                           text=True, timeout=600, encoding="utf-8")
     except (ImportError, subprocess.TimeoutExpired):
         return ["(build book PDF skipped: pip install playwright; playwright install chromium)"]
     return ["build-book.pdf"] if r.returncode == 0 else ["(build book PDF failed: " + (r.stderr.strip().splitlines() or ["?"])[-1] + ")"]

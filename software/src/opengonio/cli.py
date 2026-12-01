@@ -8,6 +8,9 @@
     opengonio panel                          run the button panel (ESP32-S3 hub) loop
     opengonio app [--sim mirror] [--lan]     control app; --lan: phones on this Wi-Fi pair with a QR code
     opengonio send '$I' '?'                  raw controller lines (grblHAL / FluidNC); prints the replies
+    opengonio bringup                        first connection: both boards on USB, firmware, settings (read-only)
+    opengonio controller flash|settings|pins|test    motor board set-up, the same on Windows, macOS and Linux
+    opengonio hub flash oct|plain | install | send TEXT    button and sensor hub: MicroPython, main.py, one line
     opengonio station                        standalone: buttons + OLED run jobs, images to station.data_dir
     opengonio pull pi@opengonio.local        copy job folders from the station to ./data
     opengonio verify data/<job>              check a job folder (PASS / WARN / FAIL)
@@ -113,6 +116,9 @@ def main(argv: list[str] | None = None) -> int:
     from .calibration import CalibrationError
     from .gantry.gantry import GantryError
     from .runrecord import AcquisitionError, RunExistsError
+    for stream in (sys.stdout, sys.stderr):          # a console that cannot encode "°" or "→" (Windows code pages, a
+        if hasattr(stream, "reconfigure"):           # redirected output) prints "?" there instead of ending in a traceback
+            stream.reconfigure(errors="replace")
     try:
         return _main(argv)
     except (GantryError, RunExistsError, CalibrationError) as exc:   # unsafe / not homed / run exists: refuse
@@ -121,6 +127,12 @@ def main(argv: list[str] | None = None) -> int:
     except AcquisitionError as exc:            # run stopped part-way; its manifest records why
         print(f"acquisition failed: {exc}")
         return 4
+    except ModuleNotFoundError as exc:         # a fresh install: the serial library comes with the hardware extras
+        if exc.name != "serial":
+            raise
+        print("Talking to the boards needs three packages that are not installed here.\n"
+              "Install them, then run the command again:  python -m pip install pyserial esptool mpremote")
+        return 2
 
 
 def _main(argv: list[str] | None = None) -> int:
@@ -140,6 +152,11 @@ def _main(argv: list[str] | None = None) -> int:
     tw.add_argument("--plan", default="inplane", choices=["inplane", "isotropic"], help="plan: which pose list")
     tw.add_argument("--payload-g", type=float, default=0.0, help="sample mass on the platter, grams")
     tw.add_argument("--csv", help="move: write time, commanded and simulated angles here")
+    co = sub.add_parser("controller", help="motor board set-up on any system: flash (how to), settings, pins, test")
+    co.add_argument("action", choices=["flash", "settings", "pins", "test"])
+    hu = sub.add_parser("hub", help="button and sensor hub set-up on any system: flash oct|plain, install, send TEXT")
+    hu.add_argument("action", choices=["flash", "install", "send"])
+    hu.add_argument("arg", nargs="?", help="flash: oct or plain; send: the line to send")
     sub.add_parser("bringup", help="first connection check: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)")
     xr = sub.add_parser("xr", help="export the AR / VR trainer's scene for other engines: scene.json + lobe.glb (no hardware)")
     xr.add_argument("action", choices=["export"])
@@ -221,6 +238,32 @@ def _main(argv: list[str] | None = None) -> int:
     if a.cmd == "twin":
         from .twin_cli import run as twin_run
         return twin_run(a, load_config(a.config) if getattr(a, "config", None) else load_config())
+    if a.cmd == "hub":
+        from .boards import hub_command
+        return hub_command(a.action, a.arg)
+    if a.cmd == "controller":
+        from . import boards
+        argv = list(sys.argv[1:] if argv is None else argv)
+        pre = argv[:argv.index("controller")]                 # the options given before the command (--dry-run, --config ...)
+        if a.action == "flash":
+            print(boards.FLASH_STEPS)
+            return 0
+        if a.action == "settings":
+            lines = boards.settings_lines(boards.project_file("firmware/grblhal/settings.txt").read_text(encoding="utf-8"))
+            return _main(pre + ["send", *lines, "$$"])        # stops at the first 'error:': read it, fix the line, run again
+        if a.action == "pins":
+            return _main(pre + ["send", "$PINS"])
+        cfg = load_config(a.config) if getattr(a, "config", None) else load_config()
+        steps = [["send", "$I", "?"], ["home"], ["move", "M4=60"]]
+        steps += [["move", "M4=90", "M3=45"]] if "M3" in cfg.active_axes else []
+        for step in steps + [["status"], ["sleep"]]:          # any failed step stops the test: read the message, fix, run again
+            print("opengonio " + " ".join(step))
+            code = _main(pre + step)
+            if code:
+                return code
+        if "M3" not in cfg.active_axes:
+            print("M3 not installed (installed_phase in machine.yaml): table move skipped")
+        return 0
     if a.cmd == "bringup":  # pragma: no cover - needs hardware (logic tested in test_bringup.py)
         from .bringup import report, run
         from .gantry import fluidnc as _nc, hub as _hub          # module names: a bare `from … import FluidNC` here would shadow the module-level name

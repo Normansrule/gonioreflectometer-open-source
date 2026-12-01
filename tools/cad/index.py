@@ -13,7 +13,7 @@ import catalog  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 REG = dict((m[0], (m[1], m[2], m[3])) for m in re.findall(
-    r'"([A-Z]+-\d+[a-z]?)": \("([\w-]+)", "(\w+)", [^,]+(?:\([^)]*\))?, "([^"]+)"\)', (ROOT / "tools/cad/parts.py").read_text()))
+    r'"([A-Z]+-\d+[a-z]?)": \("([\w-]+)", "(\w+)", [^,]+(?:\([^)]*\))?, "([^"]+)"\)', (ROOT / "tools/cad/parts.py").read_text(encoding="utf-8")))
 PRINT_NOTE = ("Black ABS, enclosed printer: nozzle 245–255 °C, bed 100–105 °C, fan ≤ 20 %, 0.2 mm layers, 4 walls, 25 % gyroid, "
               "brim on tall or long parts, no supports unless noted; XY shrink compensation from the coupon (M03.3). "
               "Ventilate the room (ABS fumes). Counts and grams: [cad/PRINT.md](../../../cad/PRINT.md). v0 geometry: measure your parts first.")

@@ -43,9 +43,10 @@ Unzip and run `OpenGonio`: it opens the control app on the simulated machine, no
 - **A control app** in the browser or a desktop window: connect, home, jog, light, capture and see the curve ([Website and app](#website-and-app)).
 - **Graphics:** the fitted material on the scanned object as a `.glb` for Blender, Unity, Unreal or three.js, and a live renderer in the browser ([Render page](docs/render.html), `opengonio render`).
 - **Training in AR and VR:** axis arcs with their limits, light paths and the BRDF lobe, in a headset or in the browser ([AR and VR page](docs/xr.html), [wiki](wiki/XR-training.md)). Runs in a desktop browser; not yet run on a headset.
-- **Physics twin:** the four axes as rigid bodies with stepper drives, in the MuJoCo engine: move times, lag, torque margin and gravity sag before the hardware exists ([wiki](wiki/Physics-twin.md)). Checked against closed-form physics; not yet compared with the machine.
+- **Physics twin:** the four axes as rigid bodies with stepper drives, in the MuJoCo engine: move times, lag, torque margin and gravity sag before the hardware exists; the app plays a whole measurement plan on the 3D machine model ([wiki](wiki/Physics-twin.md)). Checked against closed-form physics; not yet compared with the machine.
 - **Derivations:** every equation the software uses, step by step ([wiki](wiki/Derivations.md)).
 - **Accessibility and security:** tested against WCAG 2.2 level AA (0 automated violations on 12 pages, light and dark; no screen-reader review yet): [wiki](wiki/Accessibility.md). App protections and how to report a flaw: [SECURITY.md](SECURITY.md).
+- **Windows, macOS, Linux, iPhone, Android:** what runs where and how each line was checked: [wiki](wiki/Platforms.md). Board set-up is `opengonio controller …` and `opengonio hub …` on every system. The website can go on a phone's home screen and keeps opened pages for use without a network. Not yet run on a real phone, Mac or Windows laptop.
 - **Every control works without hardware.** A simulated machine with a hidden table error runs the whole chain; `make sim` ends `ALL PASS`.
 - **Honest numbers.** Every claim says whether it is simulated, modeled or measured ([Status](#status)).
 

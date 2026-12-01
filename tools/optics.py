@@ -20,7 +20,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "phases" / "06-camera-light" / "optics.md"
-CFG = yaml.safe_load((ROOT / "software" / "config" / "machine.yaml").read_text())
+CFG = yaml.safe_load((ROOT / "software" / "config" / "machine.yaml").read_text(encoding="utf-8"))
 CAM = CFG["camera"]
 PIXEL_UM = float(CAM["pixel_um"])
 SENSOR_MM = (CAM["width"] * PIXEL_UM / 1000.0, CAM["height"] * PIXEL_UM / 1000.0)

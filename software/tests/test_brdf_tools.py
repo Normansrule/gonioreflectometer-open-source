@@ -65,7 +65,7 @@ def test_bom_valid_and_under_hard_cap():
 
 
 def test_power_headroom():
-    cfg = yaml.safe_load((power_budget.INPUT).read_text())
+    cfg = yaml.safe_load((power_budget.INPUT).read_text(encoding="utf-8"))
     res = power_budget.compute(cfg)
     ck = power_budget.checks(cfg, res)
     assert all(ok for _, ok, _ in ck.values()), ck                     # adapter current with headroom, bus <= 24 V

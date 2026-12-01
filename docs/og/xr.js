@@ -73,6 +73,15 @@
     return { matrix: mul(T(p0), mul(rot([0, 1, 0], yaw), mul(rot([1, 0, 0], -90), mul(S(0.001), T([0, 0, -R.zero_z]))))),
              residual_mm: (got - want) * 1000, yaw_deg: yaw };
   }
+  /** The third alignment point: the deck corner far from the camera, on the deck's top (machine millimetres). */
+  function checkPoint(R) { return [R.bbox[0][0], R.bbox[0][1], 0]; }
+  /** How far a touch at a known point (headset metres) lies from where the placement puts that point. The two alignment
+      pinches fix position and heading; their logged residual only sees an error along the line between them. A touch
+      at a third point off that line sees the heading too. heading_deg: the heading error that alone would explain it. */
+  function registrationError(R, placement, touch, point) {
+    const c = point || checkPoint(R), w = apply(placement.matrix, c), error = len(sub(touch, w)) * 1000, lever = Math.hypot(c[0], c[1]);
+    return { point_mm: c, error_mm: error, lever_mm: lever, heading_deg: 2 * Math.asin(Math.min(1, error / (2 * lever))) / D2R };
+  }
   /** Eight questions on what the lessons teach. Every number is computed from the same functions the lessons draw
       with, so the right answer is the model's answer. [{id, lesson, q, options, answer (index), why}] */
   function quiz(R) {
@@ -103,6 +112,9 @@
       return { id: x.id, lesson: x.lesson, q: x.q, options, answer: k, why: x.why }; });
   }
   /** Frame-time summary for the platform comparison (milliseconds between frames). */
+  /* Page view, two fingers: the distance factor after their gap went from d0 to d1 px (apart = closer), within the
+     wheel's limits. A gap of 0 px at the start changes nothing. */
+  function pinchZoom(zoom, d0, d1) { return d0 > 0 && d1 > 0 ? Math.max(0.4, Math.min(2.5, zoom * d0 / d1)) : zoom; }
   function summary(dts) {
     if (!dts.length) return { frames: 0 };
     const s = dts.slice().sort((a, b) => a - b), q = f => s[Math.min(s.length - 1, Math.floor(f * s.length))];
@@ -178,6 +190,10 @@
     const hub = add(O, mulS(o.n, 62));
     g.path(circle(hub, o.t, o.b, 26, 0, 360, 12), 3, rgba(C.m1, dim));
     g.blob(add(hub, mulS(o.t, 26)), 5, rgba(C.m1, dim));
+    if (s.align && s.align.check) {                          // the third alignment point: a cross and a post at the deck corner
+      const c = checkPoint(R), k = rgba(C.stop, 1);
+      g.tube(add(c, [-30, 0, 0]), add(c, [30, 0, 0]), 5, k); g.tube(add(c, [0, -30, 0]), add(c, [0, 30, 0]), 5, k); g.tube(c, add(c, [0, 0, 70]), 4, k); g.blob(add(c, [0, 0, 70]), 8, k);
+    }
     // the things every lesson needs: normal, lamp, camera
     g.tube(O, add(O, mulS(o.n, 118)), 4, rgba(C.normal, 0.95));
     g.blob(o.lamp, 13, rgba(C.ray, 1)); g.blob(o.cam, 11, rgba(C.view, 1));
@@ -382,10 +398,16 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
       try { const rows = parseCurve(await f.text()); if (!rows.length) throw new Error("no rows");
         s.data = { rows, label: "Loaded " + f.name + " (" + rows.length + " rows)", fit: null }; $("xr-fit").disabled = true; status("Loaded " + f.name + "."); }
       catch (err) { status("Could not read " + f.name + ": " + err.message + ". Expected a run's curve.csv."); } });
-    let drag = null;
-    canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener("pointermove", e => { if (!drag) return; s.view.yaw -= (e.clientX - drag[0]) * 0.4; s.view.pitch = Math.max(-5, Math.min(85, s.view.pitch + (e.clientY - drag[1]) * 0.3)); drag = [e.clientX, e.clientY]; });
-    canvas.addEventListener("pointerup", () => { drag = null; });
+    let drag = null; const fingers = new Map();              // one pointer orbits; two zoom (a phone has no wheel)
+    canvas.addEventListener("pointerdown", e => { fingers.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointermove", e => {
+      if (!fingers.has(e.pointerId)) return;
+      const prev = fingers.get(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2) { const other = [...fingers.entries()].find(([k]) => k !== e.pointerId)[1];
+        s.view.zoom = pinchZoom(s.view.zoom, Math.hypot(prev[0] - other[0], prev[1] - other[1]), Math.hypot(e.clientX - other[0], e.clientY - other[1])); return; }
+      if (!drag) return; s.view.yaw -= (e.clientX - drag[0]) * 0.4; s.view.pitch = Math.max(-5, Math.min(85, s.view.pitch + (e.clientY - drag[1]) * 0.3)); drag = [e.clientX, e.clientY]; });
+    const lift = e => { fingers.delete(e.pointerId); drag = fingers.size === 1 ? [...fingers.values()][0].slice() : null; };
+    canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
     canvas.addEventListener("wheel", e => { e.preventDefault(); s.view.zoom = Math.max(0.4, Math.min(2.5, s.view.zoom * (e.deltaY > 0 ? 1.08 : 0.93))); }, { passive: false });
     canvas.addEventListener("keydown", e => { const k = e.key;
       if (k === "ArrowLeft") s.view.yaw += 6; else if (k === "ArrowRight") s.view.yaw -= 6; else if (k === "ArrowUp") s.view.pitch = Math.min(85, s.view.pitch + 4);
@@ -430,9 +452,14 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
         const pose = frame.getViewerPose(ref); if (!pose) return;
         if (pending) {                                       // a pinch or trigger: align first, then step through the lessons
           const p = pointer(frame, pending, ref);
-          if (s.align && p) { s.align.pts.push(p);
+          if (s.align && p && s.align.check) {              // third pinch: the real deck corner, where the marker is drawn
+            const e = registrationError(R, s.placement, p);
+            log.alignment.check = { point: "deck corner, far from the camera", point_mm: e.point_mm, error_mm: +e.error_mm.toFixed(1), lever_mm: +e.lever_mm.toFixed(0), heading_deg: +e.heading_deg.toFixed(2) };
+            s.align = null; }
+          else if (s.align && p) { s.align.pts.push(p);
             if (s.align.pts.length === 2) { s.placement = place(R, s.align.pts[0], s.align.pts[1]);
-              log.alignment = { method: "two points: zero point, camera lens", residual_mm: +s.placement.residual_mm.toFixed(1), yaw_deg: +s.placement.yaw_deg.toFixed(1) }; s.align = null; } }
+              log.alignment = { method: "two points: zero point, camera lens", residual_mm: +s.placement.residual_mm.toFixed(1), yaw_deg: +s.placement.yaw_deg.toFixed(1) };
+              s.align = $("xr-check") && $("xr-check").checked ? { check: true } : null; } }
           else if (!s.align) setLesson(s.lesson + 1);
           pending = null;
         }
@@ -448,7 +475,7 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
           draw(mul(Array.from(view.projectionMatrix), mul(Array.from(view.transform.inverse.matrix), s.placement.matrix)), mode, sc);
         }
       });
-      status(mode === "immersive-ar" && s.align ? "In the headset: pinch at the sample centre, then at the camera lens." : "In the headset: pinch or pull the trigger for the next lesson.");
+      status(mode === "immersive-ar" && s.align ? "In the headset: pinch at the sample centre, then at the camera lens" + ($("xr-check") && $("xr-check").checked ? ", then at the real deck corner where the red marker stands." : ".") : "In the headset: pinch or pull the trigger for the next lesson.");
     }
     async function offer(mode, btn, note) {
       const ok = navigator.xr && await navigator.xr.isSessionSupported(mode).catch(() => false);
@@ -488,6 +515,6 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
     requestAnimationFrame(pageFrame);
   }
 
-  window.XRTrain = { LESSONS, brdf, frame, optics, place, summary, quiz, dataPoints, parseCurve, scene, animate, start };
+  window.XRTrain = { LESSONS, brdf, frame, optics, place, checkPoint, registrationError, summary, quiz, pinchZoom, dataPoints, parseCurve, scene, animate, start };
   if (typeof document !== "undefined" && document.getElementById("xr-gl")) start().catch(e => { const n = document.getElementById("xr-status"); if (n) n.textContent = "Could not start: " + e.message; });
 })();

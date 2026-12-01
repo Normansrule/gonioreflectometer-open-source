@@ -127,4 +127,4 @@ def test_warmup_settle_time(tmp_path, cfg):
             return np.full((9, 9), v)
     rep = run_warmup(g, Lamp(), tmp_path, minutes=10, sleep=lambda s: None)
     assert 180 <= rep["settle_s"] <= 260 and rep["change_pct"] > 9            # 0.5 % of the end: ~3 time constants
-    assert (tmp_path / "warmup.csv").read_text().count("\n") == 62
+    assert (tmp_path / "warmup.csv").read_text(encoding="utf-8").count("\n") == 62

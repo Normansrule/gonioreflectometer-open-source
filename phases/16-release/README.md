@@ -64,17 +64,24 @@ Their notes in phases/16-release/design.md → Results; commit.
 
 Public, certified open hardware. · 0/3 steps done · ~1.7 h hands-on · ~1 wk
 
-### M45.1 Go public
+### M45.1 Check that everything is public
 
 **Time** 30 min · **Needs** `gh` logged in
 
 #### Do
 
-1. Check `LICENSE` and `LICENSES/`; `gh repo edit --visibility public`; make the Onshape document public.
+1. The repository is already public: `gh api repos/Normansrule/gonioreflectometer-open-source --jq .visibility` prints `public`.
+2. Check `LICENSE` and `LICENSES/` (CERN-OHL-S-2.0 hardware, GPL-3.0-or-later software, CC BY-SA 4.0 documents).
+3. Make the Onshape document public (in its *Share* dialog; button name `[TBD]`).
 
 #### Verify
 
-- [ ] Repo page opens in a private browser window.
+- [ ] Repo page, website and wiki open in a private browser window (not signed in).
+- [ ] The Onshape link opens in the same window.
+
+#### If a check fails
+
+- The command prints `private`: `gh repo edit --visibility public --accept-visibility-change-consequences`.
 
 #### Record
 

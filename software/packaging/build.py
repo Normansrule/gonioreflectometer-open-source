@@ -1,7 +1,7 @@
 """Build the OpenGonio desktop app for this computer's system with PyInstaller -> dist/OpenGonio-<os>.zip.
 
 Run by .github/workflows/desktop.yml on Windows, macOS and Linux (each builds only its own system). By hand:
-    pip install ./software pyserial opencv-python-headless segno pyinstaller [pywebview]
+    pip install ./software pyserial opencv-python-headless segno mujoco pyinstaller [pywebview]
     python software/packaging/build.py
 SPDX-License-Identifier: GPL-3.0-or-later
 """

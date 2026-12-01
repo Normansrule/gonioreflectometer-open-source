@@ -72,15 +72,15 @@ def test_colmap_model_files(tmp_path, cfg):
     s = cfg.for_scan()
     plan = rings_plan(cfg)
     out = write_model(tmp_path / "sparse_known", s, plan, intrinsics(s, 650))
-    cams = (out / "cameras.txt").read_text().splitlines()[-1].split()
+    cams = (out / "cameras.txt").read_text(encoding="utf-8").splitlines()[-1].split()
     assert cams[:2] == ["1", "PINHOLE"] and len(cams) == 8
     imgs = read_images_txt(out / "images.txt")
     assert len(imgs) == 144 and imgs["img_0000.jpg"][0] == 1
-    sh = (tmp_path / "run_colmap.sh").read_text()
+    sh = (tmp_path / "run_colmap.sh").read_text(encoding="utf-8")
     for step in ("feature_extractor", "sync-ids", "exhaustive_matcher", "point_triangulator", "image_undistorter",
                  "patch_match_stereo", "stereo_fusion", "poisson_mesher"):
         assert step in sh
-    assert "camera_model PINHOLE" in sh and len((tmp_path / "ref_positions.txt").read_text().splitlines()) == 144
+    assert "camera_model PINHOLE" in sh and len((tmp_path / "ref_positions.txt").read_text(encoding="utf-8").splitlines()) == 144
 
 
 def test_object_fit_dof_and_light_arm_clearance(cfg):
@@ -129,12 +129,12 @@ def test_demo_runs(tmp_path, cfg):
     r = demo.run(cfg, tmp_path, scale=0.04)
     assert 29 < r["visual_hull_equiv_radius_mm"] < 33.5
     assert r["ps_median_normal_error_deg"] < 0.5
-    assert (tmp_path / "visual_hull.ply").read_text().startswith("ply")
+    assert (tmp_path / "visual_hull.ply").read_text(encoding="utf-8").startswith("ply")
 
 
 def test_ply_writer(tmp_path):
     p = write_ply(tmp_path / "a.ply", np.zeros((2, 3)), np.ones((2, 3)))
-    assert "element vertex 2" in p.read_text() and "property float nz" in p.read_text()
+    assert "element vertex 2" in p.read_text(encoding="utf-8") and "property float nz" in p.read_text(encoding="utf-8")
 
 
 def test_plan_respects_camera_elevation(cfg):
@@ -174,7 +174,7 @@ def test_calibration_drives_poses_and_opencv_model(tmp_path, cfg):
     R1, t1 = object_to_camera(s, pose, calib=cal2)
     assert np.allclose(R0, R1) and not np.allclose(t0, t1)
     out = write_model(tmp_path / "m" / "sparse_known", s, rings_plan(cfg)[:3], K, calib=cal2)
-    assert (out / "cameras.txt").read_text().splitlines()[-1].split()[1] == "OPENCV"
+    assert (out / "cameras.txt").read_text(encoding="utf-8").splitlines()[-1].split()[1] == "OPENCV"
 
 
 def test_sync_image_ids(tmp_path, cfg):

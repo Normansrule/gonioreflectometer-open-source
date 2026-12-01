@@ -71,7 +71,7 @@ def test_lobe_mesh_is_the_fit_model():
 def test_command_writes_a_bundle_engines_can_read(tmp_path, capsys):
     assert main(["xr", "export", "M4=60", "M3=30", "--out", str(tmp_path / "b")]) == 0
     out = json.loads(capsys.readouterr().out)
-    sc = json.loads((tmp_path / "b" / "scene.json").read_text())
+    sc = json.loads((tmp_path / "b" / "scene.json").read_text(encoding="utf-8"))
     assert sc["pose"]["M4"] == 60 and sc["material"]["engines"]
     mesh, _ = mesh_from_glb(tmp_path / "b" / "lobe.glb")
     assert mesh.triangles == out["triangles"] > 1000
@@ -79,6 +79,6 @@ def test_command_writes_a_bundle_engines_can_read(tmp_path, capsys):
 
 
 def test_lessons_match_the_web_trainer():
-    js = (ROOT / "docs/og/xr.js").read_text()
+    js = (ROOT / "docs/og/xr.js").read_text(encoding="utf-8")
     block = js[js.index("const LESSONS = ["):js.index("];", js.index("const LESSONS = ["))]
     assert re.findall(r'id: "(\w+)"', block) == xr_export.LESSONS

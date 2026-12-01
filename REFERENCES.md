@@ -1,6 +1,6 @@
 # References
 
-525 sources. IDs are cited in docs, code and the BOM `Refs` column; each phase README lists its IDs. Accessed 2026-10-03/07. All figures are original.
+530 sources. IDs are cited in docs, code and the BOM `Refs` column; each phase README lists its IDs. Accessed 2026-10-03/07. All figures are original.
 
 | Prefix | Topic |
 |---|---|
@@ -604,6 +604,11 @@ Accessed 2026-11-25. Web standards and vendor pages were read; rows marked "bibl
 | **X11** | R. S. Kennedy, N. E. Lane, K. S. Berbaum, M. G. Lilienthal, "Simulator Sickness Questionnaire: An Enhanced Method for Quantifying Simulator Sickness," *The International Journal of Aviation Psychology* 3(3):203–220, 1993 — [doi:10.1207/s15327108ijap0303_3](https://doi.org/10.1207/s15327108ijap0303_3) (bibliographic; not fetched) | Discomfort in the user study |
 | **X12** | I. Radu, "Augmented reality in education: a meta-review and cross-media analysis," *Personal and Ubiquitous Computing* 18(6):1533–1543, 2014 — [doi:10.1007/s00779-013-0747-y](https://doi.org/10.1007/s00779-013-0747-y) (bibliographic; not fetched) | Related work: AR for learning |
 | **X13** | M.-B. Ibáñez, C. Delgado-Kloos, "Augmented reality for STEM learning: A systematic review," *Computers & Education* 123:109–123, 2018 — [doi:10.1016/j.compedu.2018.05.002](https://doi.org/10.1016/j.compedu.2018.05.002) (bibliographic; not fetched) | Related work: AR in science and engineering teaching |
+| **X14** | P. Schlummer, A. Abazi, R. Borkamp, J. Lauströer, R. Schulz-Schaeffer, C. Schuck, W. Pernice, S. Heusler, D. Laumann, "Seeing the unseen – enhancing and evaluating undergraduate polarization experiments with interactive Mixed-Reality technology," *European Journal of Physics* 44(6):065701, 2023 — [doi:10.1088/1361-6404/acf0a7](https://doi.org/10.1088/1361-6404/acf0a7) (record read on the University of Münster research portal, 2026-11-29; article not read) | Closest prior work: HoloLens 2 over an undergraduate light-polarization experiment, pilot with 73 students |
+| **X15** | D. Schneider, V. Biener, A. Otte, T. Gesslein, P. Gagel, C. Campos, K. Čopič Pucihar, M. Kljun, E. Ofek, M. Pahud, P. O. Kristensson, J. Grubert, "Accuracy Evaluation of Touch Tasks in Commodity Virtual and Augmented Reality Head-Mounted Displays," arXiv:2109.10607, 2021 — [arXiv](https://arxiv.org/abs/2109.10607) (read 2026-11-29; the page's running header names SUI '21; its printed DOI is a template placeholder, so none is given) | Mid-air touch accuracy: about 15 mm on HoloLens 2, 16 mm on Oculus Quest; bounds the two-pinch alignment |
+| **X16** | P. Wozniak, O. Vauderwange, D. Curticapean, N. Javahiraly, K. Israel, "Perform light and optic experiments in Augmented Reality," *Proc. SPIE* 9793, 2015 — [doi:10.1117/12.2223069](https://doi.org/10.1117/12.2223069) (bibliographic, from the publisher's page listing; not read) | Related work: AR that draws computed light rays through a virtual lens |
+| **X17** | Can I use, "WebXR Device API," browser support table — [caniuse.com/webxr](https://caniuse.com/webxr) (table read through a web search on 2026-11-30: Safari on iOS "Not supported" through 26.1; Chrome for Android "Partial support") | Which phone browsers can start a headset or AR session: none on iPhone, Chrome on Android in part (Platforms page) |
+| **X18** | Can I use, "color-mix()," browser support table — [caniuse.com/wf-color-mix](https://caniuse.com/wf-color-mix) (table read through a web search on 2026-11-30: Chrome and Edge 111, Firefox 113, Safari and Safari on iOS 16.2) | Oldest browsers that draw the pages' styles (Platforms page) |
 
 ## Firmware, protocols, software
 

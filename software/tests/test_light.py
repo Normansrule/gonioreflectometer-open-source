@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not i
 
 def js(code: str):
     out = subprocess.run(["node", "-"], input=f"const L=require({json.dumps(str(ROOT / 'docs/og/light.js'))});\n{code}",
-                         capture_output=True, text=True, cwd=ROOT, check=True)
+                         capture_output=True, text=True, cwd=ROOT, check=True, encoding="utf-8")
     return json.loads(out.stdout)
 
 

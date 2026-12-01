@@ -1,0 +1,38 @@
+# The software tests and the commands a builder types, on Windows and macOS, and on the oldest Python the package
+# declares (ci.yml covers Linux with Python 3.12).
+# Its own workflow: a failure here shows as a failure and stops neither the Linux checks nor the website.
+name: platforms
+on:
+  push:
+    branches: [main]
+    paths: ["software/**", "firmware/**", ".github/workflows/platforms.yml"]
+  workflow_dispatch:
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, python: "3.12"}
+          - {os: macos-latest, python: "3.12"}
+          - {os: ubuntu-24.04, python: "3.10"}      # the oldest Python the package declares (requires-python)
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: "${{ matrix.python }}"}
+      - name: Install
+        run: python -m pip install -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless mujoco
+      - name: Software tests
+        run: python -m pytest -q software
+      - name: The commands a builder types (output through a pipe, in this system's own encoding)
+        shell: bash
+        run: |
+          opengonio controller flash | cat
+          opengonio --dry-run controller settings | tail -n 3
+          opengonio --dry-run controller test | cat
+          opengonio doctor | cat || true        # no machine attached: the report is the point, not its exit code
+          opengonio twin params | tail -n 5
+          opengonio --sim mirror capture mirror --theta 30 --out "$RUNNER_TEMP/run" --overwrite | tail -n 3
+          opengonio verify "$RUNNER_TEMP/run" | tail -n 3
+          opengonio curve "$RUNNER_TEMP/run" | tail -n 3

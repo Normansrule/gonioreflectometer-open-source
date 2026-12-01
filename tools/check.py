@@ -171,7 +171,7 @@ def check_site() -> list[str]:
                 errs.append(f"{page.relative_to(ROOT)}: missing {ref}")
     for f in (ROOT / "docs" / "og").rglob("*"):
         rel = f.relative_to(ROOT / "docs" / "og")
-        if f.is_file() and (rel.parts[0] == "fonts" or f.name in ("og.css", "og.js", "icon.svg", "render-gl.js")):
+        if f.is_file() and (rel.parts[0] == "fonts" or f.name in ("og.css", "og.js", "icon.svg", "render-gl.js", "rigview.js") or rel.as_posix() == "model/rig.js"):
             twin = app / "og" / rel
             if not twin.exists() or twin.read_bytes() != f.read_bytes():
                 errs.append(f"{twin.relative_to(ROOT)} differs from docs/og/{rel} (run `make build`)")

@@ -30,7 +30,7 @@ SUPPLY = 4000.0                    # g, FIL-01 (4 x 1 kg)
 OPTIONAL_STAGES = {"10-color", "15-standalone"}
 OPTIONAL_PARTS = {"CAL-06c": "chrome balls CAL-03", "ENC-04a": "dowel drape ENC-01/03"}   # serve optional bought parts
 REG = dict((m[0], (m[1], m[3])) for m in re.findall(
-    r'"([A-Z]+-\d+[a-z]?)": \("([\w-]+)", "(\w+)", [^,]+(?:\([^)]*\))?, "([^"]+)"\)', (ROOT / "tools/cad/parts.py").read_text()))
+    r'"([A-Z]+-\d+[a-z]?)": \("([\w-]+)", "(\w+)", [^,]+(?:\([^)]*\))?, "([^"]+)"\)', (ROOT / "tools/cad/parts.py").read_text(encoding="utf-8")))
 
 
 def stats(stl: Path) -> tuple[np.ndarray, float, float, bool]:

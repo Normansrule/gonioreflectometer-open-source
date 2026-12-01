@@ -148,7 +148,7 @@ def test_runs_record_the_bound_and_every_reference(tmp_path):
     cam = SimCamera(cfg, t, "ptfe")
     plan = [{"M4": 60.0, "M3": m3} for m3 in (-150.0, 150.0, -150.0, 150.0)]
     out = run_plan(g, cam, plan, tmp_path / "r", write_png, "slip", warmup_s=0.0, sleep=lambda s: None)
-    man = json.loads((out / "manifest.json").read_text())
+    man = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert man["status"] == "finished" and man["slip_checks"]
     assert "M3" in {c["axis"] for c in man["slip_checks"]}
     assert all(max(s["angle_bound_deg"].values()) <= g.slip_cfg.budget_deg + 0.25 for s in man["shots"])
@@ -159,7 +159,7 @@ def test_website_twin_uses_the_same_nominal_values():
     import json, re
     from pathlib import Path
     from opengonio.gantry.slip import DEFAULTS
-    js = (Path(__file__).resolve().parents[2] / "docs" / "og" / "slip-lab.js").read_text()
+    js = (Path(__file__).resolve().parents[2] / "docs" / "og" / "slip-lab.js").read_text(encoding="utf-8")
     obj = re.search(r"const NOMINAL = (\{[^}]*\})", js).group(1)
     nominal = json.loads(re.sub(r"(\w+):", r'"\1":', obj))
     assert nominal == {k: DEFAULTS[k] for k in nominal} and len(nominal) == 7

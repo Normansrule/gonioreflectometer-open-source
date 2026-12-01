@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from .twin import AXES, Twin, compare_with_run
+from .twin import AXES, Twin, compare_with_run, load_params, verdict
 
 
 def _pose(items: list[str]) -> dict[str, float]:
@@ -60,24 +60,26 @@ def run(a, cfg) -> int:
     if a.action == "plan":
         from .plans import hemisphere, inplane
         poses = inplane.grid(cfg) if a.plan == "inplane" else hemisphere.isotropic(cfg)
-        rows = tw.plan(poses)
-        total = sum(r["move_s"] for r in rows)
-        settle = sum(r["settle_after_move_s"] for r in rows if r["settle_after_move_s"] == r["settle_after_move_s"])
-        worst = max((x["peak_torque_fraction"] for r in rows for x in r["axes"].values()), default=0.0)
+        r = tw.run_plan(poses)
+        s = r["summary"]
+        v = verdict(s, cfg.repeatability_target_deg, load_params()["verdict"])
         print(note)
-        print(f"{a.plan}: {len(rows)} moves, {total / 60:.1f} min of motion, {settle:.1f} s of settling, "
-              f"peak torque {worst:.0%} of a motor's limit, lost steps: {'YES' if any(r['lost_steps'] for r in rows) else 'none'}")
-        return 1 if any(r["lost_steps"] for r in rows) else 0
+        print(f"{a.plan}: {s['moves']} moves, {s['motion_s'] / 60:.1f} min of motion, "
+              f"peak torque {max(s['peak_torque_fraction'].values()):.0%} of a motor's limit, "
+              f"largest lag {max(s['peak_lag_deg'].values()):.3f} deg, largest rest error {max(s['worst_final_error_deg'].values()):.3f} deg, "
+              f"lost steps: {'YES' if s['lost_steps'] else 'none'}")
+        print(f"Verdict: {v['level'].upper()}" + "".join(f"\n  - {x}" for x in v["reasons"]))
+        return 1 if v["level"] == "fail" else 0
     if not a.target:
         raise SystemExit("opengonio twin compare RUN_FOLDER")
     manifest = json.loads((Path(a.target[0]) / "manifest.json").read_text(encoding="utf-8"))
     c = compare_with_run(tw, manifest)
-    if not c["moves"]:
-        print("no timed moves in this run's manifest")
+    if not c["comparable"]:
+        print("Not compared: " + c["reason"] + ".")
         return 1
     print(note)
-    if c["simulated_run"]:
-        print("This run came from the simulator, so its timing says nothing about the machine.")
-    print(f"{c['moves']} moves: capture overhead {c['overhead_s']:.2f} s (median), "
-          f"mismatch of the move times {c['rms_mismatch_s']:.2f} s RMS, worst {c['worst_mismatch_s']:.2f} s")
+    what = "command and polling overhead" if c["method"] == "move durations" else "capture overhead"
+    print(f"{c['moves']} moves, from the {c['method']}: {what} {c['overhead_s']:.2f} s (median), "
+          f"mismatch of the move times {c['rms_mismatch_s']:.2f} s RMS, worst {c['worst_mismatch_s']:.2f} s"
+          + (f"; {c['skipped_after_rehome']} moves after a re-home left out" if c["skipped_after_rehome"] else ""))
     return 0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish an update to the existing private repo. Safe to re-run.
+# Publish an update to the existing repo. Safe to re-run.
 #   bash scripts/update.sh "message"                 commit your own edits, push, sync milestones/issues
 #   bash scripts/update.sh "message" path/to.zip     first copy in a new zip (keeps your git history)
 # SPDX-License-Identifier: GPL-3.0-or-later

@@ -59,7 +59,7 @@ def test_sim_isotropic_capture_and_fit(tmp_path):
     from opengonio.cli import main
     m9 = tmp_path / "m9.yaml"
     from opengonio.gantry.config import DEFAULT_CONFIG
-    m9.write_text(DEFAULT_CONFIG.read_text().replace("installed_phase: 6", "installed_phase: 9"))
+    m9.write_text(DEFAULT_CONFIG.read_text(encoding="utf-8").replace("installed_phase: 6", "installed_phase: 9"), encoding="utf-8")
     c = ["--config", str(m9), "--cal", str(tmp_path / "c.yaml")]
     sim = c + ["--sim-gamma", "2.2"]
     for plan, mat in (("dark", "ptfe"), ("linearity", "ptfe"), ("white", "ptfe")):
@@ -68,9 +68,9 @@ def test_sim_isotropic_capture_and_fit(tmp_path):
     assert main(sim + ["--sim", "plastic", "capture", "isotropic", "--step", "15", "--out", str(tmp_path / "iso")]) == 0
     assert main(c + ["curve", str(tmp_path / "iso")]) == 0
     assert main(c + ["fit", str(tmp_path / "iso")]) == 0
-    r = json.loads((tmp_path / "iso" / "fit.json").read_text())
+    r = json.loads((tmp_path / "iso" / "fit.json").read_text(encoding="utf-8"))
     assert abs(r["roughness"] - 0.3) <= 0.03 and abs(r["base_color"] - 0.2) <= 0.03 and r["metallic"] <= 0.1
-    assert (tmp_path / "iso" / "curve.svg").read_text().startswith("<svg") and (tmp_path / "iso" / "fit.svg").exists()
+    assert (tmp_path / "iso" / "curve.svg").read_text(encoding="utf-8").startswith("<svg") and (tmp_path / "iso" / "fit.svg").exists()
 
 
 def _fake_scan(cfg, folder, n_views=24, radius=20.0, scale=0.04):
@@ -89,7 +89,7 @@ def _fake_scan(cfg, folder, n_views=24, radius=20.0, scale=0.04):
         write_png(folder / "images" / f"img_{i:04d}.png", m * 200)
         write_png(folder / "background" / f"img_{i:04d}.png", np.zeros_like(m, dtype=np.uint8))
     (folder / "scan.json").write_text(json.dumps({"plan": [sp.pose for sp in plan], "intrinsics": K.__dict__,
-                                                  "ps": [], "platter_offset_mm": 0.0, "calibrated": False}))
+                                                  "ps": [], "platter_offset_mm": 0.0, "calibrated": False}), encoding="utf-8")
 
 
 def test_scan_hull_measures_the_object(tmp_path, cfg9):
@@ -116,6 +116,6 @@ def test_scan_ps_sphere(tmp_path):
     for k, l in enumerate(L):
         write_png(tmp_path / "ps" / f"st00_l{k}.png", np.where(inside, 0.8 * np.clip(n_obj @ l, 0, None), 0) * 255)
     (tmp_path / "scan.json").write_text(json.dumps({"ps": [{"pose": st, "lights_object_frame": L.tolist()}],
-                                                    "platter_offset_mm": 0.0, "calibrated": False}))
+                                                    "platter_offset_mm": 0.0, "calibrated": False}), encoding="utf-8")
     r = ps(cfg, tmp_path, sphere=True)
     assert r["sphere_median_normal_error_deg"] < 3.0 and r["valid_fraction"] > 0.3, r

@@ -85,7 +85,7 @@ def sync_image_ids(db_path: str | Path, model_dir: str | Path) -> int:
     con.close()
     p = Path(model_dir) / "images.txt"
     out, n = [], 0
-    for line in p.read_text().splitlines():
+    for line in p.read_text(encoding="utf-8").splitlines():
         f = line.split()
         if line.startswith("#") or len(f) < 10:
             out.append(line)
@@ -102,7 +102,7 @@ def sync_image_ids(db_path: str | Path, model_dir: str | Path) -> int:
 def read_images_txt(path: str | Path) -> dict[str, tuple]:
     """Parse images.txt back (used by tests and by the SVBRDF stage)."""
     out = {}
-    lines = [l for l in Path(path).read_text().splitlines() if not l.startswith("#")]
+    lines = [l for l in Path(path).read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
     for i in range(0, len(lines), 2):
         if not lines[i].strip():
             continue

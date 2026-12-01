@@ -231,9 +231,15 @@ def verify(run_dir: str | Path, cfg: Machine, read_image=None, cal: Calibration 
     if m.get("light") and cal_probs:
         rep["notes"].append("relative values only: " + "; ".join(cal_probs))
 
+    # ---- camera settings the backend refused (OpenCV on Windows or macOS): exposure was confirmed, these were not
+    unlocked = list((m.get("camera") or {}).get("not_applied") or [])
+    if unlocked:
+        rep["notes"].append(f"camera refused: {', '.join(unlocked)}. These were not locked: brightness or colour may "
+                            "have changed between shots (the exposure was confirmed)")
+
     rep["problems"] = complete + rep["problems"]
     bad = rep["problems"] or not rep["acquisition_complete"] or not rep["data_valid"]
-    warn = rep["saturated"] or rep["dark"] or abs(rep.get("mirror_peak_error_deg", 0)) > 0.5 or stale
+    warn = rep["saturated"] or rep["dark"] or abs(rep.get("mirror_peak_error_deg", 0)) > 0.5 or stale or unlocked
     rep["result"] = "FAIL" if bad else "WARN" if warn else "PASS"
     return rep
 

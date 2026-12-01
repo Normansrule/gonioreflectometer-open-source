@@ -228,7 +228,7 @@ Three errors in phases/06-camera-light/design.md → Results; commit.
 
 #### If a check fails
 
-- `step loss`: tension the belt, tighten the pulley set screw, lower that axis's acceleration in `tools/grblhal_settings.py` (`make build`, `bash scripts/controller.sh settings`); repeat.
+- `step loss`: tension the belt, tighten the pulley set screw, lower that axis's acceleration in `tools/grblhal_settings.py` (`make build`, `opengonio controller settings`); repeat.
 - `switch not found`: the probe search is `pulloff_deg + max_correct_deg`; check `$27` = 2 and the flag still enters the switch.
 - FluidNC board: keep `slip.mode: rehome` (no probe); skip the measurement and note it in design.md.
 
@@ -238,14 +238,16 @@ Both JSON reports in phases/06-camera-light/design.md → Results; commit.
 
 ### M19.3 Physics twin against the machine
 
-**Time** 2 h · **Needs** `pip install "opengonio[twin]"` · kitchen scale (1 g) · one finished run folder from stage 07
+**Time** 2 h · **Needs** `pip install "opengonio[twin]"` · kitchen scale (1 g) · the machine homed, stage 07 done
 
 #### Do
 
 1. `opengonio twin params`: note the ASSUMED lines.
 2. Weigh the bought parts that ride on moving axes (tilt motor, spin motor, lamp head). Put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`.
-3. `opengonio twin compare RUN_FOLDER` on a real run.
-4. Set the twin's lost-step prediction for that run's plan (`opengonio twin plan`) against the events found in M19.2.
+3. App → Position → Physics twin → *Simulate the whole plan* for the in-plane plan: note the verdict, the motion time and the peak torque. (Command line: `opengonio twin plan --plan inplane`.)
+4. Capture the same plan on the machine: `opengonio capture inplane --step 10 --out data/twin_check`. The run's record stores how long each move took (`move_s`).
+5. `opengonio twin compare data/twin_check` (or open the run in the app: the line under the curve).
+6. Set the twin's lost-step prediction for that plan against the events found in M19.2.
 
 #### Verify
 
@@ -254,6 +256,8 @@ Both JSON reports in phases/06-camera-light/design.md → Results; commit.
 
 #### If a check fails
 
+- `Not compared: … simulated machine`: the capture ran with `--sim` or in the app's simulated mode; capture on the hardware.
+- `Not compared: no timing`: the run was recorded by an older version; capture again.
 - Large mismatch: check the firmware rates and accelerations still equal `twin.yaml` (`make test`).
 - Twin says no lost steps but M19.2 found some: belt tension or a loose pulley; the twin has no belt model.
 

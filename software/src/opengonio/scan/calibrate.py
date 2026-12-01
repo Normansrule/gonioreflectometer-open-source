@@ -127,7 +127,7 @@ class CameraCalibration:
 
     @classmethod
     def load(cls, path: str | Path) -> "CameraCalibration":
-        d = yaml.safe_load(Path(path).read_text())
+        d = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
         return cls(np.array(d["R_wc"]), np.array(d["C"]), d["fx"], d["fy"], d["cx"], d["cy"],
                    int(d["width"]), int(d["height"]), list(d.get("dist_k1_k2_p1_p2", [0, 0, 0, 0])))
 

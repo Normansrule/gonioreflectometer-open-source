@@ -42,17 +42,29 @@ def test_all_good_and_only_read_only_commands_are_sent():
     assert any("absent" in c.detail for c in checks)                     # POWER 0 is reported, not failed
 
 
-def test_no_boards_points_at_the_usb_steps():
-    checks = run([("/dev/ttyS0", None)], None, None, WANT)
-    text, code = report(checks)
+def test_no_boards_points_at_the_usb_steps(monkeypatch):
+    from opengonio import bringup
+    monkeypatch.setattr(bringup, "in_wsl", lambda: True)                 # Ubuntu inside Windows: the USB bridge
+    text, code = report(run([("/dev/ttyS0", None)], None, None, WANT))
     assert code == 1 and "M08.1" in text and "M09.1" in text and "usbipd attach" in text
+    monkeypatch.setattr(bringup, "in_wsl", lambda: False)                # Windows, macOS or Linux itself: no bridge
+    text, code = report(run([("COM1", None)], None, None, WANT))
+    assert code == 1 and "usbipd" not in text and "cable" in text and "M08.1" in text
+
+
+def test_ubuntu_inside_windows_is_told_apart_from_linux_itself():
+    from opengonio.bringup import in_wsl
+    assert in_wsl({"WSL_DISTRO_NAME": "Ubuntu"}, "6.6.87.2-microsoft-standard-WSL2") is True
+    assert in_wsl({}, "5.15.167.4-microsoft-standard-WSL2") is True      # the variable is not passed to every shell
+    assert in_wsl({}, "6.8.0-45-generic") is False and in_wsl({}, "24.1.0") is False
 
 
 def test_wrong_settings_and_old_hub_are_named():
     b, h = Board({"$22": "0", "$10": "17"}), HubStub("OpenGonio-hub 3")
     text, code = report(run(PORTS, lambda d: b, lambda d: h, WANT))
     assert code == 1 and "$22 is 0, should be 15" in text and "$100 is missing" in text
-    assert "version 3" in text and "controller.sh settings" in text
+    assert "version 3" in text and "opengonio controller settings" in text and "opengonio hub install" in text
+    assert "scripts/" not in text                                            # the same command on Windows, macOS and Linux
 
 
 def test_board_without_firmware_fails_cleanly():

@@ -46,7 +46,7 @@ class Page(HTMLParser):
 
 def parse(path):
     p = Page()
-    p.feed(path.read_text())
+    p.feed(path.read_text(encoding="utf-8"))
     return p
 
 
@@ -97,7 +97,7 @@ def contrast(a, b):
 
 def themes():
     """The colour tokens of each theme block in og.css: [(name, {token: #hex})]."""
-    css = (ROOT / "docs/og/og.css").read_text()
+    css = (ROOT / "docs/og/og.css").read_text(encoding="utf-8")
     out = []
     for m in re.finditer(r"([^{}]*)\{([^{}]*--ground:[^{}]*)\}", css):
         tok = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})\b", m.group(2)))
@@ -119,8 +119,8 @@ def test_text_colours_meet_contrast_in_every_theme():
 
 
 def test_motion_can_be_reduced_and_focus_is_visible():
-    og = (ROOT / "docs/og/og.css").read_text()
+    og = (ROOT / "docs/og/og.css").read_text(encoding="utf-8")
     assert "prefers-reduced-motion: reduce" in og                     # 2.3.3
     assert ":focus-visible" in og                                     # 2.4.7
     for js in ("docs/og/og.js", "docs/og/xr.js"):
-        assert "prefers-reduced-motion" in (ROOT / js).read_text(), js
+        assert "prefers-reduced-motion" in (ROOT / js).read_text(encoding="utf-8"), js

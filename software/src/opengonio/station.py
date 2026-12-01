@@ -127,6 +127,7 @@ class Station:
                                          stamp(self.clock()), planned=len(self.plan),
                                          kind="scan" if self.is_scan else "measurement")
             self.manifest["controller"] = self.g.controller_id
+            self.manifest["simulated"] = is_simulated(self.g)
             cam = self._cam()
             self.manifest["camera"] = cam.readback() if hasattr(cam, "readback") else None
             self.running = True
@@ -207,11 +208,16 @@ class Station:
         checks = self.g.maintain()
         if checks:
             self.manifest.setdefault("slip_checks", []).extend({"before": name, **c} for c in checks)
+        t0 = time.monotonic()
         reported = self.g.move(pose)
+        move_s = round(time.monotonic() - t0, 4)
         img = self._cam().grab()
         rel = f"{self.folder}/{name}" if self.folder else name
         rec = save_frame(self.save, self.run_dir, rel, img)
-        return {"pose": pose, "reported_pose": reported or None, **rec, "t": round(self.clock(), 3)}
+        shot = {"pose": pose, "reported_pose": reported or None, **rec, "t": round(self.clock(), 3), "move_s": move_s}
+        if checks:
+            shot["rehomed_before"] = sorted({c["axis"] for c in checks if "axis" in c})
+        return shot
 
     def fail(self, exc: BaseException) -> None:
         self.abort(f"{type(exc).__name__}: {exc}", status="error")
@@ -233,10 +239,18 @@ class Station:
             write_json_atomic(self.run_dir / "manifest.json", self.manifest)
 
 
+def is_simulated(g: Gantry) -> bool:
+    """True when the controller is the offline stand-in (--sim, --dry-run, the app's simulated machine): the run's
+    timing is then not a measurement, and the physics twin refuses to be compared with it."""
+    from .gantry.fluidnc import RecordingTransport
+    return isinstance(getattr(g.nc, "t", None), RecordingTransport)
+
+
 def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Path, object], object], name: str,
              spectral: Callable[[], list[int]] | None = None, light: str | None = "white", cal=None,
              reference: bool = True, warmup_s: float | None = None, sleep: Callable[[float], None] = time.sleep,
-             exposure_ms: float | None = None, exposures: list[float] | None = None, overwrite: bool = False) -> Path:
+             exposure_ms: float | None = None, exposures: list[float] | None = None, overwrite: bool = False,
+             clock: Callable[[], float] = time.time, timer: Callable[[], float] = time.monotonic) -> Path:
     """Laptop capture: move through `plan`, one image (and optional spectral reading) per pose.
     Same folder format as the station: img_NNNN.png + manifest.json (+ spectral.csv).
 
@@ -254,6 +268,7 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
     out = make_run_dir(out_dir, overwrite)
     man = new_manifest(g.cfg, name, light, cal, exposure_ms, planned=len(plan))
     man["controller"] = g.controller_id
+    man["simulated"] = is_simulated(g)
     man["camera"] = cam.readback() if cam is not None and hasattr(cam, "readback") else None
     write_json_atomic(out / "manifest.json", man)
     spec_rows = []
@@ -263,8 +278,11 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
         checks = g.maintain()                # axes whose drift bound passed the budget go back to their switch first
         if checks:
             man.setdefault("slip_checks", []).extend({"before": f, **c} for c in checks)
+        t0 = timer()
         reported = g.move(pose)
-        shot = {"pose": pose, "reported_pose": reported or None, "file": None}
+        shot = {"pose": pose, "reported_pose": reported or None, "file": None, "move_s": round(timer() - t0, 4)}
+        if checks:                           # the move did not start where the last shot ended (physics twin: skip it)
+            shot["rehomed_before"] = sorted({c["axis"] for c in checks if "axis" in c})
         if g.slip:                           # 2-sigma angle error bound of each axis at this shot (slip model)
             shot["angle_bound_deg"] = {k: v["bound_deg"] for k, v in g.trust().items()}
         if exp is not None:
@@ -273,7 +291,10 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
             shot["applied_exposure_ms"] = (applied or {}).get("exposure_ms", exp)
         if cam is not None:
             img = cam.grab()
+            shot["t"] = round(clock(), 3)    # when the frame was taken (seconds since 1970)
             shot.update(save_frame(save, out, f, img))
+        else:
+            shot["t"] = round(clock(), 3)
         if spectral is not None:
             shot["spectral"] = spectral()
         return shot
@@ -312,7 +333,7 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
         if spec_rows:
             try:
                 head = "i,M4,M3,M2,M1," + ",".join(SPECTRAL_CHANNELS)
-                (out / "spectral.csv").write_text(head + "\n" + "\n".join(",".join(str(x) for x in r) for r in spec_rows) + "\n")
+                (out / "spectral.csv").write_text(head + "\n" + "\n".join(",".join(str(x) for x in r) for r in spec_rows) + "\n", encoding="utf-8")
             except OSError as exc:
                 man["cleanup_errors"].append(f"spectral.csv not written: {exc}")
         write_json_atomic(out / "manifest.json", man)

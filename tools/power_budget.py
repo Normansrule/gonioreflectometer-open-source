@@ -80,7 +80,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)
-    cfg = yaml.safe_load(INPUT.read_text())
+    cfg = yaml.safe_load(INPUT.read_text(encoding="utf-8"))
     res = compute(cfg)
     txt = render(cfg, res)
     print(txt)

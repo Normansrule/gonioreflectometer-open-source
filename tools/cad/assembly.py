@@ -186,13 +186,13 @@ def inputs_hash() -> str:
 def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     digest = inputs_hash()
-    if "--force" not in sys.argv and OUT.exists() and STAMP.exists() and STAMP.read_text().strip() == digest:
+    if "--force" not in sys.argv and OUT.exists() and STAMP.exists() and STAMP.read_text(encoding="utf-8").strip() == digest:
         print(f"{OUT.relative_to(ROOT)} up to date (CAD sources unchanged; --force to rebuild)")
         return 0
     a = build()
     a.export(str(OUT), exportType="STEP")
     stepio.stabilise(OUT)
-    STAMP.write_text(digest + "\n")
+    STAMP.write_text(digest + "\n", encoding="utf-8")
     print(f"{len(a.children)} parts -> {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1e6:.1f} MB)")
     return 0
 

@@ -5,12 +5,25 @@ output is switched. Each line says what was found and, when it fails, which manu
 """
 from __future__ import annotations
 
+import os
+import platform
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 CONTROLLER_VID, HUB_VID, HUB_VERSION = 0x2E8A, 0x303A, 4
-ATTACH = "Windows: `usbipd list`, then `usbipd attach --wsl --busid <busid>` (again after every unplug or reset)"
+
+
+def in_wsl(env=None, release: str | None = None) -> bool:
+    """Ubuntu inside Windows (WSL): USB devices reach it only through the usbipd bridge."""
+    env = os.environ if env is None else env
+    return bool(env.get("WSL_DISTRO_NAME")) or "microsoft" in (platform.uname().release if release is None else release).lower()
+
+
+def attach_hint() -> str:
+    if in_wsl():
+        return "Windows: `usbipd list`, then `usbipd attach --wsl --busid <busid>` (again after every unplug or reset)"
+    return "Check the cable (a charge-only cable carries no data) and try another USB port"
 
 
 @dataclass
@@ -59,8 +72,8 @@ def run(ports=None, open_controller=None, open_hub=None, settings: dict[str, str
             return [Check("Serial port software (pyserial)", False, 'not installed: `pip install -e "./software[hw]"` in the project folder', "M08.1")]
     ctl = [d for d, v in ports if v == CONTROLLER_VID]
     hub = [d for d, v in ports if v == HUB_VID]
-    out.append(Check("Motor board on USB", bool(ctl), f"found at {ctl[0]}" if ctl else "no port with the RP2040's USB maker number (2e8a). " + ATTACH, "M08.1"))
-    out.append(Check("Hub (ESP32-S3) on USB", bool(hub), f"found at {hub[0]}" if hub else "no port with Espressif's USB maker number (303a); use the board's USB socket, not UART. " + ATTACH, "M09.1"))
+    out.append(Check("Motor board on USB", bool(ctl), f"found at {ctl[0]}" if ctl else "no port with the RP2040's USB maker number (2e8a). " + attach_hint(), "M08.1"))
+    out.append(Check("Hub (ESP32-S3) on USB", bool(hub), f"found at {hub[0]}" if hub else "no port with Espressif's USB maker number (303a); use the board's USB socket, not UART. " + attach_hint(), "M09.1"))
 
     nc = None
     if ctl and open_controller:
@@ -84,7 +97,7 @@ def run(ports=None, open_controller=None, open_hub=None, settings: dict[str, str
             else:
                 bad = [f"{k} is {got.get(k, 'missing')}, should be {v}" for k, v in want.items() if k not in got or not same(got[k], v)]
                 out.append(Check("Settings equal firmware/grblhal/settings.txt", not bad,
-                                 f"all {len(want)} match" if not bad else f"{len(bad)} differ: " + "; ".join(bad[:4]) + (" …" if len(bad) > 4 else "") + ". Send them: `bash scripts/controller.sh settings`", "M08.2"))
+                                 f"all {len(want)} match" if not bad else f"{len(bad)} differ: " + "; ".join(bad[:4]) + (" …" if len(bad) > 4 else "") + ". Send them: `opengonio controller settings`", "M08.2"))
         except Exception as exc:                                    # noqa: BLE001
             out.append(Check("Settings equal firmware/grblhal/settings.txt", False, f"{type(exc).__name__}: {exc}", "M08.2"))
         try:
@@ -105,11 +118,11 @@ def run(ports=None, open_controller=None, open_hub=None, settings: dict[str, str
                     pong = ev.value
                     break
             if pong is None:
-                out.append(Check("Hub firmware answers", False, "no PONG: MicroPython or main.py is not on the board; `bash scripts/hub.sh flash oct|plain`, then `bash scripts/hub.sh`", "M09.1"))
+                out.append(Check("Hub firmware answers", False, "no PONG: MicroPython or main.py is not on the board; `opengonio hub flash oct|plain`, then `opengonio hub install`", "M09.1"))
             else:
                 m = re.match(r"OpenGonio-hub (\d+)(?: POWER (\d))?", pong)
                 ver = int(m.group(1)) if m else None
-                out.append(Check("Hub firmware answers", ver == HUB_VERSION, f"PONG {pong}" + ("" if ver == HUB_VERSION else f": version {ver}, this software expects {HUB_VERSION}; run `bash scripts/hub.sh`"), "M09.1"))
+                out.append(Check("Hub firmware answers", ver == HUB_VERSION, f"PONG {pong}" + ("" if ver == HUB_VERSION else f": version {ver}, this software expects {HUB_VERSION}; run `opengonio hub install`"), "M09.1"))
                 if m and m.group(2) is not None:
                     on = m.group(2) == "1"
                     out.append(Check("Motor power as the hub senses it", None, "present" if on else "absent: e-stop pressed, adapter unplugged, or the sense wire is not connected yet (expected before stage 01 is finished)"))

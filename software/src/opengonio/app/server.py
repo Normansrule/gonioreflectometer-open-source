@@ -14,6 +14,10 @@ static/ and talks to these endpoints:
     POST /api/check {pose}              angles and keep-out check without moving
     POST /api/move {pose} | /api/light {name, on}
     POST /api/run {plan, theta, step}   capture -> verify -> curve, in the background
+    POST /api/twin {pose}               physics twin: simulate one move (no hardware touched)
+    POST /api/twin/plan {plan, theta, step} | /api/twin/plan/stop   simulate a whole plan in the background
+    GET  /api/twin/plan                 its progress, then verdict, summary and keyframes for playback
+    GET  /api/twin/compare?run=NAME     a run's recorded move times against the twin (refused for simulated runs)
     POST /api/spectral                  one AS7341 reading (simulator only for now: the app doesn't open the hub yet)
     GET  /api/frame.png                 one camera frame (the simulated camera is 64 x 48 px)
     GET  /api/runs | /api/curve?run=NAME | /api/download?run=NAME (the run folder as a zip)
@@ -93,6 +97,8 @@ class App:
         self.last_error: str | None = None
         self.spectral_last: dict | None = None
         self.sim_slip: dict = {}
+        self.twin_job: dict | None = None  # physics twin, whole plan: {state, done, of, plan, result, error}
+        self.twin_stop = threading.Event()
 
     # ---- connection -----------------------------------------------------------------------------------------
     def connect(self, mode: str, material: str | None = None) -> None:
@@ -220,9 +226,9 @@ class App:
 
     def twin(self, pose: dict) -> dict:
         """Physics twin: simulate the move from where the machine is to `pose`. Touches no hardware."""
+        from ..twin import AXES
         try:
-            from ..twin import AXES, Twin
-            tw = self._twin = getattr(self, "_twin", None) or Twin(self.cfg)
+            tw = self._twin_model()
         except RuntimeError as e:
             return {"available": False, "reason": str(e)}
         start = {**self.cfg.default_pose(), **(self.g.position if self.g else {})}
@@ -241,6 +247,77 @@ class App:
                 "actual_deg": {k: [round(float(x), 3) for x in r.actual[k][::step]] for k in moving},
                 "assumed": [p["name"] for p in params if p["assumed"]], "parameters": len(params),
                 "note": "Simulation, not a measurement. Not yet compared with the machine."}
+
+    def _twin_model(self):
+        from ..twin import Twin
+        tw = self._twin = getattr(self, "_twin", None) or Twin(self.cfg)
+        return tw
+
+    def twin_plan_state(self) -> dict:
+        j = self.twin_job
+        return {"state": "idle", "done": 0, "of": 0} if j is None else dict(j)
+
+    def twin_plan(self, kind: str, theta: float = 30.0, step: float = 10.0) -> dict:
+        """Physics twin: simulate every move of a capture plan, in the background. Touches no hardware; needs no
+        connection. Poll twin_plan_state(); the result has the verdict, the summary and keyframes for playback."""
+        plan = self.plan(kind, float(theta), float(step))                # same plans and limits as a capture
+        try:
+            tw = self._twin_model()
+        except RuntimeError as e:
+            return {"state": "idle", "done": 0, "of": 0, "available": False, "reason": str(e)}
+        with self.lock:
+            if self.twin_job and self.twin_job["state"] == "running":
+                raise Refused("a plan simulation is already running: wait for it or stop it")
+            job = self.twin_job = {"state": "running", "done": 0, "of": len(plan), "available": True,
+                                   "plan": {"kind": kind, "theta": float(theta), "step": float(step)}, "result": None, "error": None}
+            self.twin_stop.clear()
+        threading.Thread(target=self._twin_plan_run, args=(job, tw, plan), daemon=True).start()
+        return dict(job)
+
+    def twin_plan_stop(self) -> dict:
+        self.twin_stop.set()
+        return self.twin_plan_state()
+
+    def _twin_plan_run(self, job: dict, tw, plan: list[dict]) -> None:
+        from ..plans.hemisphere import complete
+        from ..twin import AXES, load_params, verdict
+        try:
+            # What a capture does: every built axis starts on its home switch and gets a value in every pose
+            # (`complete`); an axis that is not built yet is not commanded, so it stays flat and unspun.
+            rest = self.cfg.default_pose()
+            start = {k: (self.cfg.axes[k].home_deg if k in self.cfg.active_axes else rest[k]) for k in AXES}
+            poses = [{**{k: rest[k] for k in AXES if k not in self.cfg.active_axes}, **complete(self.cfg, p)} for p in plan]
+            r = tw.run_plan(poses, progress=lambda k, n: job.update(done=k), stop=self.twin_stop.is_set, start=start)
+            s, params = r["summary"], tw.parameters()
+            for key in ("peak_lag_deg", "peak_torque_fraction", "worst_final_error_deg"):   # judge only the axes that are built
+                s[key] = {k: v for k, v in s[key].items() if k in self.cfg.active_axes}
+            job["result"] = {
+                "plan": job["plan"], "summary": s, "margins": load_params()["verdict"],
+                "verdict": verdict(s, self.cfg.repeatability_target_deg, load_params()["verdict"]),
+                "t": [round(x, 2) for x in r["t"]], "pose": {k: [round(x, 2) for x in r["pose"][k]] for k in AXES},
+                "boundaries": [round(x, 2) for x in r["boundaries"]],
+                "moves": [{"to": m["to"], "move_s": round(m["move_s"], 3), "lost": m["lost_steps"],
+                           "torque": round(max(a["peak_torque_fraction"] for k, a in m["axes"].items() if k in self.cfg.active_axes), 4),
+                           "lag_deg": round(max(a["peak_lag_deg"] for k, a in m["axes"].items() if k in self.cfg.active_axes), 4)}
+                          for m in r["moves"]],
+                "assumed": [p["name"] for p in params if p["assumed"]], "parameters": len(params),
+                "note": "Simulation, not a measurement. Not yet compared with the machine."}
+            job["state"] = "stopped" if r["stopped"] else "done"
+        except Exception as exc:                            # noqa: BLE001 - shown in the panel; the server keeps serving
+            job["error"], job["state"] = str(exc), "error"
+
+    def twin_compare(self, name: str) -> dict:
+        """A finished run's recorded move times against the twin's prediction (refused for simulated runs)."""
+        from ..twin import compare_with_run
+        man = json.loads((self._run_dir(name) / "manifest.json").read_text(encoding="utf-8"))
+        try:
+            tw = self._twin_model()
+        except RuntimeError as e:
+            return {"available": False, "comparable": False, "reason": str(e)}
+        c = compare_with_run(tw, man)
+        if len(c.get("rows", [])) > 400:                    # the summary is the answer; the rows are for a chart
+            c.pop("rows")
+        return {"available": True, "run": name, **c}
 
     def check(self, pose: dict) -> dict:
         cfg = self.cfg
@@ -689,6 +766,8 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/runs": lambda: {"runs": a.runs()},
             "/api/curve": lambda: a.curve(parse_qs(query).get("run", [""])[0]),
             "/api/material": lambda: a.run_material(parse_qs(query).get("run", [""])[0]),
+            "/api/twin/plan": a.twin_plan_state,
+            "/api/twin/compare": lambda: a.twin_compare(parse_qs(query).get("run", [""])[0]),
         }
     else:
         routes = {
@@ -699,6 +778,8 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/move": lambda: a.move(b["pose"]),
             "/api/check": lambda: a.check(b.get("pose", {})),
             "/api/twin": lambda: a.twin(b.get("pose", {})),
+            "/api/twin/plan": lambda: a.twin_plan(b.get("plan", "mirror"), b.get("theta", 30), b.get("step", 10)),
+            "/api/twin/plan/stop": a.twin_plan_stop,
             "/api/light": lambda: a.light(b["name"], b["on"]),
             "/api/spectral": a.spectral,
             "/api/reference": lambda: a.reference(b.get("axis")),

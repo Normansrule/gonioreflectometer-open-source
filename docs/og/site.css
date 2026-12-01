@@ -5,10 +5,10 @@
 .top { position: absolute; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: var(--s-5);
        padding: var(--s-4) var(--margin); }
 .top .mark { font-family: var(--font-display); font-size: 1.5rem; text-decoration: none; margin-right: auto; }
-.top a:not(.mark) { font-size: var(--step-small); color: var(--ink-2); text-decoration: none; padding: var(--s-2) 0; }
+.top a:not(.mark) { font-size: var(--step-small); color: var(--ink-2); text-decoration: none; padding: var(--s-2) 0; min-width: 24px; text-align: center; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .top a:not(.mark):hover { color: var(--ink); } }
 .top .theme { min-height: 36px; padding: 0 var(--s-4); }
-@media (max-width: 640px) { .top .hide-s { display: none; } }
+@media (max-width: 880px) { .top .hide-s { display: none; } }   /* ten links need 833 px: a phone held sideways has 740 */
 
 /* ---------- midline rail (wide screens, after the hero) ---------- */
 .rail { position: fixed; left: var(--margin); top: 50%; z-index: 15; transform: translateY(-50%);
@@ -146,7 +146,7 @@ code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 
 .ch-title b { font-weight: 400; color: var(--light-text); }
 .ch-sub { margin-top: var(--s-4); font-size: var(--step-lead); line-height: 1.4; color: var(--ink-2); max-width: 30ch; }
 .story-index { position: absolute; right: var(--margin); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: var(--s-1); }
-.story-index button { background: none; border: 0; padding: var(--s-2) 0; min-height: 36px; text-align: right; color: var(--ink-3); font-size: var(--step-small);
+.story-index button { background: none; border: 0; padding: var(--s-2) 0; min-height: 36px; min-width: 24px; text-align: right; color: var(--ink-3); font-size: var(--step-small);
                       cursor: pointer; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-3); transition: color var(--t-ui) ease; }
 .story-index button::after { content: ""; width: 14px; height: 2px; background: currentColor; transform: scaleX(0.5); transform-origin: right;
                              transition: transform var(--t-ui) var(--ease-out), background-color var(--t-ui) ease; }

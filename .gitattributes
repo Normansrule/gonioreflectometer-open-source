@@ -1,0 +1,18 @@
+# One line ending on every system. Git for Windows otherwise checks text out with CRLF: the shell scripts then fail
+# and generated files differ from the checked-in ones.
+* text=auto eol=lf
+# A spreadsheet export, written with CRLF on purpose (Python's csv module, as spreadsheet programs expect).
+exports/bom/opengonio-bom.csv -text
+# Never converted, whatever their first bytes look like.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.pdf binary
+*.stl binary
+*.glb binary
+*.woff2 binary
+*.docx binary
+*.xlsx binary
+*.zip binary

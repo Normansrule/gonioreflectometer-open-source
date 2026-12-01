@@ -51,21 +51,34 @@ Risk: if Edge on the lab’s HoloLens 2 does not start an AR session, the web bu
 
 ## Comparison protocol
 
-| Measure                     | Method                                                           | Unit              | HoloLens 2 | Meta Quest |
-|-----------------------------|------------------------------------------------------------------|-------------------|------------|------------|
-| AR session starts           | Enter AR on the page                                             | yes / no          | \[TBD\]    | \[TBD\]    |
-| Frame rate                  | session log, mean                                                | frames per second | \[TBD\]    | \[TBD\]    |
-| Frame time, 95th percentile | session log                                                      | ms                | \[TBD\]    | \[TBD\]    |
-| Alignment residual          | session log: distance between the two pinches minus 350 mm       | mm                | \[TBD\]    | \[TBD\]    |
-| Drift                       | ruler at the 20° stop after one walk round the bench, 5 repeats  | mm                | \[TBD\]    | \[TBD\]    |
-| Arc in view                 | fraction of the M4 arc visible at 0.75 m without moving the head | %                 | \[TBD\]    | \[TBD\]    |
-| Legibility                  | rating 1–5, lab lights on with lamp on, and lights off           | score             | \[TBD\]    | \[TBD\]    |
-| Learning gain               | post-quiz minus pre-quiz                                         | points            | \[TBD\]    | \[TBD\]    |
-| Usability                   | System Usability Scale (Brooke, 1996)                            | 0–100             | \[TBD\]    | \[TBD\]    |
-| Workload                    | NASA Task Load Index (Hart & Staveland, 1988)                    | 0–100             | \[TBD\]    | \[TBD\]    |
-| Discomfort                  | Simulator Sickness Questionnaire (Kennedy et al., 1993)          | score             | \[TBD\]    | \[TBD\]    |
+| Measure                               | Method                                                                                         | Unit              | HoloLens 2 | Meta Quest |
+|---------------------------------------|------------------------------------------------------------------------------------------------|-------------------|------------|------------|
+| AR session starts                     | Enter AR on the page                                                                           | yes / no          | \[TBD\]    | \[TBD\]    |
+| Frame rate                            | session log, mean                                                                              | frames per second | \[TBD\]    | \[TBD\]    |
+| Frame time, 95th percentile           | session log                                                                                    | ms                | \[TBD\]    | \[TBD\]    |
+| Alignment residual                    | session log: distance between the two pinches minus 350 mm                                     | mm                | \[TBD\]    | \[TBD\]    |
+| Registration error at the third point | session log `alignment.check.error_mm`: pinch at the real deck corner against the drawn marker | mm                | \[TBD\]    | \[TBD\]    |
+| Drift                                 | ruler at the 20° stop after one walk round the bench, 5 repeats                                | mm                | \[TBD\]    | \[TBD\]    |
+| Arc in view                           | fraction of the M4 arc visible at 0.75 m without moving the head                               | %                 | \[TBD\]    | \[TBD\]    |
+| Legibility                            | rating 1–5, lab lights on with lamp on, and lights off                                         | score             | \[TBD\]    | \[TBD\]    |
+| Learning gain                         | post-quiz minus pre-quiz                                                                       | points            | \[TBD\]    | \[TBD\]    |
+| Usability                             | System Usability Scale (Brooke, 1996)                                                          | 0–100             | \[TBD\]    | \[TBD\]    |
+| Workload                              | NASA Task Load Index (Hart & Staveland, 1988)                                                  | 0–100             | \[TBD\]    | \[TBD\]    |
+| Discomfort                            | Simulator Sickness Questionnaire (Kennedy et al., 1993)                                        | score             | \[TBD\]    | \[TBD\]    |
 
-The last four rows need participants and ethics approval (M53.2). Without approval they stay out of the paper. Related work on AR for learning: (Ibáñez & Delgado-Kloos, 2018; Radu, 2014).
+The last four rows need participants and ethics approval (M53.2). Without approval they stay out of the paper. Related work on AR for learning: (Ibáñez & Delgado-Kloos, 2018; Radu, 2014). Closest found so far (first search, 2026-11-29): a HoloLens 2 environment over an undergraduate light-polarization experiment, piloted with 73 students (Schlummer et al., 2023), and an AR application that draws computed light rays through a virtual lens (Wozniak et al., 2015).
+
+### What to expect from the alignment
+
+| Fact                                                                       | Value                                          | Source                                                                 |
+|----------------------------------------------------------------------------|------------------------------------------------|------------------------------------------------------------------------|
+| Mid-air touch error on these headsets                                      | about 15 mm (HoloLens 2), 16 mm (Oculus Quest) | (Schneider et al., 2021)                                               |
+| One pinch off by 15 mm across the 350 mm baseline                          | overlay turned by atan(15/350) = 2.5°          | geometry; `test_touch_error_of_15_mm_turns_the_overlay_by_2_5_degrees` |
+| Effect on the lamp arc (radius 300 mm)                                     | 13 mm                                          | geometry                                                               |
+| Effect on the logged residual                                              | 0.3 mm: the residual does not see it           | geometry                                                               |
+| Effect at the third point (deck corner, 424 mm from the sample’s vertical) | 18 mm                                          | `test_third_point_measures_the_heading_error_the_residual_cannot_see`  |
+
+So the residual alone cannot say whether the overlay is turned. The third pinch (deck corner, at the red marker) measures it. All of this is an expectation from published touch accuracy; nothing is measured on this system.
 
 ## Graphics development
 
@@ -153,6 +166,10 @@ Milgram, P., & Kishino, F. (1994). A taxonomy of mixed reality visual displays. 
 
 Radu, I. (2014). Augmented reality in education: A meta-review and cross-media analysis. *Personal and Ubiquitous Computing*, *18*(6), 1533–1543. <https://doi.org/10.1007/s00779-013-0747-y>
 
+Schlummer, P., Abazi, A., Borkamp, R., Lauströer, J., Schulz-Schaeffer, R., Schuck, C., Pernice, W., Heusler, S., & Laumann, D. (2023). Seeing the unseen – enhancing and evaluating undergraduate polarization experiments with interactive mixed-reality technology. *European Journal of Physics*, *44*(6), 065701. <https://doi.org/10.1088/1361-6404/acf0a7>
+
+Schneider, D., Biener, V., Otte, A., Gesslein, T., Gagel, P., Campos, C., Čopič Pucihar, K., Kljun, M., Ofek, E., Pahud, M., Kristensson, P. O., & Grubert, J. (2021). *Accuracy evaluation of touch tasks in commodity virtual and augmented reality head-mounted displays*. <https://arxiv.org/abs/2109.10607>
+
 UploadVR. (2024). *Microsoft is discontinuing HoloLens 2, with no replacement*. <https://www.uploadvr.com/microsoft-discontinuing-hololens-2/>
 
 W3C Immersive Web Working Group. (n.d.-a). *WebXR augmented reality module - level 1*. Retrieved <https://www.w3.org/TR/webxr-ar-module-1/>
@@ -160,3 +177,5 @@ W3C Immersive Web Working Group. (n.d.-a). *WebXR augmented reality module - lev
 W3C Immersive Web Working Group. (n.d.-b). *WebXR device API*. Retrieved <https://www.w3.org/TR/webxr/>
 
 Walter, B., Marschner, S., Li, H., & Torrance, K. (2007). Microfacet models for refraction through rough surfaces. *Eurographics Symposium on Rendering*.
+
+Wozniak, P., Vauderwange, O., Curticapean, D., Javahiraly, N., & Israel, K. (2015). Perform light and optic experiments in augmented reality. *Proceedings of SPIE*. <https://doi.org/10.1117/12.2223069>

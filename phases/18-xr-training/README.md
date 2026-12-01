@@ -64,22 +64,25 @@ Versions and button states in phases/18-xr-training/design.md → Results; commi
 #### Do
 
 1. Enter AR. Pinch at the centre of the sample, then at the camera lens.
-2. Step through the five lessons with a pinch. End the session; press Download log.
-3. Repeat three times per headset, from a different standing position each time.
+2. A red marker appears at the deck corner far from the camera. Pinch at the real corner (third point: it measures a turned overlay, which the first two cannot).
+3. Step through the five lessons with a pinch. End the session; press Download log.
+4. Repeat three times per headset, from a different standing position each time.
 
 #### Verify
 
 - [ ] Log `alignment.residual_mm` within ± 15 mm on all three runs (design target, not yet measured).
+- [ ] Log `alignment.check.error_mm` ≤ 30 mm on all three runs (design target from published touch accuracy [X15], not yet measured).
 - [ ] The red stops of the M4 arc sit at the 20° and 324° marks of the ring scale, by eye, within one scale division.
 
 #### If a check fails
 
 - Overlay tilted: the bench is not level, or the second pinch was not at the lens.
 - No log: the session was closed by taking the headset off; end it from the menu.
+- Check error large with a small residual: the overlay is turned; pinch the lens again more carefully, from straight above it.
 
 #### Record
 
-The six JSON logs in `phases/18-xr-training/logs/`; residuals in phases/18-xr-training/design.md → Results; commit.
+The six JSON logs in `phases/18-xr-training/logs/`; residuals and third-point errors in phases/18-xr-training/design.md → Results; commit.
 
 ## M53 · Platform comparison
 

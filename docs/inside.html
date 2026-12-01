@@ -7,6 +7,8 @@
 <meta name="description" content="Inside OpenGonio: the control app running in your browser, every software module and test, both firmwares, the wiring and the full roadmap, read from the repository's own sources.">
 <meta name="theme-color" content="#0c0b0a">
 <link rel="icon" href="og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="manifest" href="site.webmanifest" data-offline="sw.js">
 <link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="og/og.css">
 <script src="og/og.js"></script>
@@ -118,7 +120,7 @@
  <p class="lead">Two boards, two firmwares, one USB cable each. Read straight from <code>firmware/</code>.</p>
  <div class="in-two">
   <div class="in-card"><h3>SKR Pico · grblHAL</h3>
-   <p>BTT SKR Pico V1.0 (RP2040, 4 × TMC2209). Moves the four axes in degrees, homes each to its switch, switches the lamp and fan. Settings from <code>firmware/grblhal/settings.txt</code>, sent with <code>bash scripts/controller.sh settings</code>.</p>
+   <p>BTT SKR Pico V1.0 (RP2040, 4 × TMC2209). Moves the four axes in degrees, homes each to its switch, switches the lamp and fan. Settings from <code>firmware/grblhal/settings.txt</code>, sent with <code>opengonio controller settings</code>.</p>
    <div class="in-table-wrap" tabindex="0" role="region" aria-label="Motor board axis settings (scrolls sideways)"><table class="in-table" id="grbl-axes"></table></div>
    <details class="in-item" style="margin-top:var(--s-3)"><summary><span class="t">General settings</span></summary><div><ul class="in-list" id="grbl-general"></ul></div></details>
   </div>

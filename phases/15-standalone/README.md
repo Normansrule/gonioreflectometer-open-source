@@ -33,7 +33,7 @@ Commit.
 #### Do
 
 1. OLED SDA → ESP32-S3 J3-4 (GPIO 1), SCL → J3-5 (GPIO 2), VIN → 3V3 lever connector (fed from J1-2), GND → sensor GND lever connector (fed from J3-22). With the AS7341 fitted: plug the OLED into the sensor's second STEMMA QT socket instead (README → Wiring → 8).
-2. `bash scripts/hub.sh`
+2. `opengonio hub install`
 
 #### Verify
 
@@ -57,7 +57,7 @@ Tick the boxes; `make done id=M40.2`.
 2. Module into the stand's pocket, display outward, cable socket through the window behind it; bezel on, 4 × M2 × 8 snug (it presses only the two short ends: stop when the module no longer moves).
 3. Stand onto its 4 deck pilots on the NW tile beside the controller tray (M2 × 12), face toward the laptop side; cable out of the open back to the hub.
 4. Wire it with the hub add-ons walkthrough (docs/addons.html, README → Wiring → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS J3-10.
-5. `bash scripts/hub.sh send "SCREEN ON"` (the hub restarts), then `bash scripts/hub.sh send "SHOW Bench test|line two"`.
+5. `opengonio hub send "SCREEN ON"` (the hub restarts), then `opengonio hub send "SHOW Bench test|line two"`.
 
 #### Verify
 

@@ -40,7 +40,7 @@ def test_fit_recovers_simulated_material(name):
 def test_material_from_fit_json(tmp_path):
     fj = {"base_color": 0.4, "roughness": 0.35, "metallic": 0.0, "rms_pct_of_peak": 1.2,
           "holdout": {"rms_pct_of_peak": 1.5}, "provenance": {"relative_only": True}}
-    (tmp_path / "fit.json").write_text(json.dumps(fj))
+    (tmp_path / "fit.json").write_text(json.dumps(fj), encoding="utf-8")
     m = Material.from_fit(tmp_path, color=(1.0, 0.5, 0.25))
     assert m.base_color == (0.4, 0.2, 0.1) and m.roughness == 0.35
     assert any("relative" in n for n in m.notes) and any("holdout" in n for n in m.notes)

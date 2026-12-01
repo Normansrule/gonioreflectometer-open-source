@@ -101,7 +101,7 @@ input[type=range]:disabled { cursor: not-allowed; }
 .light { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--hair); }
 .light:first-child { border-top: 0; padding-top: 0; }
 .light p, .light details { grid-column: 1 / -1; font-size: 0.8125rem; color: var(--ink-2); }
-.light summary { cursor: pointer; }
+.light summary { cursor: pointer; min-height: 24px; padding-block: 2px; }
 .light details p { margin-top: var(--s-2); }
 .switch { position: relative; width: 48px; height: 28px; border: 0; padding: 0; border-radius: 14px; background: var(--ground-4); cursor: pointer;
           transition: background-color var(--t-ui) ease; }
@@ -287,8 +287,9 @@ dialog.pair code { overflow-wrap: anywhere; }
   .bar { flex-wrap: wrap; row-gap: var(--s-2); gap: var(--s-2); }
   .bar .mark { margin-right: auto; }
   .bar .btn { min-height: 34px; padding: 0 var(--s-3); }
+  .bar .stop { min-height: 44px; min-width: 88px; }        /* the one button pressed in a hurry keeps its full size */
   .conn { order: 5; flex: 1 1 100%; margin: 0; justify-self: start; max-width: 100%; }
-  .stop { min-width: 0; } .stop::after { display: none; }
+  .stop::after { display: none; }
   .connect { grid-template-columns: minmax(0, 1fr); padding-top: var(--s-6); gap: var(--s-5); }
   .orbit { grid-row: auto; width: 220px; order: -1; }
   .choices { grid-template-columns: minmax(0, 1fr); }
@@ -328,3 +329,25 @@ dialog.pair code { overflow-wrap: anywhere; }
 .simslip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; max-width: 100%; }
 .simslip select { min-width: 0; max-width: 100%; }
 @media (max-width: 480px) { .trust-tools { justify-content: flex-start; } .trust-tools .btn, .twin .group-head .btn { width: 100%; } }
+
+/* physics twin: whole plan and playback */
+.twin-plan { margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--ground-4); display: grid; gap: var(--s-3); min-width: 0; }
+.twin-plan h3 { font-size: 1.0625rem; font-weight: 600; }
+.twin-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.twin-plan-out { display: grid; gap: var(--s-3); min-width: 0; }
+.twin-verdict { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: baseline; }
+.twin-verdict #twin-reasons { color: var(--ink-2); font-size: var(--step-small); min-width: 0; overflow-wrap: anywhere; }
+.twin-sum { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.twin-stage { min-width: 0; }
+#twin-3d { width: 100%; height: clamp(240px, 46vw, 440px); display: block; border-radius: var(--radius); background: var(--ground); touch-action: none; cursor: grab; }
+.twin-play { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-width: 0; }
+.twin-play .btn { min-width: 44px; }
+.twin-play input[type="range"] { flex: 1 1 180px; min-width: 0; min-height: 44px; }
+.twin-speed { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--step-small); color: var(--ink-2); }
+.twin-speed select { min-height: 44px; background: var(--ground); color: var(--ink); border: 1px solid var(--ground-4); border-radius: var(--radius); padding: 0 var(--s-2); font: inherit; }
+#twin-pose { overflow-wrap: anywhere; }
+#twin-strip { width: 100%; height: auto; display: block; }
+#twin-strip text { font-size: 11px; fill: var(--ink-2); }
+#twin-strip rect.ok { fill: var(--ink-3); } #twin-strip rect.warn { fill: var(--light-mark); } #twin-strip rect.bad { fill: var(--patch-red); }
+#twin-strip .lim { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
+#twin-strip .cursor { stroke: var(--ink); stroke-width: 1.5; }

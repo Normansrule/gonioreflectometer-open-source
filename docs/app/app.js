@@ -2,6 +2,10 @@
    SPDX-License-Identifier: GPL-3.0-or-later */
 (function () {
   const $ = id => document.getElementById(id);
+  /* A phone pairs with /?pair=<code>; the server has set the cookie by now. Take the code out of the address bar
+     (a screenshot or the share sheet would pass it on); the rest of the address stays. */
+  const withoutPair = (search, path, hash) => { const q = new URLSearchParams(search); q.delete("pair"); const s = q.toString(); return path + (s ? "?" + s : "") + hash; };
+  if (new URLSearchParams(location.search).has("pair")) history.replaceState(null, "", withoutPair(location.search, location.pathname, location.hash));
   const ORDER = ["M4", "M3", "M2", "M1"];
   const NAMES = { M4: "Lamp arm", M3: "Table", M2: "Tilt", M1: "Spin" };
   const PLAN_INFO = {
@@ -358,6 +362,121 @@
     finally { $("twin-run").disabled = false; }
   });
 
+  /* ---------- physics twin: every move of the plan, with playback on the CAD model (og/rigview.js) ---------- */
+  const TP = { r: null, t: 0, playing: false, last: 0, rv: null, view: { yaw: -58, pitch: 26, zoom: 0.75 }, loading: null };
+  function twinPoseAt(r, t) {                                    // linear between keyframes
+    const T = r.t; let lo = 0, hi = T.length - 1;
+    if (t <= T[0]) hi = 0; else if (t >= T[hi]) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; }
+    const f = hi === lo ? 0 : (t - T[lo]) / (T[hi] - T[lo]), p = {};
+    ORDER.forEach(k => { p[k] = r.pose[k][lo] + (r.pose[k][hi] - r.pose[k][lo]) * f; });
+    return p;
+  }
+  function twinMoveAt(r, t) { const B = r.boundaries; let i = 0; while (i < B.length - 2 && t >= B[i + 1]) i++; return i; }
+  function twinLoad() {                                          // the 3D view and the model: only when a plan is played
+    if (TP.loading) return TP.loading;
+    const base = (document.querySelector('script[src*="og/og.js"]') || {}).src.replace(/og\.js.*$/, "");
+    const add = src => new Promise((ok, bad) => { const s = document.createElement("script"); s.src = base + src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+    TP.loading = (window.RigView ? Promise.resolve() : add("rigview.js")).then(() => window.RIG && window.RIG.data ? null : add("model/rig.js"))
+      .then(() => window.RigView.make($("twin-3d"), window.RIG)).then(rv => { TP.rv = rv; if (!rv) throw new Error("no WebGL"); })
+      .catch(() => { $("twin-3d").hidden = true; const n = $("twin-3d-note"); n.hidden = false; n.textContent = "This browser can't draw the 3D model. The pose and the numbers below are the same."; });
+    return TP.loading;
+  }
+  function twinShow() {
+    const r = TP.r; if (!r) return;
+    const end = r.t[r.t.length - 1], t = Math.max(0, Math.min(end, TP.t)), p = twinPoseAt(r, t), i = twinMoveAt(r, t), m = r.moves[i];
+    if (TP.rv && !$("twin-3d").hidden) TP.rv.draw(p, TP.view, {});
+    $("twin-scrub").value = Math.round(1000 * t / end);
+    $("twin-scrub").setAttribute("aria-valuetext", `${t.toFixed(0)} seconds of ${end.toFixed(0)}`);
+    $("twin-pose").textContent = `${t.toFixed(1)} s of ${end.toFixed(0)} s · move ${i + 1} of ${r.moves.length} · ` + ORDER.map(k => `${k} ${p[k].toFixed(1)}°`).join("  ") +
+      (m ? ` · this move uses ${Math.round(m.torque * 100)} % of the motor torque${m.lost ? ", LOSES STEPS" : ""}` : "");
+    const cur = $("twin-strip").querySelector(".cursor"); if (cur) { const x = 8 + ((TP.W || 640) - 16) * t / end; cur.setAttribute("x1", x); cur.setAttribute("x2", x); }
+  }
+  function twinTick(now) {
+    if (!TP.playing) return;
+    const r = TP.r, end = r.t[r.t.length - 1];
+    TP.t += Math.min(0.1, (now - TP.last) / 1000) * +$("twin-speed").value; TP.last = now;
+    if (TP.t >= end) { TP.t = end; twinPlay(false); }
+    twinShow();
+    if (TP.playing) requestAnimationFrame(twinTick);
+  }
+  function twinPlay(on) {
+    TP.playing = on; $("twin-play").textContent = on ? "Pause" : "Play";
+    if (on) { const end = TP.r.t[TP.r.t.length - 1]; if (TP.t >= end) TP.t = 0; TP.last = performance.now(); requestAnimationFrame(twinTick); }
+  }
+  function twinStep(d) {                                         // to the start of the next or the previous move
+    const r = TP.r, B = r.boundaries, i = twinMoveAt(r, TP.t);
+    twinPlay(false); TP.t = d > 0 ? B[Math.min(B.length - 1, i + 1)] : (TP.t - B[i] > 0.05 ? B[i] : B[Math.max(0, i - 1)]); twinShow();
+  }
+  function twinPlanDraw(r, state) {
+    TP.r = r; TP.t = 0; twinPlay(false);
+    $("twin-plan-out").hidden = false;                             // shown first: the chart is sized to its real width
+    const s = r.summary, v = r.verdict, kind = { ok: "ok", warn: "lamp", fail: "block" }[v.level], word = { ok: "OK", warn: "Check", fail: "Problem" }[v.level];
+    $("twin-verdict").innerHTML = `<span class="patch ${kind}" aria-hidden="true"></span>twin: ${word}`;
+    $("twin-reasons").textContent = v.reasons.length ? v.reasons.join(". ") + "." : "No lost steps; torque and rest error inside the margins.";
+    const max = o => Object.entries(o).reduce((a, b) => (b[1] > a[1] ? b : a));
+    const tq = max(s.peak_torque_fraction), lag = max(s.peak_lag_deg), rest = max(s.worst_final_error_deg);
+    const tiles = [["Moves", s.moves + (state === "stopped" ? " (stopped early)" : "")], ["Motion time", s.motion_s >= 90 ? (s.motion_s / 60).toFixed(1) + " min" : s.motion_s.toFixed(1) + " s"],
+      ["Peak motor torque", `${Math.round(tq[1] * 100)} % (${tq[0]})`], ["Largest lag", `${lag[1].toFixed(3)}° (${lag[0]})`],
+      ["Largest rest error", `${rest[1].toFixed(3)}° (${rest[0]})`], ["Lost steps", s.lost_steps ? `in ${s.lost_moves.length} moves` : "none"]];
+    $("twin-sum").innerHTML = tiles.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd class="num">${esc(x)}</dd></div>`).join("");
+    const W = Math.max(280, Math.round($("twin-plan-out").clientWidth || 640)), H = 84, L = 8, T = 8, Bm = 18;     // real pixels: labels stay 11 px
+    $("twin-strip").setAttribute("viewBox", `0 0 ${W} ${H}`); TP.W = W;
+    const end = r.t[r.t.length - 1], top = Math.max(1, ...r.moves.map(m => m.torque)) * 1.05;
+    const x = t => L + (W - 2 * L) * t / end, y = f => T + (H - T - Bm) * (1 - f / top);
+    let g = `<title id="twin-strip-t">Motor torque used by each move of the plan, as a fraction of the torque at which the motor slips</title>`;
+    r.moves.forEach((m, i) => { const x0 = x(r.boundaries[i]), w = Math.max(1, x(r.boundaries[i + 1]) - x0 - 0.5);
+      g += `<rect class="${m.lost || m.torque >= r.margins.torque_fail ? "bad" : m.torque >= r.margins.torque_warn ? "warn" : "ok"}" x="${x0.toFixed(1)}" y="${y(m.torque).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(0) - y(m.torque)).toFixed(1)}"/>`; });
+    [["torque_warn", "margin"], ["torque_fail", "limit"]].forEach(([k, name]) => { if (r.margins[k] <= top) g += `<line class="lim" x1="${L}" x2="${W - L}" y1="${y(r.margins[k])}" y2="${y(r.margins[k])}"/><text x="${W - L}" y="${y(r.margins[k]) - 3}" text-anchor="end">${name} ${Math.round(r.margins[k] * 100)} %</text>`; });
+    g += `<text x="${L}" y="${H - 4}">0 s</text><text x="${W - L}" y="${H - 4}" text-anchor="end">${end.toFixed(0)} s</text><text x="${W / 2}" y="${H - 4}" text-anchor="middle">torque per move</text>`;
+    g += `<line class="cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - Bm}"/>`;
+    $("twin-strip").innerHTML = g;
+    $("twin-play").disabled = OG.reduced;                         // reduced motion: step with the arrows or drag the slider
+    twinShow(); twinLoad().then(twinShow);
+  }
+  async function twinPlanPoll() {
+    let s;
+    try { s = await api("/api/twin/plan"); } catch (e) { $("twin-plan-text").textContent = "Could not reach the app: " + (e.message || e); $("twin-plan-run").disabled = false; return; }
+    const running = s.state === "running";
+    $("twin-plan-progress").hidden = s.state === "idle"; $("twin-plan-stop").hidden = !running; $("twin-plan-run").disabled = running;
+    $("twin-plan-fill").style.transform = `scaleX(${s.of ? s.done / s.of : 0})`;
+    $("twin-plan-text").textContent = running ? `Simulating move ${s.done} of ${s.of}…` : s.state === "error" ? "The simulation failed: " + s.error :
+      s.state === "idle" ? "" : `${s.state === "stopped" ? "Stopped after" : "Simulated"} ${s.done} of ${s.of} moves. ${s.result ? s.result.note + ` ${s.result.assumed.length} of ${s.result.parameters} model parameters are assumed.` : ""}`;
+    if (running) { setTimeout(twinPlanPoll, 300); return; }
+    if (s.result && s.result.moves.length) twinPlanDraw(s.result, s.state);
+  }
+  $("twin-plan-run").addEventListener("click", async () => {
+    const v = +$("param").value, note = $("twin-plan-note");
+    $("twin-plan-run").disabled = true;
+    try {
+      const s = await api("/api/twin/plan", { plan, theta: v, step: v });
+      if (s.available === false) { note.textContent = "The physics twin is not installed here: " + s.reason; $("twin-plan-run").disabled = false; return; }
+      note.textContent = `Plan: ${plan}, ${plan === "mirror" ? "θ" : "step"} ${v}°, from the home pose. Nothing moves.`;
+      twinPlanPoll();
+    } catch (e) { note.textContent = "Could not start: " + (e.message || e); $("twin-plan-run").disabled = false; }
+  });
+  $("twin-plan-stop").addEventListener("click", () => { api("/api/twin/plan/stop", {}).catch(() => {}); });
+  $("twin-play").addEventListener("click", () => twinPlay(!TP.playing));
+  $("twin-prev").addEventListener("click", () => twinStep(-1));
+  $("twin-next").addEventListener("click", () => twinStep(1));
+  $("twin-scrub").addEventListener("input", e => { if (!TP.r) return; twinPlay(false); TP.t = TP.r.t[TP.r.t.length - 1] * e.target.value / 1000; twinShow(); });
+  (function twinOrbit() {
+    const c = $("twin-3d"); let drag = null;
+    c.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+    c.addEventListener("pointermove", e => { if (!drag) return; TP.view.yaw -= (e.clientX - drag[0]) * 0.4; TP.view.pitch = Math.max(5, Math.min(85, TP.view.pitch + (e.clientY - drag[1]) * 0.3)); drag = [e.clientX, e.clientY]; if (!TP.playing) twinShow(); });
+    ["pointerup", "pointercancel"].forEach(n => c.addEventListener(n, () => { drag = null; }));
+    c.addEventListener("keydown", e => { const k = { ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4] }[e.key]; if (!k) return;
+      e.preventDefault(); TP.view.yaw += k[0]; TP.view.pitch = Math.max(5, Math.min(85, TP.view.pitch + k[1])); if (!TP.playing) twinShow(); });
+    window.addEventListener("resize", () => { if (TP.r && !TP.playing) twinShow(); });
+  })();
+  async function twinVsRun(name) {                                 // a finished run's recorded move times against the twin
+    const el = $("twin-vs-run"); el.hidden = true;
+    let c; try { c = await api("/api/twin/compare?run=" + encodeURIComponent(name)); } catch (e) { return; }
+    if (c.available === false || shownRun !== name) return;
+    el.hidden = false;
+    el.textContent = c.comparable ? `Physics twin against this run (${c.moves} moves, from the ${c.method}): move times differ by ${c.rms_mismatch_s.toFixed(2)} s RMS, worst ${c.worst_mismatch_s.toFixed(2)} s, after removing a constant ${c.overhead_s.toFixed(2)} s.` +
+      (c.skipped_after_rehome ? ` ${c.skipped_after_rehome} moves after a re-home left out.` : "") : "Physics twin: not compared. " + c.reason.charAt(0).toUpperCase() + c.reason.slice(1) + ".";
+  }
+
   /* ---------- moves ---------- */
   function move() { act("/api/move", { pose: pick(target) }, () => { dirty.clear(); grabSoon(); }); }
   $("move").addEventListener("click", move);
@@ -466,6 +585,7 @@
     $("notes").innerHTML = notes.map(n => `<li>${codeify(n)}</li>`).join("");
     curveRows = c.rows; drawCurve(); runsKey = "";
     showMaterial(name);
+    twinVsRun(name);
     loadRuns();
   }
   /* ---------- material: the run's fit on a shader ball (opengonio/render; og/render-gl.js draws the same GGX) ---------- */

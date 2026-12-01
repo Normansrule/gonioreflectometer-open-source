@@ -35,7 +35,7 @@ A Windows laptop with Ubuntu, the project folder and the USB bridge: everything 
 - `wsl` is not recognized: Windows is too old; run Windows Update, restart, try again.
 - VERSION shows `1`: PowerShell (admin) `wsl --set-version Ubuntu 2`.
 - Error about virtualization: enable *Virtualization* (Intel VT-x / AMD-V) in the laptop's BIOS setup, then repeat.
-- macOS or Linux laptop: skip this step and M00.3; use the built-in Terminal; USB devices appear without a bridge.
+- macOS or Linux laptop: skip this step and M00.3; use the built-in Terminal; USB devices appear without a bridge. Windows without Ubuntu (PowerShell only): wiki page *Platforms*, section *Windows without Ubuntu*, replaces M00.1 to M00.3.
 
 #### Record
 
@@ -50,7 +50,7 @@ Nothing to record. `make done id=M00.1` works only after M00.2.
 1. In the Ubuntu window: `mkdir -p ~/projects && cd ~/projects`
 2. `git clone https://github.com/Normansrule/gonioreflectometer-open-source.git`
 3. `cd gonioreflectometer-open-source` (every later command is typed in this folder; a new Ubuntu window starts in your home folder, so type `cd ~/projects/gonioreflectometer-open-source` first).
-4. `make setup` (downloads the Python packages into the folder `.venv`; 3 to 10 min).
+4. `make setup` (downloads the Python packages, with the serial port and the board flashing tools, into the folder `.venv`; 3 to 10 min).
 5. `source .venv/bin/activate` (the prompt now starts with `(.venv)`; repeat in every new Ubuntu window).
 6. See the folder from Windows: in File Explorer's address bar type `\\wsl$\Ubuntu\home\<your user name>\projects` and press Enter.
 7. Your Windows Downloads folder, seen from Ubuntu, is `/mnt/c/Users/<your Windows name>/Downloads`.
@@ -63,7 +63,6 @@ Nothing to record. `make done id=M00.1` works only after M00.2.
 
 #### If a check fails
 
-- `git clone` asks for a user name: the repository is private; sign in with `gh auth login` (`sudo apt install -y gh`) or ask the owner for access.
 - `make setup` fails with `ensurepip`: `sudo apt install -y python3-venv`, then `make setup` again.
 - `opengonio: command not found`: `source .venv/bin/activate` was not run in this window.
 

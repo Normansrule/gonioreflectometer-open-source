@@ -27,7 +27,7 @@
 .bar .mark { font-size: 1.5rem; text-decoration: none; white-space: nowrap; }
 .bar nav { display: flex; gap: var(--s-5); overflow-x: auto; margin-right: auto; scrollbar-width: none; }
 .bar nav::-webkit-scrollbar { display: none; }
-.bar nav a { color: var(--ink-2); font-size: var(--step-small); text-decoration: none; white-space: nowrap; padding: var(--s-2) 0; }
+.bar nav a { color: var(--ink-2); font-size: var(--step-small); text-decoration: none; white-space: nowrap; padding: var(--s-2) 0; min-width: 24px; text-align: center; }
 .bar nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--light-mark); text-decoration-thickness: 2px; }
 @media (hover: hover) and (pointer: fine) { .bar nav a:hover { color: var(--ink); } }
 .bar .theme { min-height: 36px; padding: 0 var(--s-4); flex: none; }
@@ -49,6 +49,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 0 var(--margin) var(--s-8); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--step-small); color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: var(--s-2); }
 .legend svg { width: 30px; height: 10px; }
+.g-head .legend a { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* section chips */
 .sections { display: flex; gap: var(--s-2); overflow-x: auto; padding: var(--s-2) 5px var(--s-4); margin-inline: -5px; scroll-padding-inline: 5px; scrollbar-width: thin; }
@@ -271,6 +272,7 @@ code { font-size: 0.9em; background: var(--ground-3); padding: 0 4px; border-rad
 .ev-goal { color: var(--ink-2); margin: 0 0 var(--s-3); }
 .ev-step { background: var(--ground-3); border-radius: var(--radius); padding: var(--s-4) var(--s-5); margin-top: var(--s-3); scroll-margin-top: 80px; min-width: 0; }
 .ev-step h4 { font-size: 1.0625rem; margin: 0 0 var(--s-3); }
+.ev-step h4 a { display: inline-flex; align-items: center; min-height: 24px; }
 .ev-step h4 small { font-weight: 400; color: var(--ink-2); margin-left: var(--s-2); }
 .ev-step h5 { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); margin: var(--s-3) 0 var(--s-1); letter-spacing: 0.02em; }
 .ev-step ul, .ev-step ol { margin: 0; padding-left: 1.3rem; max-width: 96ch; }

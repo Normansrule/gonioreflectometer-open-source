@@ -10,7 +10,7 @@ help:            ## list commands
 
 setup:           ## once: .venv with the software, tests and tools
 	python3 -m venv .venv
-	.venv/bin/pip install -q -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless mujoco
+	.venv/bin/pip install -q -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless mujoco pyserial esptool mpremote
 	@echo "done. optional for 3D parts: .venv/bin/pip install cadquery numpy-stl matplotlib"
 
 build:           ## regenerate checklists, README tables, figures, budgets, 3D index (+ apply PARTS.md decisions)
@@ -20,6 +20,8 @@ build:           ## regenerate checklists, README tables, figures, budgets, 3D i
 	$(PY) tools/export_machine.py > /dev/null
 	cp software/config/machine.yaml software/src/opengonio/data/machine.yaml   # packaged copy (wheel installs)
 	cp software/config/twin.yaml software/config/twin_bodies.json software/src/opengonio/data/   # physics twin data
+	mkdir -p software/src/opengonio/data/firmware/grblhal software/src/opengonio/data/firmware/hub   # for `opengonio controller` / `hub` outside the project folder
+	cp firmware/grblhal/settings.txt software/src/opengonio/data/firmware/grblhal/ && cp firmware/hub/main.py firmware/hub/MICROPYTHON_VERSION software/src/opengonio/data/firmware/hub/
 	$(PY) tools/bom_check.py
 	$(PY) tools/power_budget.py > /dev/null
 	$(PY) tools/grblhal_settings.py
@@ -39,7 +41,8 @@ build:           ## regenerate checklists, README tables, figures, budgets, 3D i
 	$(PY) tools/paper_check.py --sync
 	$(PY) tools/site_data.py > /dev/null
 	mkdir -p software/src/opengonio/app/static/og/fonts   # the app shares the website's tokens, script and fonts
-	cp docs/og/og.css docs/og/og.js docs/og/icon.svg docs/og/render-gl.js software/src/opengonio/app/static/og/
+	cp docs/og/og.css docs/og/og.js docs/og/icon.svg docs/og/render-gl.js docs/og/rigview.js software/src/opengonio/app/static/og/
+	mkdir -p software/src/opengonio/app/static/og/model && cp docs/og/model/rig.js software/src/opengonio/app/static/og/model/   # the CAD model, for the twin's playback
 	cp docs/og/fonts/* software/src/opengonio/app/static/og/fonts/
 
 parts:           ## regenerate every printed part (STEP + STL) and the parts picture (needs cadquery)

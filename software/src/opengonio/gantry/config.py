@@ -117,7 +117,7 @@ def load_config(path: str | Path | None = None) -> Machine:
     path = Path(path) if path is not None else default_config_path()
     if not path.exists():
         raise ConfigError(f"{path} not found: run `opengonio init` or pass --config")
-    raw = yaml.safe_load(path.read_text())
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     m = raw["machine"]
     axes = {}
     for k, d in raw["axes"].items():
