@@ -151,28 +151,61 @@ def write_ply_mesh(path: str | Path, mesh: Mesh) -> Path:
     return Path(path)
 
 
+PLY_TYPES = {"char": "i1", "int8": "i1", "uchar": "u1", "uint8": "u1", "short": "i2", "int16": "i2", "ushort": "u2", "uint16": "u2",
+             "int": "i4", "int32": "i4", "uint": "u4", "uint32": "u4", "float": "f4", "float32": "f4", "double": "f8", "float64": "f8"}
+
+
 def read_ply_mesh(path: str | Path) -> Mesh:
-    """ASCII PLY with x y z [nx ny nz] and triangle faces (what write_ply_mesh writes)."""
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-    if not lines or lines[0].strip() != "ply" or "ascii" not in lines[1]:
-        raise ValueError("only ASCII PLY is read here")
-    nv = nf = 0
-    props = []
-    i = 0
-    for i, ln in enumerate(lines):
+    """PLY with x y z [nx ny nz] and triangle faces: ASCII (what write_ply_mesh writes) or binary (what photogrammetry
+    programs write; other properties, such as a colour per point, are skipped)."""
+    raw = Path(path).read_bytes()
+    end = raw.find(b"end_header")
+    if not raw.startswith(b"ply") or end < 0:
+        raise ValueError(f"{path}: not a PLY file")
+    start = raw.index(b"\n", end) + 1
+    elements, fmt = [], ""                                  # [name, count, [(property name, type) or (name, count type, item type)]]
+    for ln in raw[:end].decode("ascii", "replace").splitlines():
         w = ln.split()
-        if w[:2] == ["element", "vertex"]:
-            nv = int(w[2])
-        elif w[:2] == ["element", "face"]:
-            nf = int(w[2])
-        elif w and w[0] == "property" and nf == 0 and w[1] != "list":
-            props.append(w[-1])
-        elif ln.strip() == "end_header":
-            break
-    if nf == 0:
+        if w[:1] == ["format"]:
+            fmt = w[1]
+        elif w[:1] == ["element"]:
+            elements.append([w[1], int(w[2]), []])
+        elif w[:1] == ["property"] and elements:
+            elements[-1][2].append(tuple(w[2:5]) if w[1] == "list" else (w[2], w[1]))
+    names = [e[0] for e in elements]
+    if "face" not in names or elements[names.index("face")][1] == 0:
         raise ValueError("PLY has no faces (a point cloud, like hull.ply): use hull_mesh.ply")
-    v = np.array([[float(x) for x in lines[i + 1 + k].split()] for k in range(nv)])
-    f = np.array([[int(x) for x in lines[i + 1 + nv + k].split()[1:4]] for k in range(nf)])
-    pos = v[:, [props.index(a) for a in "xyz"]]
-    nrm = v[:, [props.index(a) for a in ("nx", "ny", "nz")]] if "nx" in props else vertex_normals(pos, f)
+    if names[:2] != ["vertex", "face"]:
+        raise ValueError(f"{path}: expected the points first, then the faces; found {names}")
+    (_, nv, vprops), (_, nf, fprops) = elements[:2]
+    vnames = [p[-2] if len(p) == 3 else p[0] for p in vprops]
+    if fmt == "ascii":
+        lines = raw[start:].decode("ascii", "replace").splitlines()
+        v = np.array([[float(x) for x in lines[k].split()] for k in range(nv)])
+        faces = [lines[nv + k].split() for k in range(nf)]
+        if any(int(f[0]) != 3 for f in faces):
+            raise ValueError(f"{path}: faces must be triangles (triangulate the mesh first)")
+        f = np.array([[int(x) for x in fc[1:4]] for fc in faces])
+        col = {n: v[:, i] for i, n in enumerate(vnames)}
+    elif fmt in ("binary_little_endian", "binary_big_endian"):
+        order = "<" if fmt == "binary_little_endian" else ">"
+        if any(len(p) == 3 for p in vprops):
+            raise ValueError(f"{path}: a list property on the points is not read here")
+        vt = np.dtype([(n, order + PLY_TYPES[ty]) for n, ty in vprops])
+        ft = np.dtype([(p[2], [("n", order + PLY_TYPES[p[0]]), ("i", order + PLY_TYPES[p[1]], (3,))]) if len(p) == 3
+                       else (p[0], order + PLY_TYPES[p[1]]) for p in fprops])
+        lists = [p[2] for p in fprops if len(p) == 3]
+        need = start + nv * vt.itemsize + nf * ft.itemsize
+        if len(lists) != 1 or len(raw) < need:
+            raise ValueError(f"{path}: faces must be triangles (triangulate the mesh first)")
+        vs = np.frombuffer(raw, vt, nv, start)
+        fs = np.frombuffer(raw, ft, nf, start + nv * vt.itemsize)[lists[0]]
+        if (fs["n"] != 3).any():
+            raise ValueError(f"{path}: faces must be triangles (triangulate the mesh first)")
+        f = fs["i"].astype(np.int64)
+        col = {n: vs[n].astype(float) for n in vnames}
+    else:
+        raise ValueError(f"{path}: PLY format {fmt!r} is not read here")
+    pos = np.stack([col[a] for a in "xyz"], 1)
+    nrm = np.stack([col[a] for a in ("nx", "ny", "nz")], 1) if "nx" in col else vertex_normals(pos, f)
     return Mesh(pos, nrm, f, Path(path).stem)

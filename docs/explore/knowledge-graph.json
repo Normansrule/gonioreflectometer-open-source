@@ -382,7 +382,7 @@
    "id": "module:phases/13-object-material",
    "type": "module",
    "name": "13 · Material on the 3D model",
-   "summary": "Stage 13: Material on the 3D model. Colour per texel from the scan photos. The scanned object looks real.",
+   "summary": "Stage 13: Material on the 3D model. Colour per texel from the scan photos, on the hull the scan made. The scanned object looks real.",
    "tags": [
     "stage",
     "2 milestones"
@@ -1286,6 +1286,18 @@
    "filePath": "software/src/opengonio/scan/run.py"
   },
   {
+   "id": "file:software/src/opengonio/scan/texture.py",
+   "type": "file",
+   "name": "texture.py",
+   "summary": "Texture from the scan photos (stage 13, M36): one colour per texel of the scanned mesh.",
+   "tags": [
+    "software",
+    "scan"
+   ],
+   "complexity": "complex",
+   "filePath": "software/src/opengonio/scan/texture.py"
+  },
+  {
    "id": "file:software/src/opengonio/sim.py",
    "type": "file",
    "name": "sim.py",
@@ -2097,7 +2109,7 @@
    "id": "document:wiki/src/Platforms.md",
    "type": "document",
    "name": "Wiki: Platforms",
-   "summary": "What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each line was checked. \"Expected\" means the code path exists and has not been run on that system. Nothing on this page was run on a real phone, a Mac or a Windows laptop by the author.",
+   "summary": "What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each line was checked. \"Expected\" means the code path exists and has not been run on that system. \"GitHub\" means GitHub's own Windows, macOS or Linux machine ran it in a workflow: no boards, no camera, no screen. Nothing was run on a real phone, or on any computer with the machine attached.",
    "tags": [
     "wiki"
    ],
@@ -3213,7 +3225,7 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
-   "target": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/scan/texture.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3246,6 +3258,14 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/plans/hemisphere.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/scan/process.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4094,6 +4114,94 @@
   {
    "source": "file:software/src/opengonio/scan/run.py",
    "target": "file:software/src/opengonio/gantry/hub.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/geometry.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/mesh.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/gltf.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/material.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/mesh.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/raster.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/runrecord.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/process.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/render/mesh.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -5031,6 +5139,7 @@
     "file:software/src/opengonio/scan/plan.py",
     "file:software/src/opengonio/scan/process.py",
     "file:software/src/opengonio/scan/run.py",
+    "file:software/src/opengonio/scan/texture.py",
     "file:software/src/opengonio/sim.py",
     "class:software/src/opengonio/sim.py:SimTransport",
     "file:software/src/opengonio/station.py",

@@ -46,7 +46,7 @@ Unzip and run `OpenGonio`: it opens the control app on the simulated machine, no
 - **Physics twin:** the four axes as rigid bodies with stepper drives, in the MuJoCo engine: move times, lag, torque margin and gravity sag before the hardware exists; the app plays a whole measurement plan on the 3D machine model ([wiki](wiki/Physics-twin.md)). Checked against closed-form physics; not yet compared with the machine.
 - **Derivations:** every equation the software uses, step by step ([wiki](wiki/Derivations.md)).
 - **Accessibility and security:** tested against WCAG 2.2 level AA (0 automated violations on 12 pages, light and dark; no screen-reader review yet): [wiki](wiki/Accessibility.md). App protections and how to report a flaw: [SECURITY.md](SECURITY.md).
-- **Windows, macOS, Linux, iPhone, Android:** what runs where and how each line was checked: [wiki](wiki/Platforms.md). Board set-up is `opengonio controller …` and `opengonio hub …` on every system. The website can go on a phone's home screen and keeps opened pages for use without a network. Not yet run on a real phone, Mac or Windows laptop.
+- **Windows, macOS, Linux, iPhone, Android:** what runs where and how each line was checked: [wiki](wiki/Platforms.md). Board set-up is `opengonio controller …` and `opengonio hub …` on every system. The website can go on a phone's home screen and keeps opened pages for use without a network. GitHub runs the tests and the packed app on Windows and macOS; nothing has run on a real phone or with the machine attached.
 - **Every control works without hardware.** A simulated machine with a hidden table error runs the whole chain; `make sim` ends `ALL PASS`.
 - **Honest numbers.** Every claim says whether it is simulated, modeled or measured ([Status](#status)).
 
@@ -508,7 +508,7 @@ Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make
 | 10 | [Colour add-ons (optional)](phases/10-color/) | M29 Spectral sensor (optional kit), M30 LED bank and polarizers (optional kit) | 5.5 h | 0/8 | — |
 | 11 | [3D scan: capture](phases/11-scan-capture/) | M31 Scan hardware, M32 Camera position calibrated, M33 First full scan | 2.8 h | 0/8 | $2 |
 | 12 | [3D scan: mesh](phases/12-scan-mesh/) | M34 Quick 3D preview, M35 Full mesh | 2.2 h | 0/6 | — |
-| 13 | [Material on the 3D model](phases/13-object-material/) | M36 Textures on the mesh, M37 Object in a game engine | 6 h | 0/4 | — |
+| 13 | [Material on the 3D model](phases/13-object-material/) | M36 Textures on the mesh, M37 Object in a game engine | 1.8 h | 0/4 | — |
 | 14 | [Laptop app](phases/14-laptop-app/) | M38 Control page, M39 Plans, earlier runs, stopping, phone | 5.3 h | 0/6 | — |
 | 15 | [Standalone (no laptop)](phases/15-standalone/) | M40 Panel screen, M41 Pi Zero station set up, M42 Job with no laptop, M43 Laptop collects and verifies | 3.4 h | 0/9 | — |
 | 16 | [Release](phases/16-release/) | M44 Docs complete, M45 Public release, M50 Publish | 9.7 h | 0/11 | — |

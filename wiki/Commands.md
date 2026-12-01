@@ -44,6 +44,7 @@ opengonio capture adaptive --finest 15       # stage 17: 30° grid, then only be
 opengonio capture spin --theta 30            # stage 09: sample spun 0–180° (brushed metal)
 opengonio scan hull --out scan_cube --voxel 0.5   # stage 12: silhouettes -> hull.ply + object size
 opengonio scan ps --out scan_ball --sphere        # stage 12: photometric stereo -> normals, error on a sphere
+opengonio scan texture --out scan_car --holdout 10   # stage 13: the photos onto the hull -> albedo.png, textured.glb; every 10th photo kept out as the check
 opengonio calibrate show                     # every value, its date, and what is stale or not measured yet
 ```
 

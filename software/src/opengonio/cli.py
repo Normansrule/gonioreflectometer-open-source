@@ -88,6 +88,15 @@ def _scan_offline(cfg, a, cal=None) -> int:
         print(f"wrote {out} ({len(plan)} images) and {a.out}/run_colmap.sh")
     elif a.action == "demo":
         print(json.dumps(demo.run(cfg4, a.out), indent=2))
+    elif a.action == "texture":
+        from .scan.texture import bake_scan
+        try:
+            rec = bake_scan(cfg, a.mesh, a.out, size=a.size, gamma=cal.gamma if cal else 1.0, unshade=a.unshade,
+                            holdout=a.holdout, fit=a.fit)
+        except (FileNotFoundError, ValueError) as exc:
+            print(exc)
+            return 1
+        print(json.dumps(rec, indent=1))
     elif a.action == "hull":
         from .scan.process import hull
         print(json.dumps(hull(cfg4, a.out, a.voxel, clip_below_mm=a.clip_below), indent=1))
@@ -225,7 +234,12 @@ def build_parser() -> argparse.ArgumentParser:
     rn.add_argument("--size", type=int, default=480, help="picture size (px)")
     rn.add_argument("--out", help="output folder (default: the run folder; demo: data/render_demo)")
     sc = sub.add_parser("scan", help="3D photo scanner (phases 11-12)")
-    sc.add_argument("action", choices=["plan", "export-colmap", "demo", "run", "calibrate", "sync-ids", "hull", "ps"])
+    sc.add_argument("action", choices=["plan", "export-colmap", "demo", "run", "calibrate", "sync-ids", "hull", "ps", "texture"])
+    sc.add_argument("--mesh", help="texture: a mesh in the scan's frame, OBJ or ASCII PLY (default: <out>/hull_mesh.ply, unwrapped here)")
+    sc.add_argument("--size", type=int, help="texture: picture size in pixels, square (default: chosen for the mesh, or 1024 with its own UVs)")
+    sc.add_argument("--unshade", action="store_true", help="texture: divide the white lamp's Lambert term out (matte surfaces)")
+    sc.add_argument("--fit", help="texture: a run folder with fit.json, for the .glb's roughness and metallic")
+    sc.add_argument("--holdout", type=int, default=0, help="texture: keep every N-th photo out of the bake and report how well the texture predicts it")
     sc.add_argument("--voxel", type=float, default=1.0, help="hull: voxel size (mm)")
     sc.add_argument("--clip-below", type=float, help="hull: drop voxels below this height (mm, object frame)")
     sc.add_argument("--station", type=int, default=0, help="ps: photometric station")

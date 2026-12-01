@@ -2223,31 +2223,50 @@ milestones:
 - id: M36
   stage: 13-object-material
   title: Textures on the mesh
-  goal: Colour per texel from the scan photos.
+  goal: Colour per texel from the scan photos, on the hull the scan made.
   weeks: 2
   steps:
   - id: M36.1
-    title: Write the texture tool
-    time: 4 h
+    title: Colour on the cube's hull
+    time: 30 min
     needs:
-    - Python
-    - M35 mesh
+    - M34 hull of the cube (`scan_cube`)
+    - Blender
     do:
-    - 'New file `software/src/opengonio/scan/texture.py`: `bake(mesh, scan_dir) -> albedo.png` — project each texel into every image where it faces the camera, average linear values (gamma from `calibration.yaml`).'
-    - 'Test `software/tests/test_texture.py`: synthetic sphere with a known albedo pattern (reuse `scan.demo`).'
+    - 'Why: every point of the hull is looked up in each photo that shows it; the picture `albedo.png` holds the average. The hull has no texture layout of its own, so the tool makes one: a small patch
+      per triangle.'
+    - 'First the tool itself, on a simulated sphere with a known pattern: `make test`. It must end with `passed` and no `failed` (the texture tests are `software/tests/test_texture.py`).'
+    - '`opengonio scan texture --out scan_cube --holdout 10` (reads `scan_cube/hull_mesh.ply` from M34.1 and the 144 photos; every 10th photo is kept out and used as a check; takes a few minutes).'
+    - 'It writes into `scan_cube/`: `albedo.png` (the picture), `textured.obj` + `textured.mtl` and `textured.glb` (the hull with the picture on it), `texture.json` (the numbers, also printed).'
+    - 'Blender: File → Import → glTF 2.0 (.glb/.gltf) → `scan_cube/textured.glb`. Top right of the 3D view, viewport shading: Material Preview.'
     verify:
-    - '`make test` passes; the test recovers albedo within 5 %.'
-    record: Commit the tool + test.
+    - '`coverage` ≥ 0.7 (the face on the riser is in no photo; it gets the average colour).'
+    - In Blender the cube has the colour of the real cube, and a mark or layer line on a face sits on the same face and the same way round as on the real cube.
+    fail:
+    - '`no mesh at scan_cube/hull_mesh.ply`: run M34.1 first.'
+    - '`triangles do not fit` or `need a texture larger than 4096 px`: the message names the `--size` to pass, or carve the hull coarser (`opengonio scan hull --out scan_cube --voxel 1`).'
+    - 'Colour shifted sideways on every face, background colour along the edges: the camera pose is off; repeat `opengonio scan calibrate` (stage 11), then the scan.'
+    - 'The computer runs out of memory: carve the hull coarser (`opengonio scan hull --out scan_cube --voxel 1`), then this step again.'
+    record: '`coverage` and `held_out_error` in phases/13-object-material/design.md → Results; `make done id=M36.1`.'
   - id: M36.2
-    title: Bake the car
-    time: 1 h
+    title: Colour on the car
+    time: 30 min
     needs:
-    - M35.4 car
+    - M35.4 car scan (`scan_car`, with its hull)
     do:
-    - UV-unwrap (Blender Smart UV Project), export OBJ; bake with 10 % of images held out.
+    - '`opengonio scan texture --out scan_car --holdout 10`'
+    - 'Read `held_out_error`: the mean difference between the photos kept out and what the texture predicts for them, as a share of the photos'' brightness (0.10 = 10 %).'
+    - Open `scan_car/textured.glb` in Blender as in M36.1 and compare with the car from the same side.
+    - 'A texture holds one colour per point. Glossy paint, chrome and glass look different from every direction, so they average to a blur and raise the error: that is the limit of a colour picture, not
+      a fault of the scan.'
     verify:
-    - 'Re-rendered held-out views vs photos: mean absolute error ≤ 10 %.'
-    record: Error in phases/13-object-material/design.md → Results; commit.
+    - '`held_out_error` ≤ 0.10.'
+    - Lights, windows and wheels sit where they are on the car.
+    fail:
+    - 'Error above 0.10 on a glossy car: matte spray (as in M35.4) and scan again, or record the value as it is.'
+    - 'Error above 0.10 on a matte object: room light changed during the scan, or the camera exposure was on automatic (locked in M17.5); repeat M33.'
+    - 'Blurred or doubled details: the hull is larger than the car in hollows (it cannot see them), so photos disagree there; expected between the wheels and under the bumpers.'
+    record: '`held_out_error` and `coverage` in phases/13-object-material/design.md → Results; commit.'
 - id: M37
   stage: 13-object-material
   title: Object in a game engine
@@ -2255,15 +2274,23 @@ milestones:
   weeks: 1
   steps:
   - id: M37.1
-    title: Export glTF
-    time: 30 min
+    title: The .glb for a game engine
+    time: 15 min
     needs:
-    - Blender
+    - M36.2
+    - a fit of a flat sample close to the car's surface (M24 or M26)
     do:
-    - Mesh + albedo (+ roughness/metallic from M24 or M26 fits) → File → Export → glTF 2.0 (.glb).
+    - '`textured.glb` from M36.2 already holds the hull and the colour picture; its roughness (0.5) and metallic (0) are placeholders.'
+    - 'Put measured values in: `opengonio scan texture --out scan_car --fit data/swatch` (the swatch of M24; or your own run folder that holds `fit.json`, the one closest to the car''s surface). It bakes
+      again, a few minutes.'
+    - '`texture.json` → `material` now names the fit the two values came from.'
+    - Open https://gltf.report and drop `scan_car/textured.glb` on the page.
     verify:
     - https://gltf.report shows 0 errors.
+    - The model shows its colours there, right side up.
     record: Tick the boxes; `make done id=M37.1`.
+    fail:
+    - '`no fit at …/fit.json`: run `opengonio fit` on that run folder first (M24).'
   - id: M37.2
     title: Side by side
     time: 30 min

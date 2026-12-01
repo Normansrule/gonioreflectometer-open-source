@@ -1,6 +1,7 @@
 """glTF 2.0 binary (.glb) writer and reader, no dependencies [T40].
 
-One node, one mesh, one metallic-roughness material. Geometry stays in the scanner's millimetres and Z-up frame;
+One node, one mesh, one metallic-roughness material, optionally one base-colour picture (PNG, with a UV per vertex,
+origin top-left as glTF wants). Geometry stays in the scanner's millimetres and Z-up frame;
 the node's scale (0.001) and rotation (-90 deg about X) make it metres and Y-up, as glTF requires, so Blender,
 Unity, Unreal and three.js place it right side up at its real size.
 """
@@ -23,14 +24,20 @@ def _pad(b: bytes, fill: bytes) -> bytes:
     return b + fill * ((4 - len(b) % 4) % 4)
 
 
-def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None) -> bytes:
+def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None, uv: np.ndarray | None = None,
+              png: bytes | None = None) -> bytes:
     pos = np.ascontiguousarray(mesh.positions, np.float32)
     nrm = np.ascontiguousarray(mesh.normals, np.float32)
     idx = np.ascontiguousarray(mesh.indices, np.uint32)
     blobs = [pos.tobytes(), nrm.tobytes(), idx.tobytes()]
+    targets = [34962, 34962, 34963]                                  # ARRAY_BUFFER, ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER
+    textured = uv is not None and png is not None
+    if textured:
+        blobs += [np.ascontiguousarray(uv, np.float32).tobytes(), png]
+        targets += [34962, None]                                     # the picture is not vertex data: no target
     views, offset = [], 0
-    for b, target in zip(blobs, (34962, 34962, 34963)):              # ARRAY_BUFFER, ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER
-        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(b), "target": target})
+    for b, target in zip(blobs, targets):
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(b), **({"target": target} if target else {})})
         offset += len(_pad(b, b"\x00"))
     binary = b"".join(_pad(b, b"\x00") for b in blobs)
     doc = {
@@ -48,6 +55,13 @@ def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None) -> byt
         "bufferViews": views,
         "buffers": [{"byteLength": len(binary)}],
     }
+    if textured:
+        doc["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"] = 3
+        doc["accessors"].append({"bufferView": 3, "componentType": 5126, "count": len(uv), "type": "VEC2"})
+        doc["images"] = [{"bufferView": 4, "mimeType": "image/png"}]
+        doc["samplers"] = [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}]   # linear, clamp to edge
+        doc["textures"] = [{"source": 0, "sampler": 0}]
+        doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": 0}
     if extras:
         doc["asset"]["extras"] = extras
     js = _pad(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
@@ -56,9 +70,10 @@ def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None) -> byt
             + struct.pack("<I4s", len(binary), b"BIN\x00") + binary)
 
 
-def write_glb(path: str | Path, mesh: Mesh, material: Material, extras: dict | None = None) -> Path:
+def write_glb(path: str | Path, mesh: Mesh, material: Material, extras: dict | None = None, uv: np.ndarray | None = None,
+              png: bytes | None = None) -> Path:
     p = Path(path)
-    p.write_bytes(glb_bytes(mesh, material, extras))
+    p.write_bytes(glb_bytes(mesh, material, extras, uv, png))
     return p
 
 

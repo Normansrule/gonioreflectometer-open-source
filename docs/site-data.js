@@ -184,13 +184,13 @@ window.SITE = {
    "id": "13",
    "folder": "13-object-material",
    "title": "Material on the 3D model",
-   "goal": "Colour per texel from the scan photos.",
+   "goal": "Colour per texel from the scan photos, on the hull the scan made.",
    "milestones": [
     "Textures on the mesh",
     "Object in a game engine"
    ],
    "steps": 4,
-   "hours": 6.0,
+   "hours": 1.8,
    "cost": 0.0
   },
   {
@@ -270,7 +270,7 @@ window.SITE = {
  "plan_usd": 504.11,
  "cap_usd": 630.0,
  "steps": 163,
- "hours": 227.7,
+ "hours": 223.5,
  "parts": 86,
  "envelope_mm": [
   1015,

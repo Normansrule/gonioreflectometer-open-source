@@ -288,3 +288,17 @@ def test_linux_camera_also_records_a_refused_white_balance():
     ok = v4l2_configure("/dev/video0", CameraSettings(20.0), run=lambda a, **k: SimpleNamespace(
         returncode=0, stdout="auto_exposure: 1\nexposure_time_absolute: 200\ngain: 0\nwhite_balance_temperature: 5000\n"))
     assert "not_applied" not in ok and ok["wb_kelvin"] == 5000
+
+
+def test_the_build_book_pdf_can_use_a_browser_that_is_already_installed():
+    """`make all` prints the build book (exports/build-book.pdf) with Playwright. Its own Chromium download is one more
+    step and can be blocked; Chrome, Chromium or Edge on the computer does the same job."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_book", ROOT / "tools" / "build_book.py")
+    bb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bb)
+    assert bb.system_browser(lambda name: f"/opt/{name}" if name == "chromium" else None) == "/opt/chromium"
+    assert bb.system_browser(lambda name: f"/usr/bin/{name}" if name in ("msedge", "google-chrome") else None) == "/usr/bin/google-chrome"
+    assert bb.system_browser(lambda name: None, exists=lambda p: False) is None
+    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    assert bb.system_browser(lambda name: None, exists=lambda p: p == mac) == mac

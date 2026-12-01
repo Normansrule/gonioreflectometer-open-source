@@ -8,9 +8,55 @@ The camera never moves; the sample axes turn the object, so every photo’s pose
 2.  **Quick shape:** silhouettes → visual hull (Laurentini, 1994).
 3.  **Full mesh:** photogrammetry (Griwodz et al., 2021), then screened Poisson reconstruction (Kazhdan & Hoppe, 2013).
 4.  **Surface detail (optional LED bank):** photometric stereo from known light directions (Ackermann & Goesele, 2015).
-5.  **Material:** measured BRDF fitted onto the mesh; export to a game engine ([Rendering](Rendering.md)).
+5.  **Colour:** the same photos, averaged per point of the shape into one picture (below).
+6.  **Material:** measured BRDF fitted onto the mesh; export to a game engine ([Rendering](Rendering.md)).
 
 Stages [11](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/11-scan-capture) · [12](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/12-scan-mesh) · [13](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/13-object-material). Background: [Appendix C](Appendix-C-Calibration-and-3D.md).
+
+## Colour on the shape
+
+`opengonio scan texture --out <folder>` paints the hull that `scan hull` made, from the scan’s own photos. No other program is needed.
+
+| Step                             | What happens                                                                                                                                                                                                            |
+|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Layout                           | The hull has no texture coordinates (UV). Every triangle gets its own right-angled patch in the picture, two to a square cell. Wasteful of area; cannot be exported in the wrong frame.                                 |
+| Per texel (pixel of the picture) | Its point on the mesh is looked up in every photo where it faces the camera (more than 78° off: skipped), lies inside the picture and is not hidden.                                                                    |
+| Hidden                           | Per photo, a depth picture from points on the triangles, at most about 2 camera pixels apart. A texel behind it is skipped; a strip a few pixels wide beside an occluding edge is left out rather than painted wrongly. |
+| Average                          | Linear camera values (response from `opengonio calibrate linearity`), weighted by the cosine of the viewing angle.                                                                                                      |
+| Never seen                       | The underside on the riser and deep hollows get the average colour. `coverage` is the share of texels some photo saw.                                                                                                   |
+
+| File (in the scan folder)      | Holds                                                                                                                                                   |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `albedo.png`                   | the picture, sRGB                                                                                                                                       |
+| `textured.glb`                 | hull + picture, glTF 2.0: Blender, Unity, Unreal, three.js, the [Render page](https://normansrule.github.io/gonioreflectometer-open-source/render.html) |
+| `textured.obj`, `textured.mtl` | the same as Wavefront OBJ                                                                                                                               |
+| `texture.json`                 | `coverage`, `held_out_error`, `cell_px`, `frame_check`, `material`                                                                                      |
+
+| Option             | Does                                                                                                                              |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `--holdout 10`     | keeps every 10th photo out and reports how well the texture predicts it (`held_out_error`, 0.10 = 10 % of the photos’ brightness) |
+| `--fit data/<run>` | roughness and metallic of the `.glb` from that run’s `fit.json` (default: placeholders 0.5 and 0)                                 |
+| `--unshade`        | divides the white lamp’s cosine term out (matte surfaces; highlights stay in)                                                     |
+| `--mesh file`      | another mesh in the scan’s frame: OBJ with its own UVs (used as they are), OBJ without, or PLY (unwrapped as above)               |
+| `--size 2048`      | picture size; default: the smallest power of two that gives each pair of triangles a 10 px cell, up to 4096                       |
+
+Checked in simulation only (a 60 mm sphere with a known pattern, photos rendered by the test; no camera, no machine):
+
+| Check                                                                         | Result                                                                                                                                                              |
+|-------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Sphere with its own UVs, 72 photos                                            | pattern recovered: median error 0.13 %, 95th percentile 1.3 %; with `--unshade` 0.17 % and 1.2 %                                                                    |
+| Photos → `scan hull` (1.5 mm voxels, 14 576 triangles) → texture on that hull | photos kept out predicted within 2.8 %; against the pattern: median 0.9 %, 95th percentile 3.0 %                                                                    |
+| `textured.glb`                                                                | Khronos glTF Validator 2.0.0-dev.3.10: 0 errors, 0 warnings                                                                                                         |
+| Size of the job                                                               | 76 832 triangles (a 40 mm cube at 0.5 mm voxels), 2048 px picture, 12-megapixel photos: 19 s + 1.4 s per photo, 2.2 GB of memory at the peak, on one cloud computer |
+
+Limits:
+
+- Values are the camera’s signal with the lamp’s shading in it: the object as photographed, not absolute reflectance.
+- One colour per point. Gloss, chrome and glass look different from every direction, so they average to a blur and raise `held_out_error`.
+- The hull fills hollows; there the photos disagree and details double.
+- A mesh from another program must be in the scan’s frame (millimetres, Z up). `frame_check` compares its bounding box with the hull’s and says `MISMATCH` when it is not. From Blender: export OBJ with Forward Axis Y, Up Axis Z, no move or scale.
+- Binary PLY (what photogrammetry writes) is read from the format’s description; no file from COLMAP itself was at hand to try.
+- More than about 500 000 triangles: reduce the mesh first (the message says how).
 
 ## References
 

@@ -47,7 +47,8 @@
   <li><b>Fit</b><span>Three numbers that describe the curve: base colour, roughness, metallic (the glTF material model).
    One row in five is held back to check the fit.</span><code>opengonio fit data/&lt;run&gt;</code><i>fit.json</i></li>
   <li><b>Scan</b><span>The same machine turns the object on its platter; 144 photos give its silhouettes, which carve
-   its shape out of a block of voxels.</span><code>opengonio scan run</code> <code>scan hull</code><i>hull_mesh.ply, hull.glb</i></li>
+   its shape out of a block of voxels. The same photos give its colours: one picture, wrapped onto the shape.</span>
+   <code>opengonio scan run</code> <code>scan hull</code> <code>scan texture</code><i>hull_mesh.ply, hull.glb, textured.glb</i></li>
   <li><b>Combine</b><span>Shape + material into one glTF file, at real size (millimetres to metres), Z-up to Y-up.</span>
    <code>opengonio render data/&lt;run&gt; --mesh hull_mesh.ply</code><i>hull_mesh.glb, picture</i></li>
   <li><b>Render</b><span>Here in the browser, or drag the <code>.glb</code> into Blender, Unity, Unreal or three.js.</span>
@@ -162,6 +163,7 @@
   <tr><th>File</th><th>Made by</th><th>Gives the viewer</th></tr>
   <tr><td><code>data/&lt;run&gt;/fit.json</code></td><td><code>opengonio fit</code></td><td>the material (base colour, roughness, metallic, holdout)</td></tr>
   <tr><td><code>scan_out/hull_mesh.ply</code>, <code>hull.glb</code></td><td><code>opengonio scan hull</code></td><td>the scanned shape</td></tr>
+  <tr><td><code>scan_out/textured.glb</code></td><td><code>opengonio scan texture</code></td><td>the scanned shape with its colours from the photos (relative values, not absolute reflectance)</td></tr>
   <tr><td><code>*.glb</code></td><td><code>opengonio render</code>, Blender, any glTF tool</td><td>shape and, if present, its material</td></tr>
   <tr><td><code>material_*.json</code></td><td><code>opengonio render demo</code></td><td>a demo material</td></tr>
  </table></div>

@@ -27,7 +27,7 @@
 
   /* ---------- viewer ---------- */
   const canvas = $("gl");
-  const viewer = R.webgl2() ? R.create(canvas, { onChange: syncLamp }) : null;
+  const viewer = R.webgl2() ? R.create(canvas, { onChange: syncLamp, onPicture: () => status() }) : null;
   if (!viewer) { $("nogl").hidden = false; canvas.hidden = true; }
   let meshes = { ball: R.shaderBall(), sphere: R.sphere(25) }, info = null;
   async function loadMug() {
@@ -67,6 +67,8 @@
     const m = active(); if (!m) return;
     const parts = [];
     if (info) parts.push(`${info.triangles.toLocaleString()} triangles · ${Math.round(2 * info.radius_mm)} mm across`);
+    const pic = viewer && viewer.picture();                        // a .glb from `opengonio scan texture` carries its colours
+    if (pic) parts.push(pic.error ? "the file's colour picture could not be read" : `colour picture ${pic.width} × ${pic.height} px, times the base colour`);
     parts.push(esc(m.source || ""));
     (m.notes || []).forEach(n => parts.push(esc(n)));
     if (tint.some(t => t !== 1)) parts.push("tint typed by hand (the fit is grey)");

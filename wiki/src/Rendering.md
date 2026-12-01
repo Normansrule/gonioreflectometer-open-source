@@ -7,6 +7,7 @@ What the machine measures, on a real shape: the fitted material and the scanned 
 | 1. Measure the Bidirectional Reflectance Distribution Function (BRDF) | `opengonio capture inplane` (after `calibrate white`) | `curve.csv` |
 | 2. Fit base colour, roughness, metallic | `opengonio fit data/<run>` | `fit.json`, `fit.svg` |
 | 3. Scan the object | `opengonio scan run`, `opengonio scan hull` | `hull_mesh.ply`, `hull.glb` |
+| 3b. Its colours (optional) | `opengonio scan texture --out scan_out` ([3D scanning](3D-scanning.md)) | `albedo.png`, `textured.glb` |
 | 4. Combine shape + material | `opengonio render data/<run> --mesh scan_out/hull_mesh.ply` | `hull_mesh.glb`, `hull_mesh.png` |
 | 5. Render | [Render page](https://normansrule.github.io/gonioreflectometer-open-source/render.html), Blender, Unity, Unreal, three.js | pixels |
 
@@ -43,7 +44,7 @@ The visual hull's boundary voxels become triangles, then λ/μ smoothing removes
 ## Limits
 
 - Grey: one camera channel. A colour tint is typed by hand (`--color R G B`).
-- One material per object; no texture.
+- `opengonio render` puts one material on the whole object. Colour per point comes from `opengonio scan texture`; roughness and metallic stay one value for the object.
 - Isotropic only.
 - Between and beyond the measured angles the picture is the model's guess: check the holdout in `fit.json`.
 

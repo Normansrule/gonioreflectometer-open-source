@@ -45,10 +45,12 @@ def test_the_tests_also_run_on_windows_and_macos():
     assert "opengonio controller flash" in runs and "opengonio --sim mirror" in runs   # and the commands, on that console
 
 
-def test_the_packed_macos_app_is_started_once_without_blocking_the_release():
-    """The macOS build was never started in the workflow. Start it; until that has passed once on GitHub, a failure
-    is reported and the zips are still kept."""
+def test_packed_app_start_and_physics_twin_are_required_on_all_three_systems():
+    """Proven on GitHub on 2026-12-01 (commit 0fabc8b): the packed app answered and simulated one move with the
+    physics twin on Windows, macOS and Linux. From then on a failure of either stops the build."""
     st, _ = steps("desktop.yml")
-    mac = [s for s in st if "runner.os == 'macOS'" in str(s.get("if", "")) and "OpenGonio.app/Contents/MacOS/OpenGonio" in str(s.get("run", ""))]
-    assert len(mac) == 1 and mac[0].get("continue-on-error") is True
-    assert "/api/state" in mac[0]["run"] and "--no-browser" in mac[0]["run"]
+    smoke = [s for s in st if "/api/state" in str(s.get("run", ""))]
+    assert len(smoke) == 1 and "if" not in smoke[0] and smoke[0].get("continue-on-error") is not True
+    run = smoke[0]["run"]
+    assert "OpenGonio.app/Contents/MacOS/OpenGonio" in run and "OpenGonio.exe" in run       # one step, three layouts
+    assert "/api/twin" in run and "assert t.get('available')" in run and "::warning::" not in run

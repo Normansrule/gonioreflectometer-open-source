@@ -27,12 +27,13 @@ jobs:
         run: python -m pip install ./software pyserial opencv-python-headless segno mujoco pyinstaller ${{ matrix.window }}   # mujoco: the physics twin inside the app
       - name: Build
         run: python software/packaging/build.py
-      - name: Smoke test (Linux and Windows run the packed app on the simulator)
-        if: runner.os != 'macOS'
+      - name: Start the packed app on the simulator (Windows, macOS, Linux)
         shell: bash
         run: |
           cd build/desktop/dist
-          exe=./OpenGonio; [ -f OpenGonio.exe ] && exe=./OpenGonio.exe
+          exe=./OpenGonio
+          [ -f OpenGonio.exe ] && exe=./OpenGonio.exe
+          [ -d OpenGonio.app ] && exe=./OpenGonio.app/Contents/MacOS/OpenGonio
           "$exe" --sim mirror --no-browser --port 8790 --data "$RUNNER_TEMP/runs" &
           app=$!
           # answers go through pipes, never /tmp: on Windows, Git Bash's /tmp and Python's /tmp are different folders
@@ -41,19 +42,8 @@ jobs:
           echo "$state" | python -c "import json, sys; s = json.load(sys.stdin); assert s['mode'] == 'sim', s; print('app answers:', s['mode'], s['material'])"
           js=$(curl -sf http://127.0.0.1:8790/og/render-gl.js); [ ${#js} -gt 10000 ]; echo "render-gl.js shipped: ${#js} bytes"
           curl -s http://127.0.0.1:8790/api/material?run=none | python -c "import json, sys; e = json.load(sys.stdin); assert 'no run' in e['error'], e; print('render package loads:', e['error'])"
-          # the physics twin: reported, not yet required (packed with MuJoCo on Linux in a local build; Windows unproven)
-          curl -s -X POST -H "Content-Type: application/json" -d '{"pose": {"M4": 60}}' http://127.0.0.1:8790/api/twin | python -c "import json, sys; t = json.load(sys.stdin); print('physics twin: one move simulated, %.2f s' % t['metrics']['move_s'] if t.get('available') else '::warning::packed app has no physics twin: ' + str(t.get('reason')))"
-          kill $app 2>/dev/null || true
-      - name: Start the packed macOS app once (reported, not blocking, until it has passed on GitHub)
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        run: |
-          build/desktop/dist/OpenGonio.app/Contents/MacOS/OpenGonio --sim mirror --no-browser --port 8790 --data "$RUNNER_TEMP/runs" &
-          app=$!
-          state=""
-          for i in $(seq 1 60); do state=$(curl -sf http://127.0.0.1:8790/api/state) && break; sleep 1; done
-          echo "$state" | python -c "import json, sys; s = json.load(sys.stdin); assert s['mode'] == 'sim', s; print('app answers:', s['mode'], s['material'])"
-          curl -s -X POST -H "Content-Type: application/json" -d '{"pose": {"M4": 60}}' http://127.0.0.1:8790/api/twin | python -c "import json, sys; t = json.load(sys.stdin); print('physics twin: one move simulated, %.2f s' % t['metrics']['move_s'] if t.get('available') else '::warning::packed app has no physics twin: ' + str(t.get('reason')))"
+          # the physics twin inside the packed app: one simulated move (passed on all three systems on 2026-12-01)
+          curl -s -X POST -H "Content-Type: application/json" -d '{"pose": {"M4": 60}}' http://127.0.0.1:8790/api/twin | python -c "import json, sys; t = json.load(sys.stdin); assert t.get('available'), t.get('reason'); print('physics twin: one move simulated, %.2f s' % t['metrics']['move_s'])"
           kill $app 2>/dev/null || true
       - uses: actions/upload-artifact@v6
         with:

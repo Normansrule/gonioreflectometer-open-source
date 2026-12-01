@@ -158,12 +158,37 @@ def build() -> tuple[dict, list[str]]:
             "repo": REPO}, errs
 
 
+BROWSERS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge", "microsoft-edge")
+BROWSER_FILES = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                 "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                 r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                 r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+
+
+def system_browser(which=None, exists=None) -> str | None:
+    """A Chromium-family browser already on this computer (Chrome, Chromium, Edge), or None."""
+    import os
+    import shutil
+    which, exists = which or shutil.which, exists or os.path.isfile
+    return next((w for w in map(which, BROWSERS) if w), None) or next((f for f in BROWSER_FILES if exists(f)), None)
+
+
 def pdf() -> int:
-    """One A4-landscape page per step: the page itself in print mode (docs/build.html?print)."""
+    """One A4-landscape page per step: the page itself in print mode (docs/build.html?print). Browser: Playwright's own
+    Chromium (`playwright install chromium`), else one that is installed already."""
+    import os
     from playwright.sync_api import sync_playwright
     PDF.parent.mkdir(parents=True, exist_ok=True)
+    args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
     with sync_playwright() as p:
-        b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        try:
+            b = p.chromium.launch(args=args)
+        except Exception:
+            exe = system_browser()
+            if exe is None:
+                raise
+            root = hasattr(os, "geteuid") and os.geteuid() == 0           # Chrome refuses its sandbox as root (containers)
+            b = p.chromium.launch(executable_path=exe, args=args + (["--no-sandbox"] if root else []))
         page = b.new_page(viewport={"width": 1400, "height": 990})
         page.goto((ROOT / "docs" / "build.html").as_uri() + "?print")
         page.wait_for_function("window.__book && window.__book.ready", timeout=120000)

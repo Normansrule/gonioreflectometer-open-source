@@ -335,13 +335,14 @@ def rel(p: Path) -> str:
 
 
 def build_book() -> list[str]:
-    """exports/build-book.pdf: the build book (docs/build.html), one step per page. Needs playwright + Chromium."""
+    """exports/build-book.pdf: the build book (docs/build.html), one step per page. Needs playwright and a
+    Chromium-family browser (its own, or one already installed: tools/build_book.py system_browser)."""
     try:
         import playwright  # noqa: F401
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_book.py"), "--pdf"], cwd=ROOT, capture_output=True,
                            text=True, timeout=600, encoding="utf-8")
     except (ImportError, subprocess.TimeoutExpired):
-        return ["(build book PDF skipped: pip install playwright; playwright install chromium)"]
+        return ["(build book PDF skipped: pip install playwright; it prints with Chrome, Chromium or Edge if one is installed, else after `playwright install chromium`)"]
     return ["build-book.pdf"] if r.returncode == 0 else ["(build book PDF failed: " + (r.stderr.strip().splitlines() or ["?"])[-1] + ")"]
 
 

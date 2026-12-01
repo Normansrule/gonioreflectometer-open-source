@@ -40,9 +40,10 @@
   function merge(list, name) {
     let nv = 0, ni = 0; list.forEach(m => { nv += m.positions.length; ni += m.indices.length; });
     const P = new Float32Array(nv), N = new Float32Array(nv), I = new Uint32Array(ni);
+    const U = list.some(m => m.uvs) ? new Float32Array(nv / 3 * 2) : null;          // a UV per vertex, when a part has them
     let ov = 0, oi = 0;
-    list.forEach(m => { P.set(m.positions, ov); N.set(m.normals, ov); for (let k = 0; k < m.indices.length; k++) I[oi + k] = m.indices[k] + ov / 3; ov += m.positions.length; oi += m.indices.length; });
-    return { positions: P, normals: N, indices: I, name, unitScale: 0.001 };
+    list.forEach(m => { P.set(m.positions, ov); N.set(m.normals, ov); if (U && m.uvs) U.set(m.uvs, ov / 3 * 2); for (let k = 0; k < m.indices.length; k++) I[oi + k] = m.indices[k] + ov / 3; ov += m.positions.length; oi += m.indices.length; });
+    return { positions: P, normals: N, indices: I, name, unitScale: 0.001, ...(U ? { uvs: U } : {}) };
   }
   function sphere(r = 25, c = [0, 0, 0], nLat = 48, nLon = 96) {
     const P = [], N = [], I = [];
@@ -96,7 +97,8 @@
         const sw = a => { for (let i = 0; i < a.length; i += 3) { const y = a[i + 1]; a[i + 1] = -a[i + 2]; a[i + 2] = y; } };
         sw(p); if (n) sw(n);
       }
-      parts.push({ positions: p, normals: n || computeNormals(p, idx), indices: idx });
+      parts.push({ positions: p, normals: n || computeNormals(p, idx), indices: idx,
+        uvs: pr.attributes.TEXCOORD_0 != null ? read(pr.attributes.TEXCOORD_0, 2) : null });
     }));
     if (!parts.length) throw new Error("no triangle mesh in this .glb");
     const mesh = merge(parts, (doc.meshes[0] && doc.meshes[0].name) || "mesh");
@@ -106,6 +108,11 @@
     const mj = doc.materials && doc.materials[0], pbr = mj && mj.pbrMetallicRoughness;
     if (pbr) material = { base: (pbr.baseColorFactor || [1, 1, 1]).slice(0, 3), rough: pbr.roughnessFactor ?? 1, metal: pbr.metallicFactor ?? 1,
       name: mj.name || "file material", notes: (mj.extras && mj.extras.opengonio && mj.extras.opengonio.notes) || [] };
+    const tex = pbr && pbr.baseColorTexture, img = tex && doc.textures && doc.images && doc.images[(doc.textures[tex.index] || {}).source];
+    if (img && img.bufferView != null && mesh.uvs) {               // the colour picture (opengonio scan texture, Blender, ...)
+      const v = doc.bufferViews[img.bufferView], at = binOff + (v.byteOffset || 0);
+      mesh.picture = { bytes: new Uint8Array(buf.slice(at, at + v.byteLength)), mime: img.mimeType || "image/png" };
+    }
     return { mesh, material };
   }
 
@@ -156,7 +163,10 @@
     for (let i = 0; i < pos.length; i += 3) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], pos[i + c]); mx[c] = Math.max(mx[c], pos[i + c]); }
     const blobs = [new Uint8Array(pos.buffer, pos.byteOffset, pos.byteLength), new Uint8Array(nrm.buffer, nrm.byteOffset, nrm.byteLength),
       new Uint8Array(idx.buffer, idx.byteOffset, idx.byteLength)];
-    let off = 0; const views = blobs.map((b, k) => { const v = { buffer: 0, byteOffset: off, byteLength: b.length, target: k < 2 ? 34962 : 34963 }; off += b.length + pad(b.length); return v; });
+    const targets = [34962, 34962, 34963], textured = !!(mesh.uvs && mesh.picture);
+    if (textured) { blobs.push(new Uint8Array(mesh.uvs.buffer, mesh.uvs.byteOffset, mesh.uvs.byteLength), mesh.picture.bytes); targets.push(34962, 0); }
+    let off = 0; const views = blobs.map((b, k) => { const v = { buffer: 0, byteOffset: off, byteLength: b.length, ...(targets[k] ? { target: targets[k] } : {}) };
+      off += b.length + pad(b.length); return v; });
     const s = mesh.unitScale || 0.001, q = Math.SQRT1_2;
     const doc = { asset: { version: "2.0", generator: "opengonio.render", ...(extras ? { extras } : {}) }, scene: 0, scenes: [{ nodes: [0] }],
       nodes: [{ name: mesh.name || "mesh", mesh: 0, rotation: [-q, 0, 0, q], scale: [s, s, s] }],
@@ -167,6 +177,14 @@
       accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: "VEC3", min: mn, max: mx },
         { bufferView: 1, componentType: 5126, count: nrm.length / 3, type: "VEC3" }, { bufferView: 2, componentType: 5125, count: idx.length, type: "SCALAR" }],
       bufferViews: views, buffers: [{ byteLength: off }] };
+    if (textured) {                                                /* as gltf.py: UV per vertex, picture inside the file */
+      doc.meshes[0].primitives[0].attributes.TEXCOORD_0 = 3;
+      doc.accessors.push({ bufferView: 3, componentType: 5126, count: mesh.uvs.length / 2, type: "VEC2" });
+      doc.images = [{ bufferView: 4, mimeType: mesh.picture.mime }];
+      doc.samplers = [{ magFilter: 9729, minFilter: 9729, wrapS: 33071, wrapT: 33071 }];
+      doc.textures = [{ source: 0, sampler: 0 }];
+      doc.materials[0].pbrMetallicRoughness.baseColorTexture = { index: 0 };
+    }
     let js = new TextEncoder().encode(JSON.stringify(doc)); const jpad = pad(js.length);
     const total = 12 + 8 + js.length + jpad + 8 + off, out = new Uint8Array(total), dv = new DataView(out.buffer);
     dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
@@ -186,15 +204,16 @@
 
   /* ---------------- shaders ---------------- */
   const VS = `#version 300 es
-in vec3 aPos; in vec3 aNrm;
+in vec3 aPos; in vec3 aNrm; in vec2 aUV;
 uniform mat4 uVP, uLVP;
-out vec3 vPos; out vec3 vNrm; out vec4 vL;
-void main() { vPos = aPos; vNrm = aNrm; vL = uLVP * vec4(aPos, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }`;
+out vec3 vPos; out vec3 vNrm; out vec4 vL; out vec2 vUV;
+void main() { vPos = aPos; vNrm = aNrm; vUV = aUV; vL = uLVP * vec4(aPos, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }`;
   const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vPos; in vec3 vNrm; in vec4 vL;
+in vec3 vPos; in vec3 vNrm; in vec4 vL; in vec2 vUV;
 uniform vec3 uEye, uL, uBase, uC; uniform float uRough, uMetal, uE, uSky, uExp, uFade, uShadowOn; uniform int uGround;
-uniform sampler2DShadow uShadow;
+uniform sampler2DShadow uShadow; uniform sampler2D uTex;      // uTex: the object's colour picture (sRGB, read as linear); 1 x 1 white without one
+vec3 base;                                                    // uBase x picture, set at the top of main()
 out vec4 o;
 const float PI = 3.14159265;
 const vec3 BOX = vec3(1.0, 0.97, 0.92), SIDE = vec3(-0.5717, -0.7146, 0.4033);   // a studio: overhead and side softboxes
@@ -207,8 +226,8 @@ vec3 brdf(vec3 n, vec3 l, vec3 v) {                      // fit.py's ggx(), worl
   vec3 h = normalize(l + v); float a = max(uRough * uRough, 1e-4), a2 = a * a, ch = dot(n, h);
   float d = a2 / (PI * pow(ch * ch * (a2 - 1.0) + 1.0, 2.0));
   float g = 2.0 * ci * co / (co * sqrt(ci * ci * (1.0 - a2) + a2) + ci * sqrt(co * co * (1.0 - a2) + a2));
-  vec3 f0 = mix(vec3(0.04), uBase, uMetal), F = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
-  return d * g * F / (4.0 * ci * co) + (1.0 - uMetal) * (1.0 - F) * uBase / PI;
+  vec3 f0 = mix(vec3(0.04), base, uMetal), F = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
+  return d * g * F / (4.0 * ci * co) + (1.0 - uMetal) * (1.0 - F) * base / PI;
 }
 vec2 envBRDF(float r, float nv) { vec4 q = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
   float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return vec2(-1.04, 1.04) * a + q.zw; }
@@ -223,13 +242,14 @@ float shade() {
   return s / 9.0;
 }
 void main() {
+  base = uBase * texture(uTex, vUV).rgb;
   vec3 n = normalize(vNrm), v = normalize(uEye - vPos);
   if (dot(n, v) < 0.0) n = normalize(n - 2.0 * dot(n, v) * v);
   float nl = max(dot(n, uL), 0.0), nv = clamp(dot(n, v), 1e-4, 1.0);
   vec3 lamp = brdf(n, uL, v) * uE * nl * shade();
-  vec3 f0 = mix(vec3(0.04), uBase, uMetal); vec2 ab = envBRDF(uRough, nv); vec3 sp = f0 * ab.x + ab.y;
+  vec3 f0 = mix(vec3(0.04), base, uMetal); vec2 ab = envBRDF(uRough, nv); vec3 sp = f0 * ab.x + ab.y;
   vec3 r = 2.0 * nv * n - v;
-  vec3 amb = (1.0 - uMetal) * uBase * skyIrr(n) * (1.0 - sp) + mix(skyRad(r), skyIrr(n), uRough) * sp;
+  vec3 amb = (1.0 - uMetal) * base * skyIrr(n) * (1.0 - sp) + mix(skyRad(r), skyIrr(n), uRough) * sp;
   vec3 c = srgb(aces((lamp + uSky * amb) * uExp));
   float al = 1.0;
   if (uGround == 1) { float d = length(vPos.xy - uC.xy) / uFade; al = clamp(1.0 - d * d, 0.0, 1.0) * 0.92; }
@@ -249,7 +269,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
     const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
     const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
-    gl.bindAttribLocation(p, 0, "aPos"); gl.bindAttribLocation(p, 1, "aNrm"); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, "aPos"); gl.bindAttribLocation(p, 1, "aNrm"); gl.bindAttribLocation(p, 2, "aUV"); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
@@ -273,12 +293,24 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, smFb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smTex, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const picture = (src, w, h) => {                 /* a colour picture on texture unit 1: sRGB in the file, linear in the shader */
+      const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);              // glTF: UV (0, 0) is the picture's top-left
+      if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0); return tx;
+    };
+    const white = picture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    let tex = null, texInfo = null;
 
     function upload(m) {
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-      const b = (data, loc) => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); return buf; };
+      const b = (data, loc, size = 3) => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); return buf; };
       const bufs = [b(m.positions, 0), b(m.normals, 1)], ib = gl.createBuffer();
+      if (m.uvs) bufs.push(b(m.uvs, 2, 2));                        // without UVs attribute 2 stays off: every point reads (0, 0)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
       return { vao, n: m.indices.length, free() { gl.deleteVertexArray(vao); bufs.forEach(x => gl.deleteBuffer(x)); gl.deleteBuffer(ib); } };
@@ -290,6 +322,14 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
       center = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]; zmin = mn[2]; radius = 0;
       for (let i = 0; i < p.length; i += 3) radius = Math.max(radius, Math.hypot(p[i] - center[0], p[i + 1] - center[1], p[i + 2] - center[2]));
       geo = upload(m);
+      if (tex) { gl.deleteTexture(tex); tex = null; } texInfo = null;
+      if (m.uvs && m.picture && typeof createImageBitmap === "function") {
+        createImageBitmap(new Blob([m.picture.bytes], { type: m.picture.mime }), { premultiplyAlpha: "none", colorSpaceConversion: "none" }).then(bmp => {
+          if (mesh !== m) return;                                  // another object was opened while this one decoded
+          tex = picture(bmp); texInfo = { width: bmp.width, height: bmp.height }; dirty = true;
+          if (opts.onPicture) opts.onPicture(texInfo);
+        }).catch(e => { if (mesh !== m) return; texInfo = { error: String(e && e.message || e) }; if (opts.onPicture) opts.onPicture(texInfo); });
+      }
       const g = 6 * radius, z = zmin - 0.002 * radius;
       ground = upload({ positions: new Float32Array([center[0] - g, center[1] - g, z, center[0] + g, center[1] - g, z, center[0] + g, center[1] + g, z, center[0] - g, center[1] + g, z]),
         normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
@@ -331,11 +371,14 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
       gl.uniform1f(u.uE, S.lampE); gl.uniform1f(u.uSky, S.sky); gl.uniform1f(u.uExp, S.exposure); gl.uniform1f(u.uFade, 4.5 * radius);
       gl.uniform1f(u.uShadowOn, S.shadows ? 1 : 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, smTex); gl.uniform1i(u.uShadow, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, white); gl.uniform1i(u.uTex, 1);
       if (S.ground) {
         gl.uniform1i(u.uGround, 1); gl.uniform3fv(u.uBase, [0.18, 0.18, 0.18]); gl.uniform1f(u.uRough, 0.85); gl.uniform1f(u.uMetal, 0);
         gl.depthMask(false); gl.bindVertexArray(ground.vao); gl.drawElements(gl.TRIANGLES, ground.n, gl.UNSIGNED_INT, 0); gl.depthMask(true);
       }
       gl.uniform1i(u.uGround, 0); gl.uniform3fv(u.uBase, mat.base); gl.uniform1f(u.uRough, mat.rough); gl.uniform1f(u.uMetal, mat.metal);
+      if (tex) gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(geo.vao); gl.drawElements(gl.TRIANGLES, geo.n, gl.UNSIGNED_INT, 0);   // no culling: files from other tools may wind either way
       gl.bindVertexArray(null);
       if (dirsBuf) {
@@ -391,7 +434,7 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
     return {
       state: S, set, setMesh, setDirs,
       setMaterial(m) { mat = { ...mat, ...m, base: (m.base || mat.base).map(Number) }; dirty = true; },
-      material: () => mat, mesh: () => mesh,
+      material: () => mat, mesh: () => mesh, picture: () => texInfo,
       png: () => canvas.toDataURL("image/png"),
       destroy() { cancelAnimationFrame(raf); },
     };

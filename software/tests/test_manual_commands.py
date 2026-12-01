@@ -94,9 +94,9 @@ def quoted_paths(text: str) -> set[str]:
     return paths
 
 
-MADE_BY_THE_BUILDER = ("phases/",)        # photos, measurements and results the builder adds while building
-TO_BE_WRITTEN = {"software/src/opengonio/scan/texture.py", "software/tests/test_texture.py",   # M36.1: the texture tool
-                 "paper/xr/protocol.md"}                                                       # M53.2: the study protocol
+# photos, measurements and results the builder adds while building; what `scripts/paper_submit.sh` writes (git-ignored)
+MADE_BY_THE_BUILDER = ("phases/", "paper/build/submission")
+TO_BE_WRITTEN = {"paper/xr/protocol.md"}                                                       # M53.2: the study protocol
 
 
 def test_every_repository_file_the_manual_names_exists():

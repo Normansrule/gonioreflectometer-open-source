@@ -1,6 +1,6 @@
 # Platforms
 
-What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each line was checked. "Expected" means the code path exists and has not been run on that system. Nothing on this page was run on a real phone, a Mac or a Windows laptop by the author.
+What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each line was checked. "Expected" means the code path exists and has not been run on that system. "GitHub" means GitHub's own Windows, macOS or Linux machine ran it in a workflow: no boards, no camera, no screen. Nothing was run on a real phone, or on any computer with the machine attached.
 
 ## What runs where
 
@@ -8,11 +8,11 @@ What runs on Windows, macOS, Linux, iPhone or iPad and Android, and how each lin
 |---|---|---|---|---|---|
 | Website (12 pages) | yes | yes | yes | yes | yes |
 | Website on the home screen, and without a network (pages opened once are kept) | Chrome: checked | expected | Chrome: checked | expected: not run in Safari | expected: Chrome's engine, checked on a desktop |
-| Simulator, analysis, fit, 3D scan tools, physics twin (`opengonio …`) | expected | expected | yes | no Python: use the website | no Python: use the website |
-| Control app in a browser (`opengonio app`) | expected | expected | yes | as a remote over Wi-Fi (`opengonio app --lan`, pair with the QR code) | same |
-| Control app as a program, no Python (zip from the GitHub release) | `OpenGonio.exe`: starts on GitHub's Windows machine | `OpenGonio.app`: built, start not yet run | `./OpenGonio`: starts on GitHub's Linux machine | – | – |
+| Simulator, analysis, fit, 3D scan tools, physics twin (`opengonio …`) | GitHub: tests pass | GitHub: tests pass | yes | no Python: use the website | no Python: use the website |
+| Control app in a browser (`opengonio app`) | GitHub: its tests pass; no browser opened there | same | yes | as a remote over Wi-Fi (`opengonio app --lan`, pair with the QR code) | same |
+| Control app as a program, no Python (zip from the GitHub release) | `OpenGonio.exe` (76 MB zip): GitHub: starts, answers, simulates a move | `OpenGonio.app` (161 MB zip): GitHub: the same | `./OpenGonio` (107 MB zip): GitHub: the same | – | – |
 | Control app on the website (`docs/app`, Python in the browser) | yes | yes | yes | `[TBD]`: loads a Python runtime; memory on a phone not measured | `[TBD]`, same |
-| Board set-up (`opengonio controller …`, `opengonio hub …`) | expected, no Ubuntu needed | expected | yes (stand-in boards only) | – | – |
+| Board set-up (`opengonio controller …`, `opengonio hub …`) | GitHub: tests and dry runs pass; no board flashed; no Ubuntu needed | GitHub: the same | yes (stand-in boards only) | – | – |
 | Drive the machine over USB | expected (`COM…` ports) | expected (`/dev/cu.usbmodem…`) | designed on it (`/dev/ttyACM…`) | through the laptop only | through the laptop only |
 | Camera with locked exposure | DirectShow path; exposure in powers of two | `[TBD]`: expected to refuse, see limits | `v4l2-ctl` with read-back | – | – |
 | AR / VR trainer (`xr.html`) | page view; headset browsers untested | page view | page view | page view only: no WebXR [@X17] | page view; WebXR in part [@X17], phone AR untested |
@@ -62,14 +62,13 @@ Every `opengonio …` command of the manual is then typed the same way. Lines th
 
 ## How it was checked
 
-| Check | Where it ran | Result (2026-11-30) |
+| Check | Where it ran | Result |
 |---|---|---|
-| Software tests | Linux, Python 3.11, 3.12 and 3.13 | 397 pass on each |
-| Software tests on the oldest Python the package declares (3.10) | `platforms` workflow | not run yet |
-| Same tests with an ASCII-only console and file encoding (stand-in for a Windows code page) | Linux | 397 pass; found and fixed: 93 text reads and writes without `encoding="utf-8"`, one command that crashed on `→` |
-| Software tests on Windows and macOS | `platforms` workflow (new) | not run yet: its first run on GitHub decides |
-| Packed app starts and answers | `desktop` workflow | Windows and Linux: pass; macOS: start step added, not run yet |
-| Physics twin inside the packed app | local Linux build | one plan and one move simulated; Windows and macOS: reported by the workflow, not run yet |
+| Software tests | Linux, Python 3.11, 3.12 and 3.13 | 417 pass on each |
+| Software tests on Windows, macOS and the oldest declared Python | `platforms` workflow on GitHub, 2026-12-01, commit `0fabc8b` | 382 of 382 pass on each: Windows (Python 3.12), macOS on Apple silicon (3.12), Ubuntu with Python 3.10. First run, nothing skipped |
+| The commands a builder types, on Windows and macOS | same run | `controller flash`, `controller settings` and `controller test` as dry runs, `doctor`, `twin params`, a simulated capture, `verify`, `curve`: all end without error through a pipe |
+| Same tests with an ASCII-only console and file encoding (stand-in for a Windows code page) | Linux | 417 pass; found and fixed: 93 text reads and writes without `encoding="utf-8"`, one command that crashed on `→` |
+| Packed app starts, answers and simulates one move with the physics twin | `desktop` workflow on GitHub, same commit | pass on Windows, macOS and Linux (`app answers: sim mirror`; `physics twin: one move simulated, 3.33 s`). Both are now required for the build |
 | Every page and the app at 320, 393 and 412 px wide and 740 × 360 (touch, phone user agent) | Chrome device emulation | no sideways scroll; no form field under 16 px; every link and button ≥ 24 px (one hidden file input is reached through its label) |
 | Trainer: one finger turns, two fingers zoom, the page does not scroll under the gesture | Chrome touch emulation | pass |
 | Website without a network: first visit, reload offline, a page never opened, pages opened before, a page changed on the server, a server that answers after 20 s | Chrome, phone size | saved pages open offline; a changed page is shown new when online; the slow server costs 4 s, not 20 s |
