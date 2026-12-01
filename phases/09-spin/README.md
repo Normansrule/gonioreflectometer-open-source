@@ -44,8 +44,9 @@ Tick the boxes; `make done id=M27.1`.
 
 #### Do
 
-1. `installed_phase: 9`; `opengonio home`.
-2. Mirror on the platter: `opengonio repeat M1 --at 0 --away 90 --n 20`.
+1. `installed_phase: 9` in `software/config/machine.yaml`; `opengonio home` (all four axes find their switches).
+2. Mirror on the platter; laser and wall as in M16.3.
+3. `opengonio repeat M1 --at 0 --away 90 --n 20`: the platter turns away and comes back 20 times; after each return type the spot's distance from the mark in mm, Enter.
 
 #### Verify
 
@@ -84,16 +85,17 @@ Max/min ratio and brightest M1 in phases/09-spin/design.md → Results.
 
 ### M28.2 Anisotropic set
 
-**Time** 10 min (+ ~1.5 h unattended) · **Needs** same swatch
+**Time** 10 min (+ 1 h 40 min run) · **Needs** same swatch
 
 #### Do
 
-1. `opengonio capture anisotropic --step 15 --phi-step 30 --out data/aniso_brushed`
-2. `opengonio verify data/aniso_brushed`
+1. Why: a brushed surface looks different when it is turned in its own plane. The light direction then needs two angles and the view two more: four in all, against three for an even surface.
+2. `opengonio capture anisotropic --step 15 --phi-step 30 --out data/aniso_brushed`: 1204 poses, 1 h 40 min at 5 s per pose. Don't touch the machine.
+3. `opengonio verify data/aniso_brushed`
 
 #### Verify
 
-- [ ] PASS, or WARN with only `saturated` ≤ 5 % of shots.
+- [ ] `result` PASS, or WARN with only `saturated` ≤ 5 % of shots.
 
 #### Record
 
@@ -106,6 +108,7 @@ Tick the boxes; `make done id=M28.2`.
 #### Do
 
 1. `opengonio curve data/aniso_brushed && opengonio fit data/aniso_brushed`
+2. The fit's model has no direction in the surface (it is isotropic). Compare its `rms_pct_of_peak` with the plastic's from M26.3.
 
 #### Verify
 

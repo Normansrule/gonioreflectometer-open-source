@@ -1187,12 +1187,17 @@ milestones:
     - paper 360° protractor (any free printable, printed on TLS-08) taped on the drum top
     - a fixed pointer (tape on the post)
     do:
-    - '`opengonio move M3=0`, `M3=90`, `M3=-90`; read the protractor against the pointer.'
+    - 'Why: the software turns the table by counting motor steps. This checks that a commanded 90° is 90° on the table.'
+    - Tape the protractor on the drum top, its centre on the table's axis. Tape a pointer to the post so its tip sits just above the protractor's scale.
+    - '`opengonio move M3=0` (every `move` homes first, then turns; it prints nothing when it is done). Turn the protractor under the pointer until it reads 0, then tape it down.'
+    - '`opengonio move M3=90`: read the pointer. `opengonio move M3=-90`: read it again.'
     verify:
-    - Each within ±0.5°.
+    - Each reading 90 ± 0.5° from the 0 mark, one to each side.
     fail:
-    - 'Scaled error: `M3.gear_ratio` = 100 / 20 = 5 only with the printed 100T pulley.'
-    record: Readings in design.md.
+    - 'Both readings off in proportion (for example 88 each way): `axes.M3.gear_ratio` in `software/config/machine.yaml` is 100 / 20 = 5 only with the printed 100T pulley on a 20T motor pulley; count the
+      teeth.'
+    - 'Readings change from one try to the next: belt slack or a pulley grub screw not on the shaft''s flat; tighten, then repeat.'
+    record: Both readings in phases/05-table/design.md → Results.
   - id: M16.3
     title: Repeatability
     time: 45 min
@@ -1215,11 +1220,14 @@ milestones:
     needs:
     - M4 and M3 built
     do:
-    - '`opengonio move M4=60 M3=30`'
-    - '`opengonio move M4=10`'
+    - 'Why: the lamp arm must not reach the camera. The software checks every pose before it moves and refuses the ones outside the arm''s range.'
+    - '`opengonio check-pose M4=60 M3=30` (nothing moves): prints `"safe": true` and `clearance_mm`.'
+    - '`opengonio move M4=60 M3=30`: it homes, then arm and table move together.'
+    - '`opengonio move M4=10`: it homes, then refuses.'
     verify:
-    - First move runs.
-    - 'Second prints `refused: M4=10.0 outside [20.0, 324.0]` and nothing moves.'
+    - '`check-pose` prints `"safe": true`.'
+    - After the first move the table reads 30° on the protractor of M16.2 and the arm stands 60° from the camera.
+    - 'The second prints `refused: M4=10.0 outside [20.0, 324.0]` and the arm stays at its home position.'
     record: Commit `make publish m="M16 table done"`.
 - id: M17
   stage: 06-camera-light
@@ -1270,35 +1278,54 @@ milestones:
     needs:
     - printed 1 mm grid
     do:
-    - 'Grid at the zero point. Live view: Windows *Camera* app (or `guvcview` on Linux).'
-    - Turn the lens for the sharpest grid; lock it with the M12 lock ring.
+    - Grid at the zero point, facing the camera, room lights on.
+    - '`opengonio frame --watch 120 --out data/frames/focus.png` prints `sharpness` once a second for two minutes, then saves one picture. Nothing moves; the motor board is not needed.'
+    - 'Turn the lens slowly while the numbers run: `sharpness` rises, peaks and falls. Go back to the peak (the line ends in `best`, or its number is close to `best so far`).'
+    - Hold the lens and tighten the M12 lock ring; the number must not drop.
+    - 'Open `data/frames/focus.png` at 100 % zoom. To watch the picture itself while turning, use the Windows *Camera* app (or `guvcview` on Linux) first and close it before `opengonio frame`: one program
+      at a time can use the camera.'
     verify:
     - 1 mm lines resolved across the whole image.
-    record: Image as `phases/06-camera-light/focus.jpg`.
+    record: Copy `data/frames/focus.png` to `phases/06-camera-light/focus.png`.
+    fail:
+    - '`camera: camera 0 did not open`: another program holds the camera, or `camera.index` in `software/config/machine.yaml` is the laptop''s own camera (M17.1).'
+    - '`camera: exposure not applied …`: the camera kept its automatic exposure; see M17.5.'
+    - '`sharpness` hardly changes while you turn: the grid is not in the middle third of the picture.'
   - id: M17.4
     title: Centre
     time: 15 min
     needs:
     - table centre mark
     do:
-    - Image the table centre mark; find its pixel position (any image viewer).
+    - Table centre mark in view at the zero point, room lights on.
+    - '`opengonio frame --out data/frames/centre.png`'
+    - 'Open `data/frames/centre_centre.png`: the middle 201 × 201 pixels of the picture, magnified 4 ×. The square reaches 15 px (0.5 mm) to each side of the image centre; the four lines point at it.'
     verify:
-    - Within ±15 px of the image centre (= ±0.5 mm).
+    - The middle of the mark lies inside the square (within ±15 px of the image centre = ±0.5 mm).
     fail:
-    - 'Off-centre: shim the camera board on its standoffs (paper or tape layers), or the plate''s clamp on the pillar.'
-    record: Offset (px) in design.md.
+    - 'Outside the square: shim the camera board on its standoffs (paper or tape layers), or move the plate''s clamp on the pillar; then a new picture (`opengonio frame --out data/frames/centre.png --overwrite`).'
+    - 'Mark not in the crop at all: it is more than 100 px (3 mm) off; find it in `data/frames/centre.png`.'
+    record: 'Offset (px) in design.md: in the crop, 4 pixels are 1 camera pixel.'
   - id: M17.5
     title: Lock exposure and colour
     time: 30 min
     needs:
     - CAL-01 PTFE in its holder (or CAL-07 grey card if you bought it)
     do:
-    - Lock exposure, gain, white balance (`v4l2-ctl` lines in `software/src/opengonio/camera/uvc.py`).
-    - Two frames of the PTFE tile 60 s apart.
+    - 'Why: a camera on automatic changes its own brightness, and then no two pictures can be compared. The software sets the exposure (`camera.exposure_ms` in `software/config/machine.yaml`), gain 0 and
+      white balance 5000 K before every picture, and reads them back from the camera.'
+    - PTFE tile at the zero point under steady room light (no sun on it).
+    - '`opengonio frame --out data/frames/lock1.png`; wait 60 s; `opengonio frame --out data/frames/lock2.png`.'
+    - Each prints `camera` (the values the camera reports back), `centre_mean` (brightness of the middle third, 0 to 255) and `saturated_pct`.
+    - 'On Windows the camera takes exposure in steps of a factor 2 (… 7.8, 15.6, 31.3 ms): `camera` → `exposure_ms` is the one applied. Write that value into `machine.yaml`.'
     verify:
-    - Mean grey of the two frames differs < 1 %.
+    - '`centre_mean` of the two pictures differs < 1 %.'
+    - 'Neither command ends in `camera: …`.'
     fail:
-    - 'Drifts: auto exposure still on; `v4l2-ctl -l` and set `auto_exposure=1`.'
+    - 'Drifts on Linux: auto exposure still on; `v4l2-ctl -l` and set `auto_exposure=1`.'
+    - '`camera: exposure not applied …` (Windows) or `camera: … could not set manual exposure/gain` (Linux): this camera does not take a manual exposure through this system. On a Mac that is expected (wiki
+      page Platforms).'
+    - '`camera` lists `not_applied` with white balance or gain: brightness still compares; colour may shift. Note which.'
     record: Locked values into `machine.yaml` → `camera:` (`exposure_ms`); commit.
 - id: M18
   stage: 06-camera-light
@@ -1341,12 +1368,17 @@ milestones:
     - TLS-05 temperature probe
     - '`installed_phase: 6`'
     do:
-    - '`opengonio light on`; wait 10 min; `opengonio light off`. Repeat on/off 5 ×.'
+    - 'Why: the lamp is switched by the motor board''s heater output. This checks the switch, and that the LED stays cool enough on its heatsink.'
+    - Temperature probe on the COB's case, as close to the LED as it reaches.
+    - '`opengonio light on` (the command returns at once; the lamp stays on).'
+    - Wait 10 min, read the temperature, `opengonio light off`.
+    - Then on and off 5 ×, a few seconds apart.
     verify:
     - Lamp follows every command.
     - COB case ≤ 70 °C after 10 min.
     fail:
     - 'Lamp always on: driver −Vin on GND instead of HE `−` (the terminal marked IO23). Never lights: −Vin on HE `+`, or +Vo / −Vo swapped.'
+    - 'Above 70 °C: switch off. Thermal tape (LSR-04) missing or not pressed flat between COB and heatsink (M18.1).'
     record: Temperature in phases/06-camera-light/design.md → Results.
   - id: M18.3
     title: Warm-up time
@@ -1356,12 +1388,19 @@ milestones:
     - PTFE tile or grey card
     - room dark
     do:
-    - '`opengonio capture warmup --minutes 10 --out data/warmup`'
-    - Set `lights.white.warmup_s` in `machine.yaml` to the printed value.
+    - 'Why: an LED dims a little as it heats. The software waits `warmup_s` after switching the lamp on before it measures; this finds that time.'
+    - Lamp cold (off for 10 min). PTFE tile or grey card at the zero point, room dark.
+    - '`opengonio capture warmup --minutes 10 --out data/warmup`: it homes, moves to 45:0 (lamp 45° from the camera, sample facing the camera), switches the lamp on, takes a picture every 10 s for 10 min
+      and switches the lamp off.'
+    - It prints `settle_s` (from this time on every picture stays within 0.5 % of the last one), `change_pct` (first picture against the last) and the line to set.
+    - Set `lights.white.warmup_s` in `software/config/machine.yaml` to the value in the printed `set` line.
+    - 'Then one picture with the lamp on (the machine is still at 45:0): `opengonio light on`, wait `warmup_s`, `opengonio frame --out data/frames/ptfe_lamp.png`, `opengonio light off`.'
     verify:
     - '`settle_s` ≤ 300.'
+    - '`saturated_pct` is 0 on the lamp picture: a clipped white tile cannot be the white reference (M23.1).'
     fail:
     - 'Longer: thermal pad missing or driver current too high (check LSR-02 is the 350 mA part).'
+    - '`saturated_pct` above 0: halve `camera.exposure_ms` and take the lamp picture again. Every calibration of stage 07 must use the final value.'
     record: '`settle_s`, `change_pct` in design.md; commit.'
 - id: M19
   stage: 06-camera-light
@@ -1459,11 +1498,20 @@ milestones:
     needs:
     - acrylic sheet or flat LEGO plate
     do:
-    - Clamp it.
-    - '`opengonio capture inplane --step 10 --out data/plastic`; `opengonio verify data/plastic`; `opengonio curve data/plastic`.'
+    - Clamp the acrylic sheet or LEGO plate flat on the table, room dark.
+    - '`opengonio plan inplane --step 10` prints what the run will do: 78 poses, 6.5 min at 5 s per pose.'
+    - '`opengonio capture inplane --step 10 --out data/plastic` (do not touch the machine until it has finished).'
+    - '`opengonio verify data/plastic`'
+    - '`opengonio curve data/plastic`; open `data/plastic/curve.svg`.'
+    - 'A glossy surface throws a narrow bright spot toward the mirror direction: each curve has a peak where paper (M20.1) was flat.'
     verify:
     - Each θi curve peaks at θr = θi ± 10° (chart).
+    - '`lamp_drift_pct` within ±2.'
     record: '`curve.csv` + `curve.svg` → `phases/06-camera-light/plastic_*`; commit.'
+    wait: 7 min run
+    fail:
+    - '`result` WARN with `saturated` shots: the peak clips at this exposure. Those rows read `clipped` in the `valid` column of `curve.csv` and carry no value; the peak position still shows.'
+    - '`refused: data/plastic already holds a run`: choose another `--out`, or add `--overwrite` (the old run is moved aside).'
 - id: M21
   stage: 07-calibrate
   title: Dark box
@@ -1506,12 +1554,17 @@ milestones:
     needs:
     - room dark (drape closed if built)
     do:
-    - '`opengonio capture dark`'
-    - '`opengonio calibrate dark data/dark`'
+    - 'Why: with the lamp off the camera still reports a few counts (its own offset plus leftover room light). They are subtracted from every later picture.'
+    - Room dark as in M21.2.
+    - '`opengonio capture dark` (homes, moves to 45:0, takes 5 pictures with the lamp off into `data/dark`).'
+    - '`opengonio calibrate dark data/dark` prints `dark_counts` and saves it to `software/config/calibration.yaml`.'
+    - '`opengonio calibrate show` lists every calibration value, its date, and what is stale or not measured yet.'
     verify:
     - '`opengonio calibrate show` lists `dark_counts` < 10 with today''s date.'
     fail:
     - 'High: light leak or camera gain not locked (M17.5).'
+    - '`refused: … was captured with the lamp … on`: that folder is not a dark run; use `opengonio capture dark`.'
+    - '`refused: data/dark already holds a run`: add `--overwrite` (the old run is moved aside).'
     record: Commit `software/config/calibration.yaml`.
 - id: M22
   stage: 07-calibrate
@@ -1526,12 +1579,17 @@ milestones:
     - PTFE at the zero point
     - M21.3 done
     do:
-    - '`opengonio capture linearity`'
-    - '`opengonio calibrate linearity data/linearity`'
+    - 'Why: the camera does not report brightness in proportion to light: its pictures are encoded for screens. Pictures of the same white tile at 2, 4, 8, 16, 32 and 64 ms give the curve; its exponent
+      `gamma` turns counts back into light.'
+    - PTFE at the zero point, room dark.
+    - '`opengonio capture linearity` (lamp on, one picture per exposure, into `data/linearity`).'
+    - '`opengonio calibrate linearity data/linearity` prints `gamma`, `r2` (how well a power law fits; 1 = exactly) and `points_used` (exposures whose picture is neither clipped nor near the dark level).'
     verify:
     - '`r2` ≥ 0.995 and `gamma` between 0.9 and 2.6; `points_used` ≥ 4.'
     fail:
-    - '`points_used` < 3: change `--exposures` so the brightest is just below saturation (e.g. `--exposures 1 2 4 8 16 32`).'
+    - '`refused: need >= 3 exposures between dark and saturation`, or `points_used` < 4: change `--exposures` so the brightest is just below saturation (e.g. `--exposures 1 2 4 8 16 32`).'
+    - '`refused: usable exposures span less than 4x`: widen the series the same way.'
+    - '`refused: brightness does not rise with exposure`: the lamp is off, or the camera ignores the exposure (M17.5).'
     record: '`gamma`, `r2` in design.md; commit `calibration.yaml`.'
   - id: M22.2
     title: Angle offset
@@ -1560,37 +1618,50 @@ milestones:
     needs:
     - CAL-01 PTFE in CAL-06a holder
     do:
-    - '`opengonio capture white`'
-    - '`opengonio calibrate white data/white --rho 0.99` (ρ from the PTFE datasheet).'
+    - 'Why: a PTFE tile reflects almost all light, evenly in every direction. Its brightness at 45:0 becomes the unit: every later sample is expressed against it, as a Bidirectional Reflectance Distribution
+      Function (BRDF) value in 1/sr.'
+    - 'PTFE in its holder at the zero point, room dark. Dark level (M21.3) and camera response (M22.1) first: the white value is stored with both applied.'
+    - '`opengonio capture white` (homes, 45:0, lamp on, waits `warmup_s`, 5 pictures into `data/white`).'
+    - '`opengonio calibrate white data/white --rho 0.99` (ρ: the tile''s reflectance from the PTFE datasheet). It prints what it stored; `rho_source` reads `assumed (datasheet nominal, not a certificate)`.'
     verify:
     - '`calibrate show` lists `white` with today''s date and `exposure_ms` = your locked exposure.'
     record: Commit `calibration.yaml`.
+    fail:
+    - '`refused: white reference has clipped pixels`: lower `camera.exposure_ms`, then M21.3, M22.1 and this step again.'
+    - '`refused: white reference is no brighter than the dark level`: the lamp did not light (M18.2).'
   - id: M23.2
     title: PTFE check
     time: 20 min
     needs:
     - PTFE still mounted
     do:
-    - '`opengonio capture inplane --step 10 --out data/ptfe`; `opengonio curve data/ptfe`.'
+    - 'Why: measured against itself, the white tile must come out at ρ / π = 0.99 / π = 0.315 per steradian at every angle. Where it does not, the geometry or the light is off.'
+    - '`opengonio capture inplane --step 10 --out data/ptfe` (78 poses, 6.5 min at 5 s per pose).'
+    - '`opengonio curve data/ptfe`; open `data/ptfe/curve.csv` in a spreadsheet.'
+    - Read the column `brdf_per_sr` in the rows where `theta_i` ≤ 60 and `theta_r` ≤ 60.
     verify:
     - '`brdf_per_sr` = 0.315 ± 5 % for θi ≤ 60°, θr ≤ 60° (0.99 / π).'
     fail:
     - 'Falls with θi: lamp spot smaller than the sample at grazing angles — check the aperture in LSR-05.'
     - 'Uniformly off: exposure changed since `calibrate white`; redo M23.1.'
     record: Min / max `brdf_per_sr` in design.md.
+    wait: 7 min run
   - id: M23.3
     title: Reciprocity
     time: 30 min
     needs:
     - matte swatch (card or paper)
     do:
+    - 'Why: swapping the light and the camera must give the same value (Helmholtz reciprocity). An angle error or stray light breaks it.'
+    - Matte swatch clamped flat, room dark.
     - '`opengonio capture inplane --step 10 --out data/matte`; `opengonio curve data/matte`.'
-    - Compare rows (θi, θr) = (30, 50) and (50, 30).
+    - In `data/matte/curve.csv` find the row with `theta_i` = 30, `theta_r` = 50 and the row with `theta_i` = 50, `theta_r` = 30. Compare their `brdf_per_sr`.
     verify:
     - The two `brdf_per_sr` values agree within 5 %.
     fail:
     - 'Larger: angle calibration (M22.2) or stray light (M21.2).'
     record: Both values in design.md; commit.
+    wait: 7 min run
 - id: M24
   stage: 07-calibrate
   title: First game material
@@ -1603,19 +1674,24 @@ milestones:
     needs:
     - glossy plastic swatch
     do:
-    - '`opengonio capture inplane --step 5 --out data/swatch`'
-    - '`opengonio verify data/swatch`; `opengonio curve data/swatch`'
+    - Glossy plastic swatch clamped flat, room dark.
+    - '`opengonio capture inplane --step 5 --out data/swatch` (279 poses, 23 min at 5 s per pose; do not touch the machine).'
+    - '`opengonio verify data/swatch`'
+    - '`opengonio curve data/swatch`'
     verify:
     - '`result` PASS (or WARN with only `saturated` ≤ 5 % of shots).'
     - '`curve.csv`: `brdf_per_sr` filled on every unsaturated row.'
     record: Tick the boxes; `make done id=M24.1`.
+    wait: 23 min run
   - id: M24.2
     title: Fit
     time: 10 min
     needs:
     - M24.1
     do:
-    - '`opengonio fit data/swatch`; open `data/swatch/fit.svg`.'
+    - '`opengonio fit data/swatch` prints `base_color`, `roughness` and `metallic` (the three numbers a game engine''s material takes), `rms_pct_of_peak` (distance between model and measured points, in
+      % of the highest point) and `holdout` (the same distance on every 5th row, which the fit did not use).'
+    - It writes `data/swatch/fit.json` and `data/swatch/fit.svg`. Open the picture.
     verify:
     - '`rms_pct_of_peak` < 10.'
     - Fitted lines pass through the dots around each peak.
@@ -1629,8 +1705,10 @@ milestones:
     - Blender (free), Unreal or Unity
     - photo of the swatch at θi = 40°
     do:
-    - 'New material with the values under `engines` in `fit.json` (Blender: Principled BSDF Base Color, Roughness, Metallic).'
-    - Plane + point light at 40° from the normal, camera at the mirror angle; render.
+    - 'Open `data/swatch/fit.json` → `engines`: the same three numbers under the names each program uses (Blender, Unreal, Unity).'
+    - 'Blender: new material, Principled BSDF; Base Color, Roughness, Metallic from the entry `glTF / Blender Principled BSDF`.'
+    - Plane + point light at 40° from the plane's normal, camera at the mirror angle (40° on the other side); render.
+    - 'Without Blender: `opengonio render data/swatch` writes `material.glb` and `material.png` (the material on a ball); see the wiki page Rendering.'
     verify:
     - 'Side by side with the photo: highlight size and position match by eye.'
     record: '`phases/07-calibrate/render_vs_photo.png`; commit `make publish m="M24 first material"`.'
@@ -1715,9 +1793,13 @@ milestones:
     needs:
     - sample-centre mark
     do:
-    - '`opengonio move M2=-45`, capture a frame; `M2=45`, capture a frame; compare the mark position.'
+    - 'Why: when the sample tilts, the spot the camera looks at must stay in place. It does only if the sample''s surface lies on the tilt axis.'
+    - Sample-centre mark on the platter, in view; room lights on.
+    - '`opengonio move M2=-45`; `opengonio frame --out data/frames/tilt_minus.png`.'
+    - '`opengonio move M2=45`; `opengonio frame --out data/frames/tilt_plus.png`.'
+    - 'Open `data/frames/tilt_minus_centre.png` and `data/frames/tilt_plus_centre.png` side by side: each is the middle of the picture, magnified 4 × (4 crop pixels = 1 camera pixel).'
     verify:
-    - Mark moves < 15 px (0.5 mm).
+    - The mark moves < 15 px (0.5 mm) between the two.
     fail:
     - 'Larger: platter surface not on the bolt axis; move the platter on the shaft (grub) and redo.'
     record: Shift (px) in design.md; commit.
@@ -1733,21 +1815,26 @@ milestones:
     needs:
     - '`installed_phase: 8`'
     do:
-    - '`opengonio plan isotropic --step 15`'
+    - 'Why: with the tilt axis the machine can put the light anywhere over the sample, not only in the camera''s plane. The plan lists the poses before anything moves.'
+    - '`opengonio plan isotropic --step 15` prints `poses`, `minutes_at_5s_each`, the first three poses and `axes`.'
     verify:
     - '`poses` ≥ 100 and `axes` includes `M2`.'
     record: Tick the boxes; `make done id=M26.1`.
+    fail:
+    - '`axes` without `M2` and about 25 poses: `installed_phase` in `software/config/machine.yaml` is still below 8.'
   - id: M26.2
     title: Run
     time: 10 min
-    wait: ~15 min unattended
+    wait: 15 min run
     needs:
     - glossy plastic swatch on the yoke
     do:
-    - '`opengonio capture isotropic --step 15 --out data/iso_plastic` (or station job *Isotropic 15deg*).'
+    - Glossy plastic swatch on the yoke, room dark.
+    - '`opengonio capture isotropic --step 15 --out data/iso_plastic` (176 poses, 15 min at 5 s per pose; or station job *Isotropic 15deg*).'
     - Don't touch the machine until it finishes.
+    - '`opengonio verify data/iso_plastic`'
     verify:
-    - '`opengonio verify data/iso_plastic`: PASS, or WARN with only `saturated` ≤ 5 % of shots.'
+    - '`result` PASS, or WARN with only `saturated` ≤ 5 % of shots.'
     record: Tick the boxes; `make done id=M26.2`.
   - id: M26.3
     title: Fit and compare
@@ -1756,6 +1843,7 @@ milestones:
     - M24 swatch fit
     do:
     - '`opengonio curve data/iso_plastic && opengonio fit data/iso_plastic`'
+    - Compare `roughness` with the in-plane fit of the same swatch (`data/swatch/fit.json`, M24.2).
     verify:
     - Roughness within 10 % of the in-plane fit (M24.2) for the same swatch.
     fail:
@@ -1803,8 +1891,9 @@ milestones:
     needs:
     - laser + mirror
     do:
-    - '`installed_phase: 9`; `opengonio home`.'
-    - 'Mirror on the platter: `opengonio repeat M1 --at 0 --away 90 --n 20`.'
+    - '`installed_phase: 9` in `software/config/machine.yaml`; `opengonio home` (all four axes find their switches).'
+    - Mirror on the platter; laser and wall as in M16.3.
+    - '`opengonio repeat M1 --at 0 --away 90 --n 20`: the platter turns away and comes back 20 times; after each return type the spot''s distance from the mark in mm, Enter.'
     verify:
     - '`"pass": true`.'
     record: JSON in phases/09-spin/design.md → Results; commit.
@@ -1833,14 +1922,15 @@ milestones:
   - id: M28.2
     title: Anisotropic set
     time: 10 min
-    wait: ~1.5 h unattended
+    wait: 1 h 40 min run
     needs:
     - same swatch
     do:
-    - '`opengonio capture anisotropic --step 15 --phi-step 30 --out data/aniso_brushed`'
+    - 'Why: a brushed surface looks different when it is turned in its own plane. The light direction then needs two angles and the view two more: four in all, against three for an even surface.'
+    - '`opengonio capture anisotropic --step 15 --phi-step 30 --out data/aniso_brushed`: 1204 poses, 1 h 40 min at 5 s per pose. Don''t touch the machine.'
     - '`opengonio verify data/aniso_brushed`'
     verify:
-    - PASS, or WARN with only `saturated` ≤ 5 % of shots.
+    - '`result` PASS, or WARN with only `saturated` ≤ 5 % of shots.'
     record: Tick the boxes; `make done id=M28.2`.
   - id: M28.3
     title: Why it needs 4 angles
@@ -1850,6 +1940,7 @@ milestones:
     - M26.3 plastic fit
     do:
     - '`opengonio curve data/aniso_brushed && opengonio fit data/aniso_brushed`'
+    - The fit's model has no direction in the surface (it is isotropic). Compare its `rms_pct_of_peak` with the plastic's from M26.3.
     verify:
     - '`rms_pct_of_peak` for brushed ≥ 2 × the plastic''s (an isotropic model can''t fit it).'
     record: Both RMS values in design.md; commit.

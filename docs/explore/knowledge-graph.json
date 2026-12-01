@@ -702,6 +702,18 @@
    "filePath": "software/src/opengonio/fit.py"
   },
   {
+   "id": "file:software/src/opengonio/frame.py",
+   "type": "file",
+   "name": "frame.py",
+   "summary": "One picture from the measuring camera, with its locked settings, and three numbers about it.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/frame.py"
+  },
+  {
    "id": "file:software/src/opengonio/gantry/__init__.py",
    "type": "file",
    "name": "gantry (package)",
@@ -2913,6 +2925,30 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/camera/uvc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/frame.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/scan/__init__.py",
    "type": "imports",
    "direction": "forward",
@@ -2969,6 +3005,14 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/camera/uvc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/gantry/gantry.py",
    "type": "imports",
    "direction": "forward",
@@ -2994,6 +3038,30 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/gantry/fluidnc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/sim.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/imageio.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3313,14 +3381,6 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
-   "target": "file:software/src/opengonio/camera/uvc.py",
-   "type": "imports",
-   "direction": "forward",
-   "description": "",
-   "weight": 0.5
-  },
-  {
-   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/imageio.py",
    "type": "imports",
    "direction": "forward",
@@ -3418,6 +3478,14 @@
   {
    "source": "file:software/src/opengonio/fit.py",
    "target": "file:software/src/opengonio/plot.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/frame.py",
+   "target": "file:software/src/opengonio/imageio.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -5093,6 +5161,7 @@
     "class:software/src/opengonio/data/firmware/hub/main.py:ST7789",
     "file:software/src/opengonio/doctor.py",
     "file:software/src/opengonio/fit.py",
+    "file:software/src/opengonio/frame.py",
     "file:software/src/opengonio/gantry/__init__.py",
     "file:software/src/opengonio/gantry/collision.py",
     "file:software/src/opengonio/gantry/config.py",

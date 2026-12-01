@@ -62,6 +62,36 @@ def _transport(cfg, dry: bool, sim: bool = False):
     return SerialTransport(c.get("port", "auto"), int(c.get("baud", 115200)), dialect(cfg)["usb_vid"])
 
 
+def _measuring_camera(cfg, exposure_ms: float):  # pragma: no cover - needs the camera
+    """The measuring camera, opened and locked the same way for every command. Returns (camera, applied settings)."""
+    from .camera.uvc import CameraSettings, UvcCamera
+    cam = UvcCamera(int(cfg.camera.get("index", 0)), int(cfg.camera["width"]), int(cfg.camera["height"]))
+    return cam, cam.configure(CameraSettings(exposure_ms))            # read back: refuses if the camera ignores it
+
+
+def _frame(cfg, a) -> int:
+    from . import frame
+    exposure = float(cfg.camera.get("exposure_ms", 20))
+    if a.sim:
+        from .imageio import write_png as save
+        from .sim import SimCamera, parse_error
+        cam = SimCamera(cfg, _transport(cfg, False, True), a.sim, parse_error(a.sim_error), a.sim_drift, gamma=a.sim_gamma)
+        applied = {"exposure_ms": cam.exposure_ms}
+    else:  # pragma: no cover - needs the camera
+        from .imageio import save_image as save
+        cam, applied = _measuring_camera(cfg, exposure)
+    try:
+        rec = frame.take(cam, a.out, save, box=a.box, watch_s=a.watch, overwrite=a.overwrite, camera=applied, simulated=bool(a.sim))
+    except FileExistsError as exc:
+        print(exc)
+        return 1
+    finally:
+        if hasattr(cam, "close"):
+            cam.close()
+    print(json.dumps(rec, indent=1))
+    return 0
+
+
 def _scan_offline(cfg, a, cal=None) -> int:
     from .scan import demo
     from .scan.colmap import write_model
@@ -123,6 +153,7 @@ def _init(force: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     from .calibration import CalibrationError
+    from .camera.uvc import CameraSettingsError
     from .gantry.gantry import GantryError
     from .runrecord import AcquisitionError, RunExistsError
     for stream in (sys.stdout, sys.stderr):          # a console that cannot encode "°" or "→" (Windows code pages, a
@@ -136,6 +167,9 @@ def main(argv: list[str] | None = None) -> int:
     except AcquisitionError as exc:            # run stopped part-way; its manifest records why
         print(f"acquisition failed: {exc}")
         return 4
+    except CameraSettingsError as exc:         # did not open, wrong size, or kept its automatic exposure
+        print(f"camera: {exc}")
+        return 5
     except ModuleNotFoundError as exc:         # a fresh install: the serial library comes with the hardware extras
         if exc.name != "serial":
             raise
@@ -180,6 +214,12 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("plan"); pl.add_argument("kind", choices=["inplane", "mirror", "isotropic", "spin"])
     pl.add_argument("--step", type=float, default=10.0); pl.add_argument("--theta", type=float, default=30.0)
     sub.add_parser("home"); sub.add_parser("status"); sub.add_parser("sleep"); sub.add_parser("wake")
+    fr = sub.add_parser("frame", help="one picture from the camera with its locked settings: brightness, sharpness, a magnified "
+                                      "centre crop (nothing moves; stage 06)")
+    fr.add_argument("--out", default="data/frames/frame.png")
+    fr.add_argument("--watch", type=float, default=0.0, metavar="SECONDS", help="first print the sharpness once a second for this long (turn the lens to the highest)")
+    fr.add_argument("--box", type=int, default=15, metavar="PX", help="half-width of the tolerance square in the centre crop (15 px = 0.5 mm at 350 mm)")
+    fr.add_argument("--overwrite", action="store_true")
     mv = sub.add_parser("move"); mv.add_argument("pose", nargs="+")
     li = sub.add_parser("light"); li.add_argument("state", choices=["on", "off"]); li.add_argument("--name", default="white")
     sub.add_parser("panel")
@@ -366,6 +406,8 @@ def _main(argv: list[str] | None = None) -> int:
                                           "clearance_over_measuring_camera_mm": scan_view_clearance_mm(cfg)}}, indent=2))
     if a.cmd == "scan" and a.action not in ("run", "calibrate"):
         return _scan_offline(cfg, a, cal)
+    if a.cmd == "frame":                   # the camera alone: the motor board is not opened
+        return _frame(cfg, a)
     if a.cmd == "verify":
         from .verify import verify
         worst = 0
@@ -460,10 +502,8 @@ def _main(argv: list[str] | None = None) -> int:
             spec = sim_cam.spectral if a.spectral else None
         else:  # pragma: no cover - needs hardware
             if not a.no_camera:
-                from .camera.uvc import CameraSettings, UvcCamera
                 from .imageio import save_image
-                cam = UvcCamera(int(cfg.camera.get("index", 0)), int(cfg.camera["width"]), int(cfg.camera["height"]))
-                cam.configure(CameraSettings(exposure))           # read back: refuses if the camera ignores it
+                cam, _ = _measuring_camera(cfg, exposure)
                 save = save_image
             if a.spectral:
                 from .gantry.hub import Hub

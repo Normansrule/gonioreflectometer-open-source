@@ -63,16 +63,25 @@ Tick the boxes; `make done id=M17.2`.
 
 #### Do
 
-1. Grid at the zero point. Live view: Windows *Camera* app (or `guvcview` on Linux).
-2. Turn the lens for the sharpest grid; lock it with the M12 lock ring.
+1. Grid at the zero point, facing the camera, room lights on.
+2. `opengonio frame --watch 120 --out data/frames/focus.png` prints `sharpness` once a second for two minutes, then saves one picture. Nothing moves; the motor board is not needed.
+3. Turn the lens slowly while the numbers run: `sharpness` rises, peaks and falls. Go back to the peak (the line ends in `best`, or its number is close to `best so far`).
+4. Hold the lens and tighten the M12 lock ring; the number must not drop.
+5. Open `data/frames/focus.png` at 100 % zoom. To watch the picture itself while turning, use the Windows *Camera* app (or `guvcview` on Linux) first and close it before `opengonio frame`: one program at a time can use the camera.
 
 #### Verify
 
 - [ ] 1 mm lines resolved across the whole image.
 
+#### If a check fails
+
+- `camera: camera 0 did not open`: another program holds the camera, or `camera.index` in `software/config/machine.yaml` is the laptop's own camera (M17.1).
+- `camera: exposure not applied …`: the camera kept its automatic exposure; see M17.5.
+- `sharpness` hardly changes while you turn: the grid is not in the middle third of the picture.
+
 #### Record
 
-Image as `phases/06-camera-light/focus.jpg`.
+Copy `data/frames/focus.png` to `phases/06-camera-light/focus.png`.
 
 ### M17.4 Centre
 
@@ -80,19 +89,22 @@ Image as `phases/06-camera-light/focus.jpg`.
 
 #### Do
 
-1. Image the table centre mark; find its pixel position (any image viewer).
+1. Table centre mark in view at the zero point, room lights on.
+2. `opengonio frame --out data/frames/centre.png`
+3. Open `data/frames/centre_centre.png`: the middle 201 × 201 pixels of the picture, magnified 4 ×. The square reaches 15 px (0.5 mm) to each side of the image centre; the four lines point at it.
 
 #### Verify
 
-- [ ] Within ±15 px of the image centre (= ±0.5 mm).
+- [ ] The middle of the mark lies inside the square (within ±15 px of the image centre = ±0.5 mm).
 
 #### If a check fails
 
-- Off-centre: shim the camera board on its standoffs (paper or tape layers), or the plate's clamp on the pillar.
+- Outside the square: shim the camera board on its standoffs (paper or tape layers), or move the plate's clamp on the pillar; then a new picture (`opengonio frame --out data/frames/centre.png --overwrite`).
+- Mark not in the crop at all: it is more than 100 px (3 mm) off; find it in `data/frames/centre.png`.
 
 #### Record
 
-Offset (px) in design.md.
+Offset (px) in design.md: in the crop, 4 pixels are 1 camera pixel.
 
 ### M17.5 Lock exposure and colour
 
@@ -100,16 +112,22 @@ Offset (px) in design.md.
 
 #### Do
 
-1. Lock exposure, gain, white balance (`v4l2-ctl` lines in `software/src/opengonio/camera/uvc.py`).
-2. Two frames of the PTFE tile 60 s apart.
+1. Why: a camera on automatic changes its own brightness, and then no two pictures can be compared. The software sets the exposure (`camera.exposure_ms` in `software/config/machine.yaml`), gain 0 and white balance 5000 K before every picture, and reads them back from the camera.
+2. PTFE tile at the zero point under steady room light (no sun on it).
+3. `opengonio frame --out data/frames/lock1.png`; wait 60 s; `opengonio frame --out data/frames/lock2.png`.
+4. Each prints `camera` (the values the camera reports back), `centre_mean` (brightness of the middle third, 0 to 255) and `saturated_pct`.
+5. On Windows the camera takes exposure in steps of a factor 2 (… 7.8, 15.6, 31.3 ms): `camera` → `exposure_ms` is the one applied. Write that value into `machine.yaml`.
 
 #### Verify
 
-- [ ] Mean grey of the two frames differs < 1 %.
+- [ ] `centre_mean` of the two pictures differs < 1 %.
+- [ ] Neither command ends in `camera: …`.
 
 #### If a check fails
 
-- Drifts: auto exposure still on; `v4l2-ctl -l` and set `auto_exposure=1`.
+- Drifts on Linux: auto exposure still on; `v4l2-ctl -l` and set `auto_exposure=1`.
+- `camera: exposure not applied …` (Windows) or `camera: … could not set manual exposure/gain` (Linux): this camera does not take a manual exposure through this system. On a Mac that is expected (wiki page Platforms).
+- `camera` lists `not_applied` with white balance or gain: brightness still compares; colour may shift. Note which.
 
 #### Record
 
@@ -146,7 +164,11 @@ Tick the boxes; `make done id=M18.1`.
 
 #### Do
 
-1. `opengonio light on`; wait 10 min; `opengonio light off`. Repeat on/off 5 ×.
+1. Why: the lamp is switched by the motor board's heater output. This checks the switch, and that the LED stays cool enough on its heatsink.
+2. Temperature probe on the COB's case, as close to the LED as it reaches.
+3. `opengonio light on` (the command returns at once; the lamp stays on).
+4. Wait 10 min, read the temperature, `opengonio light off`.
+5. Then on and off 5 ×, a few seconds apart.
 
 #### Verify
 
@@ -156,6 +178,7 @@ Tick the boxes; `make done id=M18.1`.
 #### If a check fails
 
 - Lamp always on: driver −Vin on GND instead of HE `−` (the terminal marked IO23). Never lights: −Vin on HE `+`, or +Vo / −Vo swapped.
+- Above 70 °C: switch off. Thermal tape (LSR-04) missing or not pressed flat between COB and heatsink (M18.1).
 
 #### Record
 
@@ -167,16 +190,22 @@ Temperature in phases/06-camera-light/design.md → Results.
 
 #### Do
 
-1. `opengonio capture warmup --minutes 10 --out data/warmup`
-2. Set `lights.white.warmup_s` in `machine.yaml` to the printed value.
+1. Why: an LED dims a little as it heats. The software waits `warmup_s` after switching the lamp on before it measures; this finds that time.
+2. Lamp cold (off for 10 min). PTFE tile or grey card at the zero point, room dark.
+3. `opengonio capture warmup --minutes 10 --out data/warmup`: it homes, moves to 45:0 (lamp 45° from the camera, sample facing the camera), switches the lamp on, takes a picture every 10 s for 10 min and switches the lamp off.
+4. It prints `settle_s` (from this time on every picture stays within 0.5 % of the last one), `change_pct` (first picture against the last) and the line to set.
+5. Set `lights.white.warmup_s` in `software/config/machine.yaml` to the value in the printed `set` line.
+6. Then one picture with the lamp on (the machine is still at 45:0): `opengonio light on`, wait `warmup_s`, `opengonio frame --out data/frames/ptfe_lamp.png`, `opengonio light off`.
 
 #### Verify
 
 - [ ] `settle_s` ≤ 300.
+- [ ] `saturated_pct` is 0 on the lamp picture: a clipped white tile cannot be the white reference (M23.1).
 
 #### If a check fails
 
 - Longer: thermal pad missing or driver current too high (check LSR-02 is the 350 mA part).
+- `saturated_pct` above 0: halve `camera.exposure_ms` and take the lamp picture again. Every calibration of stage 07 must use the final value.
 
 #### Record
 
@@ -297,16 +326,26 @@ Two real materials measured and pictured. · 0/2 steps done · ~40 min hands-on 
 
 ### M20.2 Glossy plastic
 
-**Time** 20 min · **Needs** acrylic sheet or flat LEGO plate
+**Time** 20 min (+ 7 min run) · **Needs** acrylic sheet or flat LEGO plate
 
 #### Do
 
-1. Clamp it.
-2. `opengonio capture inplane --step 10 --out data/plastic`; `opengonio verify data/plastic`; `opengonio curve data/plastic`.
+1. Clamp the acrylic sheet or LEGO plate flat on the table, room dark.
+2. `opengonio plan inplane --step 10` prints what the run will do: 78 poses, 6.5 min at 5 s per pose.
+3. `opengonio capture inplane --step 10 --out data/plastic` (do not touch the machine until it has finished).
+4. `opengonio verify data/plastic`
+5. `opengonio curve data/plastic`; open `data/plastic/curve.svg`.
+6. A glossy surface throws a narrow bright spot toward the mirror direction: each curve has a peak where paper (M20.1) was flat.
 
 #### Verify
 
 - [ ] Each θi curve peaks at θr = θi ± 10° (chart).
+- [ ] `lamp_drift_pct` within ±2.
+
+#### If a check fails
+
+- `result` WARN with `saturated` shots: the peak clips at this exposure. Those rows read `clipped` in the `valid` column of `curve.csv` and carry no value; the peak position still shows.
+- `refused: data/plastic already holds a run`: choose another `--out`, or add `--overwrite` (the old run is moved aside).
 
 #### Record
 

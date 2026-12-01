@@ -99,19 +99,23 @@ M3 returns to the same spot every time (≤ 0.1°). · 0/4 steps done · ~1.8 h 
 
 #### Do
 
-1. `opengonio move M3=0`, `M3=90`, `M3=-90`; read the protractor against the pointer.
+1. Why: the software turns the table by counting motor steps. This checks that a commanded 90° is 90° on the table.
+2. Tape the protractor on the drum top, its centre on the table's axis. Tape a pointer to the post so its tip sits just above the protractor's scale.
+3. `opengonio move M3=0` (every `move` homes first, then turns; it prints nothing when it is done). Turn the protractor under the pointer until it reads 0, then tape it down.
+4. `opengonio move M3=90`: read the pointer. `opengonio move M3=-90`: read it again.
 
 #### Verify
 
-- [ ] Each within ±0.5°.
+- [ ] Each reading 90 ± 0.5° from the 0 mark, one to each side.
 
 #### If a check fails
 
-- Scaled error: `M3.gear_ratio` = 100 / 20 = 5 only with the printed 100T pulley.
+- Both readings off in proportion (for example 88 each way): `axes.M3.gear_ratio` in `software/config/machine.yaml` is 100 / 20 = 5 only with the printed 100T pulley on a 20T motor pulley; count the teeth.
+- Readings change from one try to the next: belt slack or a pulley grub screw not on the shaft's flat; tighten, then repeat.
 
 #### Record
 
-Readings in design.md.
+Both readings in phases/05-table/design.md → Results.
 
 ### M16.3 Repeatability
 
@@ -142,13 +146,16 @@ JSON in phases/05-table/design.md → Results.
 
 #### Do
 
-1. `opengonio move M4=60 M3=30`
-2. `opengonio move M4=10`
+1. Why: the lamp arm must not reach the camera. The software checks every pose before it moves and refuses the ones outside the arm's range.
+2. `opengonio check-pose M4=60 M3=30` (nothing moves): prints `"safe": true` and `clearance_mm`.
+3. `opengonio move M4=60 M3=30`: it homes, then arm and table move together.
+4. `opengonio move M4=10`: it homes, then refuses.
 
 #### Verify
 
-- [ ] First move runs.
-- [ ] Second prints `refused: M4=10.0 outside [20.0, 324.0]` and nothing moves.
+- [ ] `check-pose` prints `"safe": true`.
+- [ ] After the first move the table reads 30° on the protractor of M16.2 and the arm stands 60° from the camera.
+- [ ] The second prints `refused: M4=10.0 outside [20.0, 324.0]` and the arm stays at its home position.
 
 #### Record
 

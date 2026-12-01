@@ -57,8 +57,11 @@ Both values in phases/07-calibrate/design.md → Results.
 
 #### Do
 
-1. `opengonio capture dark`
-2. `opengonio calibrate dark data/dark`
+1. Why: with the lamp off the camera still reports a few counts (its own offset plus leftover room light). They are subtracted from every later picture.
+2. Room dark as in M21.2.
+3. `opengonio capture dark` (homes, moves to 45:0, takes 5 pictures with the lamp off into `data/dark`).
+4. `opengonio calibrate dark data/dark` prints `dark_counts` and saves it to `software/config/calibration.yaml`.
+5. `opengonio calibrate show` lists every calibration value, its date, and what is stale or not measured yet.
 
 #### Verify
 
@@ -67,6 +70,8 @@ Both values in phases/07-calibrate/design.md → Results.
 #### If a check fails
 
 - High: light leak or camera gain not locked (M17.5).
+- `refused: … was captured with the lamp … on`: that folder is not a dark run; use `opengonio capture dark`.
+- `refused: data/dark already holds a run`: add `--overwrite` (the old run is moved aside).
 
 #### Record
 
@@ -82,8 +87,10 @@ Linear brightness and true angles. · 0/2 steps done · ~1.1 h hands-on · ~1 wk
 
 #### Do
 
-1. `opengonio capture linearity`
-2. `opengonio calibrate linearity data/linearity`
+1. Why: the camera does not report brightness in proportion to light: its pictures are encoded for screens. Pictures of the same white tile at 2, 4, 8, 16, 32 and 64 ms give the curve; its exponent `gamma` turns counts back into light.
+2. PTFE at the zero point, room dark.
+3. `opengonio capture linearity` (lamp on, one picture per exposure, into `data/linearity`).
+4. `opengonio calibrate linearity data/linearity` prints `gamma`, `r2` (how well a power law fits; 1 = exactly) and `points_used` (exposures whose picture is neither clipped nor near the dark level).
 
 #### Verify
 
@@ -91,7 +98,9 @@ Linear brightness and true angles. · 0/2 steps done · ~1.1 h hands-on · ~1 wk
 
 #### If a check fails
 
-- `points_used` < 3: change `--exposures` so the brightest is just below saturation (e.g. `--exposures 1 2 4 8 16 32`).
+- `refused: need >= 3 exposures between dark and saturation`, or `points_used` < 4: change `--exposures` so the brightest is just below saturation (e.g. `--exposures 1 2 4 8 16 32`).
+- `refused: usable exposures span less than 4x`: widen the series the same way.
+- `refused: brightness does not rise with exposure`: the lamp is off, or the camera ignores the exposure (M17.5).
 
 #### Record
 
@@ -130,12 +139,19 @@ Values in real reflectance units (1/sr). · 0/3 steps done · ~1.1 h hands-on ·
 
 #### Do
 
-1. `opengonio capture white`
-2. `opengonio calibrate white data/white --rho 0.99` (ρ from the PTFE datasheet).
+1. Why: a PTFE tile reflects almost all light, evenly in every direction. Its brightness at 45:0 becomes the unit: every later sample is expressed against it, as a Bidirectional Reflectance Distribution Function (BRDF) value in 1/sr.
+2. PTFE in its holder at the zero point, room dark. Dark level (M21.3) and camera response (M22.1) first: the white value is stored with both applied.
+3. `opengonio capture white` (homes, 45:0, lamp on, waits `warmup_s`, 5 pictures into `data/white`).
+4. `opengonio calibrate white data/white --rho 0.99` (ρ: the tile's reflectance from the PTFE datasheet). It prints what it stored; `rho_source` reads `assumed (datasheet nominal, not a certificate)`.
 
 #### Verify
 
 - [ ] `calibrate show` lists `white` with today's date and `exposure_ms` = your locked exposure.
+
+#### If a check fails
+
+- `refused: white reference has clipped pixels`: lower `camera.exposure_ms`, then M21.3, M22.1 and this step again.
+- `refused: white reference is no brighter than the dark level`: the lamp did not light (M18.2).
 
 #### Record
 
@@ -143,11 +159,14 @@ Commit `calibration.yaml`.
 
 ### M23.2 PTFE check
 
-**Time** 20 min · **Needs** PTFE still mounted
+**Time** 20 min (+ 7 min run) · **Needs** PTFE still mounted
 
 #### Do
 
-1. `opengonio capture inplane --step 10 --out data/ptfe`; `opengonio curve data/ptfe`.
+1. Why: measured against itself, the white tile must come out at ρ / π = 0.99 / π = 0.315 per steradian at every angle. Where it does not, the geometry or the light is off.
+2. `opengonio capture inplane --step 10 --out data/ptfe` (78 poses, 6.5 min at 5 s per pose).
+3. `opengonio curve data/ptfe`; open `data/ptfe/curve.csv` in a spreadsheet.
+4. Read the column `brdf_per_sr` in the rows where `theta_i` ≤ 60 and `theta_r` ≤ 60.
 
 #### Verify
 
@@ -164,12 +183,14 @@ Min / max `brdf_per_sr` in design.md.
 
 ### M23.3 Reciprocity
 
-**Time** 30 min · **Needs** matte swatch (card or paper)
+**Time** 30 min (+ 7 min run) · **Needs** matte swatch (card or paper)
 
 #### Do
 
-1. `opengonio capture inplane --step 10 --out data/matte`; `opengonio curve data/matte`.
-2. Compare rows (θi, θr) = (30, 50) and (50, 30).
+1. Why: swapping the light and the camera must give the same value (Helmholtz reciprocity). An angle error or stray light breaks it.
+2. Matte swatch clamped flat, room dark.
+3. `opengonio capture inplane --step 10 --out data/matte`; `opengonio curve data/matte`.
+4. In `data/matte/curve.csv` find the row with `theta_i` = 30, `theta_r` = 50 and the row with `theta_i` = 50, `theta_r` = 30. Compare their `brdf_per_sr`.
 
 #### Verify
 
@@ -189,12 +210,14 @@ A measured swatch looks right in Blender, Unreal or Unity. · 0/3 steps done · 
 
 ### M24.1 Measure
 
-**Time** 40 min · **Needs** glossy plastic swatch
+**Time** 40 min (+ 23 min run) · **Needs** glossy plastic swatch
 
 #### Do
 
-1. `opengonio capture inplane --step 5 --out data/swatch`
-2. `opengonio verify data/swatch`; `opengonio curve data/swatch`
+1. Glossy plastic swatch clamped flat, room dark.
+2. `opengonio capture inplane --step 5 --out data/swatch` (279 poses, 23 min at 5 s per pose; do not touch the machine).
+3. `opengonio verify data/swatch`
+4. `opengonio curve data/swatch`
 
 #### Verify
 
@@ -211,7 +234,8 @@ Tick the boxes; `make done id=M24.1`.
 
 #### Do
 
-1. `opengonio fit data/swatch`; open `data/swatch/fit.svg`.
+1. `opengonio fit data/swatch` prints `base_color`, `roughness` and `metallic` (the three numbers a game engine's material takes), `rms_pct_of_peak` (distance between model and measured points, in % of the highest point) and `holdout` (the same distance on every 5th row, which the fit did not use).
+2. It writes `data/swatch/fit.json` and `data/swatch/fit.svg`. Open the picture.
 
 #### Verify
 
@@ -232,8 +256,10 @@ Copy `fit.json` to `phases/07-calibrate/swatch_fit.json`.
 
 #### Do
 
-1. New material with the values under `engines` in `fit.json` (Blender: Principled BSDF Base Color, Roughness, Metallic).
-2. Plane + point light at 40° from the normal, camera at the mirror angle; render.
+1. Open `data/swatch/fit.json` → `engines`: the same three numbers under the names each program uses (Blender, Unreal, Unity).
+2. Blender: new material, Principled BSDF; Base Color, Roughness, Metallic from the entry `glTF / Blender Principled BSDF`.
+3. Plane + point light at 40° from the plane's normal, camera at the mirror angle (40° on the other side); render.
+4. Without Blender: `opengonio render data/swatch` writes `material.glb` and `material.png` (the material on a ball); see the wiki page Rendering.
 
 #### Verify
 

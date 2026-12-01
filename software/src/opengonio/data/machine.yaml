@@ -52,10 +52,10 @@ camera:
   height: 3032
   focal_length_mm: 16.0
   pixel_um: 1.55
-  exposure_ms: 20               # locked in M17.2; dark and white calibration must use the same value
+  exposure_ms: 20               # locked in M17.5; dark and white calibration must use the same value
 
 lights:                         # controller digital outputs (M62/M63 P<n>); grblHAL port numbers from `$PINS` (M08.2)
-  white: {output: 4, phase: 6, elevation_deg: 0.0, warmup_s: 60, umbra_radius_mm: 16.2}   # warm-up: measured in M18.2; umbra: nominal from the lamp tube (10 mm exit 61.7 mm from the 4.2 mm COB), measure in M18.1
+  white: {output: 4, phase: 6, elevation_deg: 0.0, warmup_s: 60, umbra_radius_mm: 16.2}   # warm-up: measured in M18.3; umbra: nominal from the lamp tube (10 mm exit 61.7 mm from the 4.2 mm COB), measure in M18.1
   multispectral:                # optional colour kit (M30): LED bank on a 40 deg mast, non-coplanar lights for photometric stereo
     output: 3
     phase: 10

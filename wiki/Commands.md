@@ -21,6 +21,8 @@ opengonio scan demo --out demo               # 3D scan pipeline on a synthetic o
 ![Measuring loop: capture, verify, calibrate, curve, fit](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/assets/measure.svg?raw=true)
 
 ```bash
+opengonio frame --out data/frames/a.png      # stage 06: one picture with the locked camera settings -> brightness, sharpness, a_centre.png (centre, 4 x, ±15 px square); nothing moves
+opengonio frame --watch 120                  # the same after printing the sharpness once a second for 2 min (turn the lens to the highest)
 opengonio capture warmup --minutes 10        # stage 06: lamp settle time -> lights.white.warmup_s
 opengonio capture mirror --theta 40          # mirror sweep -> data/mirror_40/ (images + manifest.json)
 opengonio verify data/mirror_40              # PASS / WARN / FAIL: missing images, angles, lamp drift, saturation

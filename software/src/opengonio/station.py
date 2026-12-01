@@ -351,7 +351,7 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
 
 def run_warmup(g: Gantry, cam, out_dir: Path, minutes: float = 10.0, every_s: float = 10.0, tol_pct: float = 0.5,
                sleep: Callable[[float], None] = time.sleep, light: str = "white", overwrite: bool = False) -> dict:
-    """Lamp warm-up (M18.2): PTFE or grey card at 45:0, one frame every `every_s` s with the lamp on.
+    """Lamp warm-up (M18.3): PTFE or grey card at 45:0, one frame every `every_s` s with the lamp on.
     settle_s = first time after which every frame stays within tol_pct of the last one -> lights.<light>.warmup_s."""
     from .imageio import centre_mean
     out = make_run_dir(out_dir, overwrite)

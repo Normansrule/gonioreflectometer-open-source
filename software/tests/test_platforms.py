@@ -302,3 +302,43 @@ def test_the_build_book_pdf_can_use_a_browser_that_is_already_installed():
     assert bb.system_browser(lambda name: None, exists=lambda p: False) is None
     mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     assert bb.system_browser(lambda name: None, exists=lambda p: p == mac) == mac
+
+
+def strings_only_312_reads(text: str) -> list[str]:
+    """Places where an f-string reuses its own quote, or holds a backslash, inside its braces (new in Python 3.12)."""
+    import io
+    import tokenize
+    found, inside = [], []                                           # inside: the quote of every f-string we are in
+    clash = lambda q: any(q == o or (len(o) == 1 and q[0] == o) for o in inside)      # noqa: E731
+    for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+        if tok.type == tokenize.FSTRING_START:
+            q = tok.string.lstrip("rRfFbBuU")
+            if clash(q):
+                found.append(f"line {tok.start[0]}: an f-string inside an f-string with the same quote")
+            inside.append(q)
+        elif tok.type == tokenize.FSTRING_END:
+            inside.pop()
+        elif inside and tok.type == tokenize.STRING:
+            body = tok.string.lstrip("rRbBuU")
+            if clash(body[:3] if body[:3] in ('"""', "'''") else body[0]):
+                found.append(f"line {tok.start[0]}: {tok.string[:30]} reuses the f-string's quote")
+        elif inside and tok.type == tokenize.OP and tok.string == "\\":
+            found.append(f"line {tok.start[0]}: backslash inside an f-string's braces")
+    return found
+
+
+def test_no_source_file_needs_python_312_string_syntax():
+    """The package declares Python 3.10. One thing only 3.12 reads cannot be seen by running the tests on 3.11 or
+    newer: an f-string that reuses its own quote inside the braces (`f"{d["k"]}"`). On 3.10 that is a SyntaxError at
+    import. Found by walking the tokens (3.12 and later split f-strings into parts)."""
+    import tokenize
+    if not hasattr(tokenize, "FSTRING_START"):
+        pytest.skip("this Python reads f-strings whole: it would refuse such a file itself")
+    q = chr(34)
+    assert strings_only_312_reads(f"x = f{q}{{d[{q}k{q}]}}{q}\n")                                # f"{d["k"]}": caught
+    assert not strings_only_312_reads(f"x = f{q}{{d['k']}}{q}\n")                               # f"{d['k']}": fine on 3.10
+    assert not strings_only_312_reads(f"x = f{q * 3}<a b={q}{{d[{q}k{q}]}}{q}>{q * 3}\n")       # inside triple quotes: fine
+    files = [p for d in ("software/src", "software/tests", "tools", "firmware", "scripts") for p in (ROOT / d).rglob("*.py")]
+    assert len(files) > 100
+    bad = [f"{p.relative_to(ROOT)} {hit}" for p in files for hit in strings_only_312_reads(p.read_text(encoding="utf-8"))]
+    assert not bad, "\n" + "\n".join(bad)

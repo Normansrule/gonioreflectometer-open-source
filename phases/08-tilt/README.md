@@ -94,11 +94,15 @@ JSON in phases/08-tilt/design.md → Results.
 
 #### Do
 
-1. `opengonio move M2=-45`, capture a frame; `M2=45`, capture a frame; compare the mark position.
+1. Why: when the sample tilts, the spot the camera looks at must stay in place. It does only if the sample's surface lies on the tilt axis.
+2. Sample-centre mark on the platter, in view; room lights on.
+3. `opengonio move M2=-45`; `opengonio frame --out data/frames/tilt_minus.png`.
+4. `opengonio move M2=45`; `opengonio frame --out data/frames/tilt_plus.png`.
+5. Open `data/frames/tilt_minus_centre.png` and `data/frames/tilt_plus_centre.png` side by side: each is the middle of the picture, magnified 4 × (4 crop pixels = 1 camera pixel).
 
 #### Verify
 
-- [ ] Mark moves < 15 px (0.5 mm).
+- [ ] The mark moves < 15 px (0.5 mm) between the two.
 
 #### If a check fails
 
@@ -118,11 +122,16 @@ All light directions, unattended. · 0/3 steps done · ~30 min hands-on · ~1 wk
 
 #### Do
 
-1. `opengonio plan isotropic --step 15`
+1. Why: with the tilt axis the machine can put the light anywhere over the sample, not only in the camera's plane. The plan lists the poses before anything moves.
+2. `opengonio plan isotropic --step 15` prints `poses`, `minutes_at_5s_each`, the first three poses and `axes`.
 
 #### Verify
 
 - [ ] `poses` ≥ 100 and `axes` includes `M2`.
+
+#### If a check fails
+
+- `axes` without `M2` and about 25 poses: `installed_phase` in `software/config/machine.yaml` is still below 8.
 
 #### Record
 
@@ -130,16 +139,18 @@ Tick the boxes; `make done id=M26.1`.
 
 ### M26.2 Run
 
-**Time** 10 min (+ ~15 min unattended) · **Needs** glossy plastic swatch on the yoke
+**Time** 10 min (+ 15 min run) · **Needs** glossy plastic swatch on the yoke
 
 #### Do
 
-1. `opengonio capture isotropic --step 15 --out data/iso_plastic` (or station job *Isotropic 15deg*).
-2. Don't touch the machine until it finishes.
+1. Glossy plastic swatch on the yoke, room dark.
+2. `opengonio capture isotropic --step 15 --out data/iso_plastic` (176 poses, 15 min at 5 s per pose; or station job *Isotropic 15deg*).
+3. Don't touch the machine until it finishes.
+4. `opengonio verify data/iso_plastic`
 
 #### Verify
 
-- [ ] `opengonio verify data/iso_plastic`: PASS, or WARN with only `saturated` ≤ 5 % of shots.
+- [ ] `result` PASS, or WARN with only `saturated` ≤ 5 % of shots.
 
 #### Record
 
@@ -152,6 +163,7 @@ Tick the boxes; `make done id=M26.2`.
 #### Do
 
 1. `opengonio curve data/iso_plastic && opengonio fit data/iso_plastic`
+2. Compare `roughness` with the in-plane fit of the same swatch (`data/swatch/fit.json`, M24.2).
 
 #### Verify
 
