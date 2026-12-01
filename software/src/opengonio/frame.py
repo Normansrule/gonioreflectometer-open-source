@@ -1,7 +1,8 @@
 """One picture from the measuring camera, with its locked settings, and three numbers about it.
 
     opengonio frame --out data/frames/focus.png        -> the picture, a magnified centre crop, brightness, sharpness
-    opengonio frame --watch 60                          -> one line per second while you turn the lens (focus)
+    opengonio frame --watch 60                          -> one line per second while you turn the lens (focus) or a
+                                                           polariser (darkest picture): sharpness and brightness
 
 For stage 06: focus (M17.3), centre (M17.4), exposure lock (M17.5), and later the tilt check (M25.5). Nothing moves
 and the motor board is not opened. `sharpness` is relative: compare values of the same scene and light only.
@@ -31,9 +32,17 @@ def sharpness(img) -> float:
     return 1000.0 * math.sqrt(float((np.diff(r, axis=1) ** 2).mean() + (np.diff(r, axis=0) ** 2).mean())) / mean
 
 
-def measure(img) -> dict:
+def measure(img, cal=None) -> dict:
+    """centre_mean: counts (0 to 255) of the middle third. centre_linear: the same in proportion to light (dark level
+    removed, camera response undone): the number to use when two pictures are compared as a ratio."""
     a = np.asarray(img)
-    return {"size": [int(a.shape[1]), int(a.shape[0])], "centre_mean": round(centre_mean(a), 2),
+    mean = centre_mean(a)
+    dates = (cal.data.get("dates") or {}) if cal is not None else {}
+    known = bool(dates.get("dark_counts") or dates.get("gamma"))        # a date = that value was measured
+    return {"size": [int(a.shape[1]), int(a.shape[0])], "centre_mean": round(mean, 2),
+            "centre_linear": round(cal.linear(mean), 2) if known else round(mean, 2),
+            "linear_from": (f"dark level {cal.dark:g}, camera response {cal.gamma:g} (calibration)" if known else
+                            "dark level and camera response not measured yet (M21.3, M22.1): same as centre_mean"),
             "saturated_pct": round(100.0 * float(clipped(a).mean()), 2), "sharpness": round(sharpness(a), 1)}
 
 
@@ -64,13 +73,13 @@ def watch(cam, seconds: float, every_s: float = 1.0, sleep=time.sleep, clock=tim
     while clock() - t0 < seconds:
         last = cam.grab()
         s = sharpness(last)
-        say(f"sharpness {s:8.1f}   " + ("best" if s >= best else f"best so far {best:.1f}"))
+        say(f"sharpness {s:8.1f}   mean {centre_mean(np.asarray(last)):6.1f}   " + ("best" if s >= best else f"best so far {best:.1f}"))
         best = max(best, s)
         sleep(every_s)
     return last, best
 
 
-def take(cam, out: str | Path, save, box: int = 15, watch_s: float = 0.0, overwrite: bool = False, **extra) -> dict:
+def take(cam, out: str | Path, save, box: int = 15, watch_s: float = 0.0, overwrite: bool = False, cal=None, **extra) -> dict:
     """Grab one picture (after `watch_s` seconds of focus read-out, if asked), save it and its centre crop."""
     out = Path(out)
     crop = out.with_name(out.stem + "_centre" + out.suffix)
@@ -83,5 +92,5 @@ def take(cam, out: str | Path, save, box: int = 15, watch_s: float = 0.0, overwr
     img = cam.grab()
     save(out, img)
     save(crop, centre_crop(img, box=box))
-    return {"file": str(out), "centre": str(crop), **measure(img), **({"best_sharpness_seen": round(best, 1)} if best is not None else {}),
+    return {"file": str(out), "centre": str(crop), **measure(img, cal), **({"best_sharpness_seen": round(best, 1)} if best is not None else {}),
             "box_px": box, **extra}

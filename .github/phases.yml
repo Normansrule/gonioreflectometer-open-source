@@ -1984,8 +1984,10 @@ milestones:
     needs:
     - ruler
     do:
-    - Measure the tube axis height h above the camera axis (mm).
-    - Set `spectral.elevation_deg` = atan(h / 350) in `machine.yaml`.
+    - 'Why: the sensor sits above the camera and so looks at the sample from a little higher. The software needs that angle to give each reading its view direction.'
+    - Measure the height h of the tube axis above the camera axis, at the pillar (mm).
+    - Set `spectral.elevation_deg` in `software/config/machine.yaml` to atan(h / 350) in degrees (h = 45 mm gives 7.3; the file ships with 7.0).
+    - '`make test`'
     verify:
     - '`make test` passes.'
     record: h and the angle in design.md.
@@ -2046,12 +2048,15 @@ milestones:
     - '`installed_phase: 10`'
     - '`lights.multispectral.built: true`'
     do:
-    - 'Hub: `BAND 0` … `BAND 7`, then `BAND OFF`.'
-    - '`opengonio check-pose M4=60 M3=30`'
+    - 'One band at a time: `opengonio hub send "BAND 0"`, then 1, 2 … up to `opengonio hub send "BAND 7"`; each prints the hub''s reply. Then `opengonio hub send "BAND OFF"`.'
+    - Write down which LED lights for which number and its wavelength (written next to it in M30.1).
+    - '`opengonio check-pose M4=60 M3=30` (nothing moves).'
     verify:
     - Exactly one LED per command.
     - '`"safe": true` with the mast fitted.'
     record: Band → wavelength table in phases/10-color/design.md → Results.
+    fail:
+    - '`Hub not found`: the cable is in the UART socket, or the hub is not plugged in (the message says which socket).'
   - id: M30.4
     title: Polarizers
     time: 30 min
@@ -2059,11 +2064,21 @@ milestones:
     - MSK-05 film
     - mirror
     do:
-    - Film in the lamp slot; film disc on the lens.
-    - Mirror at the specular pose; turn the lens disc to the darkest image, then 90°.
+    - 'Why: light mirrored off a surface keeps its polarisation; light scattered inside the material loses it. Two crossed polarisers take the mirrored part out, which shows how much of a sample''s brightness
+      is surface gloss.'
+    - Film in the lamp slot; film disc on the lens. Room dark.
+    - 'Mirror at the mirror pose: `opengonio move M4=60 M3=30`; `opengonio light on`.'
+    - '`opengonio frame --exposure-ms 2 --watch 120 --out data/frames/pol_crossed.png`: turn the lens disc until `mean` is lowest and leave it there; the picture is saved when the two minutes end. Note
+      `centre_linear`.'
+    - 'Turn the disc 90°: `opengonio frame --exposure-ms 2 --out data/frames/pol_parallel.png`. Note `centre_linear` and `saturated_pct`. `opengonio light off`.'
+    - '`centre_linear` is brightness in proportion to light (dark level removed, camera response undone); `centre_mean` is the raw count and must not be used for the ratio.'
     verify:
-    - Crossed ÷ parallel brightness ≤ 1/20.
+    - Crossed ÷ parallel `centre_linear` ≤ 1/20.
+    - '`saturated_pct` is 0 in the parallel picture.'
     record: Both values in design.md; commit.
+    fail:
+    - 'Parallel picture clipped (`saturated_pct` above 0): a mirror throws the whole lamp into the camera; halve `--exposure-ms` for both pictures.'
+    - 'Ratio worse than 1/20: film creased, or the disc not at the darkest point; repeat the turn with `--watch`.'
 - id: M31
   stage: 11-scan-capture
   title: Scan hardware
@@ -2114,9 +2129,9 @@ milestones:
     needs:
     - SCN-01 putty
     - 100 g object
-    - SCN-02 ChArUco mat
+    - 'SCN-02 ChArUco mat: a print of `charuco_board.svg` (`opengonio scan board --out charuco_board.svg`; print at 100 % on matte paper)'
     do:
-    - Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat around the object's foot.
+    - Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat on the platter at the object's foot.
     - '`opengonio home`, then `opengonio move M2=80` (the steepest tilt the scan uses is 85).'
     - 'Spin three turns: `opengonio move M1=180`, `opengonio move M1=-180`, three times.'
     - 'Compare a picture after turn 1 with one after turn 3 at the same pose (control app, `opengonio app` → *Frame*): look at where the mat''s corners sit.'
@@ -2155,22 +2170,31 @@ milestones:
     needs:
     - CAL-04 print + glass
     do:
-    - Print the ChArUco board at 100 %; glue flat under the picture-frame glass.
+    - '`opengonio scan board --out charuco_board.svg` writes the board the calibration looks for (7 × 5 squares of 10 mm, 7 mm markers) as a drawing in millimetres.'
+    - Open `charuco_board.svg` in a browser and print it on matte paper at 100 % (scale *100* or *Actual size*, never *Fit to page*).
+    - 'Calipers: the bar under the board is 50.0 mm, one square 10.0 mm.'
+    - 'Glue the print flat under the picture-frame glass (CAL-04): no bubbles, no curl.'
     verify:
     - Square size = 10.0 ± 0.1 mm (calipers).
     record: Tick the boxes; `make done id=M32.1`.
+    fail:
+    - 'Bar not 50 mm: the printer scaled the page. Set the scale to 100 % and print again; do not correct it in software.'
   - id: M32.2
     title: Calibrate
     time: 30 min
     needs:
     - board on the platter
     do:
-    - '`opengonio scan calibrate`'
-    - Copy the printed file path into `scan.calibration` in `machine.yaml`.
+    - 'Why: the scan needs to know where the camera sits relative to the platter, more exactly than the drawing says. The board gives that: its corners are known to 0.1 mm.'
+    - Board on the platter, flat, pattern up; even room light, no glare on the glass.
+    - '`opengonio scan calibrate --out scan_cal`: it homes, moves through 12 poses of the scan plan and takes one picture at each.'
+    - 'It prints one line: `reprojection RMS … px; pose fit … deg / … mm over … views -> scan_cal/scan_calibration.yaml`.'
+    - Set `scan.calibration` in `software/config/machine.yaml` to `scan_cal/scan_calibration.yaml`.
     verify:
     - S1 reprojection RMS ≤ 0.5 px; S2 ≤ 0.2° and ≤ 0.3 mm (both printed).
     fail:
     - 'S1 high: blurry board → refocus; board not flat → re-glue.'
+    - '`only … usable board views (need >= 6)`: the board is not seen whole in enough poses; more light, no glare, board in the middle of the platter.'
     record: S1, S2 in `test.csv`; commit.
 - id: M33
   stage: 11-scan-capture
@@ -2869,16 +2893,31 @@ milestones:
   weeks: 0
   steps:
   - id: M47.1
-    title: Photo-consistency carving
-    time: 6 h
+    title: Hollows from the surface pattern
+    time: 1 h
     needs:
-    - Python
-    - M34 hull
+    - an object with a hollow (a printed bowl)
+    - matte paint in a second colour, or a marker
+    - M33 scan steps
     do:
-    - 'Extend `scan/carve.py`: after the hull, remove surface voxels whose colour disagrees across the views that see them [S7].'
+    - 'Why: silhouettes cannot show a hollow; the hull closes a bowl with a lid. A pattern on the surface can: a point on the real surface shows the same piece of pattern in every photo that sees it, a
+      point in the air above the bowl does not.'
+    - 'Give the object a matte, irregular pattern: dabs or dots about 1 to 3 mm apart in a second colour. A plain or glossy surface gives nothing to compare, and the step then changes nothing.'
+    - 'Scan it as in M33 with `--out scan_bowl` (empty-platter pass first). Leave a dim room light on for both passes, so the hollow never falls to black: the silhouette step takes anything as dark as the
+      empty platter for background.'
+    - '`opengonio scan hull --out scan_bowl --voxel 1 --refine`: the hull as in M34.1, then for every point of its surface a search inward (up to 20 mm; `--max-depth` changes that) for the depth at which
+      the photos agree.'
+    - It prints `refine` with `points_moved`, `removed_cm3`, `deepest_mm` and `points_without_pattern`. `hull_mesh.ply` and `hull.glb` now carry the hollow; `opengonio scan texture` uses that mesh.
+    - 'Measure the bowl''s depth: depth rod of the calipers on the real one; Blender''s measure tool on `scan_bowl/hull_mesh.ply` (as in M35.2).'
     verify:
-    - 'A printed bowl: concave depth recovered within 2 mm (S4-style test in `make test`).'
-    record: Result in design.md.
+    - Bowl depth in the mesh within 2 mm of the calipers.
+    - '`make test` passes (`software/tests/test_carve_photo.py`: the same search on a simulated bowl 12 mm deep).'
+    record: Both depths and the `refine` numbers in phases/17-upgrades/design.md → Results.
+    wait: one scan (M33)
+    fail:
+    - '`points_moved` is 0 and `points_without_pattern` is close to `points`: the camera sees no pattern; make it coarser or stronger in contrast.'
+    - 'A hole through the object in `hull_mesh.ply`: a shadow in the hollow was taken for background; more room light for both passes, then scan again.'
+    - 'The hollow is found in the middle but not near its rim: expected on steep walls (the squares compared are flat); a finer `--voxel` narrows the squares.'
 - id: M48
   stage: 17-upgrades
   title: Compare with MERL / RGL data

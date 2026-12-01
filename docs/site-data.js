@@ -247,7 +247,7 @@ window.SITE = {
     "Battery power"
    ],
    "steps": 7,
-   "hours": 16.2,
+   "hours": 11.2,
    "cost": 0.0
   },
   {
@@ -270,7 +270,7 @@ window.SITE = {
  "plan_usd": 504.11,
  "cap_usd": 630.0,
  "steps": 163,
- "hours": 223.5,
+ "hours": 218.5,
  "parts": 86,
  "envelope_mm": [
   1015,

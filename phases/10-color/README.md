@@ -52,8 +52,10 @@ Wiring check in phases/10-color/design.md → Results.
 
 #### Do
 
-1. Measure the tube axis height h above the camera axis (mm).
-2. Set `spectral.elevation_deg` = atan(h / 350) in `machine.yaml`.
+1. Why: the sensor sits above the camera and so looks at the sample from a little higher. The software needs that angle to give each reading its view direction.
+2. Measure the height h of the tube axis above the camera axis, at the pillar (mm).
+3. Set `spectral.elevation_deg` in `software/config/machine.yaml` to atan(h / 350) in degrees (h = 45 mm gives 7.3; the file ships with 7.0).
+4. `make test`
 
 #### Verify
 
@@ -126,13 +128,18 @@ Tick the boxes; `make done id=M30.2`.
 
 #### Do
 
-1. Hub: `BAND 0` … `BAND 7`, then `BAND OFF`.
-2. `opengonio check-pose M4=60 M3=30`
+1. One band at a time: `opengonio hub send "BAND 0"`, then 1, 2 … up to `opengonio hub send "BAND 7"`; each prints the hub's reply. Then `opengonio hub send "BAND OFF"`.
+2. Write down which LED lights for which number and its wavelength (written next to it in M30.1).
+3. `opengonio check-pose M4=60 M3=30` (nothing moves).
 
 #### Verify
 
 - [ ] Exactly one LED per command.
 - [ ] `"safe": true` with the mast fitted.
+
+#### If a check fails
+
+- `Hub not found`: the cable is in the UART socket, or the hub is not plugged in (the message says which socket).
 
 #### Record
 
@@ -144,12 +151,22 @@ Band → wavelength table in phases/10-color/design.md → Results.
 
 #### Do
 
-1. Film in the lamp slot; film disc on the lens.
-2. Mirror at the specular pose; turn the lens disc to the darkest image, then 90°.
+1. Why: light mirrored off a surface keeps its polarisation; light scattered inside the material loses it. Two crossed polarisers take the mirrored part out, which shows how much of a sample's brightness is surface gloss.
+2. Film in the lamp slot; film disc on the lens. Room dark.
+3. Mirror at the mirror pose: `opengonio move M4=60 M3=30`; `opengonio light on`.
+4. `opengonio frame --exposure-ms 2 --watch 120 --out data/frames/pol_crossed.png`: turn the lens disc until `mean` is lowest and leave it there; the picture is saved when the two minutes end. Note `centre_linear`.
+5. Turn the disc 90°: `opengonio frame --exposure-ms 2 --out data/frames/pol_parallel.png`. Note `centre_linear` and `saturated_pct`. `opengonio light off`.
+6. `centre_linear` is brightness in proportion to light (dark level removed, camera response undone); `centre_mean` is the raw count and must not be used for the ratio.
 
 #### Verify
 
-- [ ] Crossed ÷ parallel brightness ≤ 1/20.
+- [ ] Crossed ÷ parallel `centre_linear` ≤ 1/20.
+- [ ] `saturated_pct` is 0 in the parallel picture.
+
+#### If a check fails
+
+- Parallel picture clipped (`saturated_pct` above 0): a mirror throws the whole lamp into the camera; halve `--exposure-ms` for both pictures.
+- Ratio worse than 1/20: film creased, or the disc not at the darkest point; repeat the turn with `--watch`.
 
 #### Record
 

@@ -13,6 +13,42 @@ The camera never moves; the sample axes turn the object, so every photo’s pose
 
 Stages [11](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/11-scan-capture) · [12](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/12-scan-mesh) · [13](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/13-object-material). Background: [Appendix C](Appendix-C-Calibration-and-3D.md).
 
+## The calibration board
+
+`opengonio scan board --out charuco_board.svg` writes the ChArUco board (7 × 5 squares of 10 mm, 7 mm markers, dictionary `DICT_4X4_50`) as a drawing in millimetres. The pattern is drawn by OpenCV, the same call the detector’s board comes from, so the print is the board `opengonio scan calibrate` looks for. Print it at 100 %; the bar under the board must measure 50 mm. One print under glass is CAL-04; a second on plain paper is the scan mat SCN-02.
+
+Checked without a printer: the file’s rectangles, drawn into a picture, are found by OpenCV’s ChArUco detector with all 24 inner corners and all 17 markers, each corner within 0.05 mm of its place.
+
+## Hollows (`scan hull --refine`)
+
+Silhouettes close a bowl with a lid. `opengonio scan hull --out <folder> --refine` then looks under the hull’s surface for the depth at which the photos agree (Kutulakos & Seitz, 2000):
+
+| Step    | What happens                                                                                                                                                                                  |
+|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Points  | every surface voxel of the hull, with its inward direction                                                                                                                                    |
+| Squares | 5 × 5 points on a small flat square (at least 3 mm, 2 voxels and 6 photo pixels wide), pushed inward in steps of half a voxel, up to `--max-depth` (20 mm)                                    |
+| Compare | each square is looked up in every photo that faces it within 60°; mean and slope are taken out (shading is not a pattern) and the photos are correlated with each other                       |
+| Decide  | the depth with the best agreement wins if it is a clear peak (0.15 above the hull’s own depth and above the other depths) and at least half of the facing photos, and 5, show a pattern there |
+| Cut     | depths smoothed over neighbouring points (median), then the hull is cut down to them                                                                                                          |
+
+Checked in simulation only (60 mm ball with a bowl 12 mm deep, speckle 4 to 8 mm, the scan’s 72-photo plan with shading and the bowl’s own shadow, 2 mm voxels, photos at 0.38 mm per pixel):
+
+| Check                                 | Result                                                       |
+|---------------------------------------|--------------------------------------------------------------|
+| Depth on the bowl’s axis              | 17 mm against 18 mm                                          |
+| Floor within 12.7 mm of the axis      | median error 1.9 mm, largest 3.4 mm                          |
+| False material over the bowl removed  | 69 % (3.0 of 4.3 cm³); near the rim the lid stays            |
+| Taken from the real solid             | 0.08 cm³ (10 voxels at the boundary)                         |
+| Same object without a pattern         | nothing removed                                              |
+| Photos 4 × coarser (1.5 mm per pixel) | bowl found 3 mm too deep on the axis; nothing from the solid |
+
+Limits:
+
+- Needs a matte surface with an irregular pattern the camera resolves. Plain, glossy or transparent surfaces: nothing is cut.
+- Steep walls and the region near a hollow’s rim are not recovered: the squares are flat and half the views are blocked there.
+- A hollow in deep shadow can be taken for background by the silhouette step and cut out of the hull before this step runs. Keep some room light on for both passes.
+- Not run on photos from the machine.
+
 ## Colour on the shape
 
 `opengonio scan texture --out <folder>` paints the hull that `scan hull` made, from the scan’s own photos. No other program is needed.
@@ -65,6 +101,8 @@ Ackermann, J., & Goesele, M. (2015). A survey of photometric stereo techniques. 
 Griwodz, C. et al. (2021). AliceVision meshroom: An open-source 3D reconstruction pipeline. *Proc. ACM MMSys*. <https://doi.org/10.1145/3458305.3478443>
 
 Kazhdan, M., & Hoppe, H. (2013). Screened Poisson surface reconstruction. *ACM Transactions on Graphics*, *32*(3), 29. <https://doi.org/10.1145/2487228.2487237>
+
+Kutulakos, K. N., & Seitz, S. M. (2000). A theory of shape by space carving. *International Journal of Computer Vision*. <https://doi.org/10.1023/A:1008191222954>
 
 Laurentini, A. (1994). The visual hull concept for silhouette-based image understanding. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, *16*(2). <https://doi.org/10.1109/34.273735>
 

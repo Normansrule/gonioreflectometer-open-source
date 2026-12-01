@@ -44,17 +44,19 @@ def _grey(a) -> np.ndarray:
 
 
 def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int = 4, threshold: float = 12.0,
-         clip_below_mm: float | None = None, read=None, min_coverage: float = 0.8, min_views: int = 8) -> dict:
+         clip_below_mm: float | None = None, read=None, min_coverage: float = 0.8, min_views: int = 8,
+         refine: bool = False, gamma: float = 1.0, max_depth_mm: float = 20.0) -> dict:
     """Visual hull from object + empty-platter image pairs. Refuses to run with fewer than min_views pairs or under
     min_coverage of the planned views (a hull from a few views is far larger than the object). Output: the hull surface
     as points (hull.ply) and as a smoothed mesh (hull_mesh.ply, hull.glb for `opengonio render`); the hull can't see
-    concavities."""
+    concavities. refine: afterwards cut hollows down to where the surface pattern agrees between the photos
+    (carve.refine: needs a matte surface with a visible pattern; without one nothing is cut)."""
     folder = Path(folder)
     meta, read = _meta(folder), read or default_reader()
     K = Intrinsics(**meta["intrinsics"]).scaled(1.0 / downscale)
     scfg, calib = cfg.for_scan(), _calib(cfg, meta, folder)
     dist = calib.dist if calib is not None else meta.get("distortion")
-    masks, views, missing = [], [], []
+    masks, views, missing, photos = [], [], [], []
     for i, pose in enumerate(meta["plan"]):
         name = f"img_{i:04d}"
         f = next((folder / "images" / f"{name}{e}" for e in (".jpg", ".png") if (folder / "images" / f"{name}{e}").exists()), None)
@@ -64,6 +66,7 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
             continue
         img, bg = _grey(read(f))[::downscale, ::downscale], _grey(read(b))[::downscale, ::downscale]
         masks.append(silhouette_from_background(img, bg, threshold))
+        photos.append(lambda f=f: (_grey(read(f))[::downscale, ::downscale].astype(np.float32) / 255.0) ** gamma)   # read again when its turn comes
         views.append(object_to_camera(scfg, pose, float(meta.get("platter_offset_mm", 0.0)), calib))
     planned = len(meta["plan"])
     if not masks:
@@ -73,6 +76,10 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
                          f">= {min_coverage:.0%}); missing e.g. {missing[:5]}")
     half = 1.1 * float(cfg.scan["object_max_radius_mm"])
     grid = carve(masks, views, K.K, half_size_mm=half, n=int(2 * half / voxel_mm), clip_below_z=clip_below_mm, dist=dist)
+    refined = None
+    if refine and grid.occ.any():
+        from .carve import refine as refine_grid
+        grid, refined = refine_grid(grid, views, photos, K.K, max_depth_mm=max_depth_mm, dist=dist)
     pts = grid.centers()
     write_ply(folder / "hull.ply", grid.surface_points())
     mesh_out = {}
@@ -89,7 +96,9 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
             "size_mm": [round(float(v), 1) for v in size], "volume_cm3": round(grid.volume_mm3 / 1000, 2),
             "camera_model": meta.get("intrinsics_source", "nominal") + (" + distortion" if dist and any(dist) else ""),
             "output": "visual-hull surface points (hull.ply) and the same hull as a smoothed mesh (hull_mesh.ply, hull.glb); "
-                      "concavities are not recovered", "ply": str(folder / "hull.ply"), **mesh_out}
+                      + ("hollows cut where the surface pattern agrees between photos (see refine)" if refined else
+                         "concavities are not recovered"),
+            **({"refine": refined} if refined else {}), "ply": str(folder / "hull.ply"), **mesh_out}
 
 
 def ps(cfg: Machine, folder: str | Path, station: int = 0, gamma: float = 1.0, sphere: bool = False, read=None) -> dict:

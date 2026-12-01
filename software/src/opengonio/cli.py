@@ -69,19 +69,21 @@ def _measuring_camera(cfg, exposure_ms: float):  # pragma: no cover - needs the 
     return cam, cam.configure(CameraSettings(exposure_ms))            # read back: refuses if the camera ignores it
 
 
-def _frame(cfg, a) -> int:
+def _frame(cfg, a, cal=None) -> int:
     from . import frame
-    exposure = float(cfg.camera.get("exposure_ms", 20))
+    exposure = float(a.exposure_ms or cfg.camera.get("exposure_ms", 20))
     if a.sim:
         from .imageio import write_png as save
         from .sim import SimCamera, parse_error
         cam = SimCamera(cfg, _transport(cfg, False, True), a.sim, parse_error(a.sim_error), a.sim_drift, gamma=a.sim_gamma)
+        cam.set_exposure_ms(exposure)
         applied = {"exposure_ms": cam.exposure_ms}
     else:  # pragma: no cover - needs the camera
         from .imageio import save_image as save
         cam, applied = _measuring_camera(cfg, exposure)
     try:
-        rec = frame.take(cam, a.out, save, box=a.box, watch_s=a.watch, overwrite=a.overwrite, camera=applied, simulated=bool(a.sim))
+        rec = frame.take(cam, a.out, save, box=a.box, watch_s=a.watch, overwrite=a.overwrite, cal=cal, camera=applied,
+                         simulated=bool(a.sim))
     except FileExistsError as exc:
         print(exc)
         return 1
@@ -118,6 +120,13 @@ def _scan_offline(cfg, a, cal=None) -> int:
         print(f"wrote {out} ({len(plan)} images) and {a.out}/run_colmap.sh")
     elif a.action == "demo":
         print(json.dumps(demo.run(cfg4, a.out), indent=2))
+    elif a.action == "board":
+        from .scan.board import write_board
+        try:
+            print(json.dumps(write_board(a.out), indent=1))
+        except ModuleNotFoundError:
+            print("The board is drawn by OpenCV: python -m pip install opencv-python-headless")
+            return 1
     elif a.action == "texture":
         from .scan.texture import bake_scan
         try:
@@ -129,7 +138,8 @@ def _scan_offline(cfg, a, cal=None) -> int:
         print(json.dumps(rec, indent=1))
     elif a.action == "hull":
         from .scan.process import hull
-        print(json.dumps(hull(cfg4, a.out, a.voxel, clip_below_mm=a.clip_below), indent=1))
+        print(json.dumps(hull(cfg4, a.out, a.voxel, clip_below_mm=a.clip_below, refine=a.refine,
+                              gamma=cal.gamma if cal else 1.0, max_depth_mm=a.max_depth), indent=1))
     elif a.action == "ps":
         from .scan.process import ps
         print(json.dumps(ps(cfg4, a.out, a.station, cal.gamma if cal else 1.0, a.sphere), indent=1))
@@ -219,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     fr.add_argument("--out", default="data/frames/frame.png")
     fr.add_argument("--watch", type=float, default=0.0, metavar="SECONDS", help="first print the sharpness once a second for this long (turn the lens to the highest)")
     fr.add_argument("--box", type=int, default=15, metavar="PX", help="half-width of the tolerance square in the centre crop (15 px = 0.5 mm at 350 mm)")
+    fr.add_argument("--exposure-ms", type=float, help="for this picture only (default: camera.exposure_ms); a mirror needs far less than a white tile")
     fr.add_argument("--overwrite", action="store_true")
     mv = sub.add_parser("move"); mv.add_argument("pose", nargs="+")
     li = sub.add_parser("light"); li.add_argument("state", choices=["on", "off"]); li.add_argument("--name", default="white")
@@ -274,7 +285,7 @@ def build_parser() -> argparse.ArgumentParser:
     rn.add_argument("--size", type=int, default=480, help="picture size (px)")
     rn.add_argument("--out", help="output folder (default: the run folder; demo: data/render_demo)")
     sc = sub.add_parser("scan", help="3D photo scanner (phases 11-12)")
-    sc.add_argument("action", choices=["plan", "export-colmap", "demo", "run", "calibrate", "sync-ids", "hull", "ps", "texture"])
+    sc.add_argument("action", choices=["plan", "export-colmap", "demo", "run", "calibrate", "sync-ids", "hull", "ps", "texture", "board"])
     sc.add_argument("--mesh", help="texture: a mesh in the scan's frame, OBJ or ASCII PLY (default: <out>/hull_mesh.ply, unwrapped here)")
     sc.add_argument("--size", type=int, help="texture: picture size in pixels, square (default: chosen for the mesh, or 1024 with its own UVs)")
     sc.add_argument("--unshade", action="store_true", help="texture: divide the white lamp's Lambert term out (matte surfaces)")
@@ -282,6 +293,9 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--holdout", type=int, default=0, help="texture: keep every N-th photo out of the bake and report how well the texture predicts it")
     sc.add_argument("--voxel", type=float, default=1.0, help="hull: voxel size (mm)")
     sc.add_argument("--clip-below", type=float, help="hull: drop voxels below this height (mm, object frame)")
+    sc.add_argument("--refine", action="store_true", help="hull: then cut hollows down to where the surface pattern agrees between "
+                                                          "the photos (needs a matte, patterned surface; stage 17)")
+    sc.add_argument("--max-depth", type=float, default=20.0, metavar="MM", help="hull --refine: how far under the hull to look")
     sc.add_argument("--station", type=int, default=0, help="ps: photometric station")
     sc.add_argument("--sphere", action="store_true", help="ps: report the normal error against an ideal sphere (S6)")
     sc.add_argument("--db", default="database.db")
@@ -407,7 +421,7 @@ def _main(argv: list[str] | None = None) -> int:
     if a.cmd == "scan" and a.action not in ("run", "calibrate"):
         return _scan_offline(cfg, a, cal)
     if a.cmd == "frame":                   # the camera alone: the motor board is not opened
-        return _frame(cfg, a)
+        return _frame(cfg, a, cal)
     if a.cmd == "verify":
         from .verify import verify
         worst = 0
@@ -610,8 +624,12 @@ def _main(argv: list[str] | None = None) -> int:
         g.home()
         if a.action == "calibrate":
             from .scan.run import calibrate_scan
-            calibrate_scan(cfg, g, UvcCamera(int(c["index"]), int(c["width"]), int(c["height"])),
-                           f"{a.out}/scan_calibration.yaml")
+            try:
+                calibrate_scan(cfg, g, UvcCamera(int(c["index"]), int(c["width"]), int(c["height"])),
+                               f"{a.out}/scan_calibration.yaml")
+            except ValueError as exc:             # too few usable board views: the message says what to change
+                print(exc)
+                return 1
             return 0
         run_scan(cfg, g, UvcCamera(int(c["index"]), int(c["width"]), int(c["height"])),
                  Hub(cfg.hub.get("port", "auto")), a.out, a.exposure_ms, background=a.background,

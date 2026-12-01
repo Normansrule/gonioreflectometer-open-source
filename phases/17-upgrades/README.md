@@ -40,23 +40,35 @@ Shot counts and both fits in phases/17-upgrades/design.md → Results; `make don
 
 ## M47 · Space carving
 
-Concave shapes in the preview. · 0/1 steps done · ~6 h hands-on
+Concave shapes in the preview. · 0/1 steps done · ~1 h hands-on
 
-### M47.1 Photo-consistency carving
+### M47.1 Hollows from the surface pattern
 
-**Time** 6 h · **Needs** Python · M34 hull
+**Time** 1 h (+ one scan (M33)) · **Needs** an object with a hollow (a printed bowl) · matte paint in a second colour, or a marker · M33 scan steps
 
 #### Do
 
-1. Extend `scan/carve.py`: after the hull, remove surface voxels whose colour disagrees across the views that see them [S7].
+1. Why: silhouettes cannot show a hollow; the hull closes a bowl with a lid. A pattern on the surface can: a point on the real surface shows the same piece of pattern in every photo that sees it, a point in the air above the bowl does not.
+2. Give the object a matte, irregular pattern: dabs or dots about 1 to 3 mm apart in a second colour. A plain or glossy surface gives nothing to compare, and the step then changes nothing.
+3. Scan it as in M33 with `--out scan_bowl` (empty-platter pass first). Leave a dim room light on for both passes, so the hollow never falls to black: the silhouette step takes anything as dark as the empty platter for background.
+4. `opengonio scan hull --out scan_bowl --voxel 1 --refine`: the hull as in M34.1, then for every point of its surface a search inward (up to 20 mm; `--max-depth` changes that) for the depth at which the photos agree.
+5. It prints `refine` with `points_moved`, `removed_cm3`, `deepest_mm` and `points_without_pattern`. `hull_mesh.ply` and `hull.glb` now carry the hollow; `opengonio scan texture` uses that mesh.
+6. Measure the bowl's depth: depth rod of the calipers on the real one; Blender's measure tool on `scan_bowl/hull_mesh.ply` (as in M35.2).
 
 #### Verify
 
-- [ ] A printed bowl: concave depth recovered within 2 mm (S4-style test in `make test`).
+- [ ] Bowl depth in the mesh within 2 mm of the calipers.
+- [ ] `make test` passes (`software/tests/test_carve_photo.py`: the same search on a simulated bowl 12 mm deep).
+
+#### If a check fails
+
+- `points_moved` is 0 and `points_without_pattern` is close to `points`: the camera sees no pattern; make it coarser or stronger in contrast.
+- A hole through the object in `hull_mesh.ply`: a shadow in the hollow was taken for background; more room light for both passes, then scan again.
+- The hollow is found in the middle but not near its rim: expected on steep walls (the squares compared are flat); a finer `--voxel` narrows the squares.
 
 #### Record
 
-Result in design.md.
+Both depths and the `refine` numbers in phases/17-upgrades/design.md → Results.
 
 ## M48 · Compare with MERL / RGL data
 

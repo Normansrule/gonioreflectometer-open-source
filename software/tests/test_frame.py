@@ -104,3 +104,38 @@ def test_a_camera_that_refuses_its_settings_ends_in_one_line_not_a_traceback(mon
     assert cli.main(["frame"]) == 5
     out = capsys.readouterr().out
     assert out.strip() == "camera: exposure not applied (read back -4.0, wanted -6)."
+
+
+def test_linear_brightness_uses_the_dark_level_and_camera_response_from_the_calibration(tmp_path, capsys):
+    """Counts are encoded for screens: 1/20 in counts is not 1/20 in light. Ratios between two pictures (crossed
+    against parallel polarisers, M30.4) need `centre_linear` = (counts - dark) ** gamma."""
+    from opengonio.calibration import load_calibration
+    from opengonio.cli import main
+    cal = load_calibration(tmp_path / "cal.yaml")
+    cal.set("dark_counts", 4.0)
+    cal.set("gamma", 2.0)
+    cal.save(tmp_path / "cal.yaml")
+    assert main(["--cal", str(tmp_path / "cal.yaml"), "--sim", "ptfe", "frame", "--out", str(tmp_path / "a.png")]) == 0
+    rec = json.loads(capsys.readouterr().out)
+    assert rec["centre_linear"] == pytest.approx((rec["centre_mean"] - 4.0) ** 2.0, rel=1e-3)
+    assert "4" in rec["linear_from"] and "2" in rec["linear_from"]
+    assert main(["--cal", str(tmp_path / "none.yaml"), "--sim", "ptfe", "frame", "--out", str(tmp_path / "b.png")]) == 0
+    rec = json.loads(capsys.readouterr().out)
+    assert rec["centre_linear"] == pytest.approx(rec["centre_mean"], rel=1e-3) and "not measured" in rec["linear_from"]
+
+
+def test_exposure_can_be_set_for_one_picture(tmp_path, capsys):
+    """A mirror throws the whole lamp into the camera: that picture needs a shorter exposure than the calibrated one."""
+    from opengonio.cli import main
+    assert main(["--sim", "ptfe", "frame", "--out", str(tmp_path / "a.png"), "--exposure-ms", "2"]) == 0
+    assert json.loads(capsys.readouterr().out)["camera"]["exposure_ms"] == 2.0
+
+
+def test_watch_lines_carry_the_brightness_too():
+    class Cam:
+        def grab(self):
+            return checker()
+    now = [0.0]
+    lines = []
+    frame.watch(Cam(), seconds=2, sleep=lambda s: now.__setitem__(0, now[0] + s), clock=lambda: now[0], say=lines.append)
+    assert len(lines) == 2 and "mean  120.0" in lines[0]          # turning a polariser to the darkest picture needs this number

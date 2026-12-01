@@ -65,11 +65,11 @@ Index, height and the clearance numbers in phases/11-scan-capture/design.md → 
 
 ### M31.3 Putty hold (S3)
 
-**Time** 20 min · **Needs** SCN-01 putty · 100 g object · SCN-02 ChArUco mat
+**Time** 20 min · **Needs** SCN-01 putty · 100 g object · SCN-02 ChArUco mat: a print of `charuco_board.svg` (`opengonio scan board --out charuco_board.svg`; print at 100 % on matte paper)
 
 #### Do
 
-1. Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat around the object's foot.
+1. Press a pea-sized ball of putty (SCN-01) onto the riser, press the object onto it, and lay the ChArUco mat (SCN-02) flat on the platter at the object's foot.
 2. `opengonio home`, then `opengonio move M2=80` (the steepest tilt the scan uses is 85).
 3. Spin three turns: `opengonio move M1=180`, `opengonio move M1=-180`, three times.
 4. Compare a picture after turn 1 with one after turn 3 at the same pose (control app, `opengonio app` → *Frame*): look at where the mat's corners sit.
@@ -121,11 +121,18 @@ Every photo's pose known to 0.3 mm. · 0/2 steps done · ~50 min hands-on · ~1 
 
 #### Do
 
-1. Print the ChArUco board at 100 %; glue flat under the picture-frame glass.
+1. `opengonio scan board --out charuco_board.svg` writes the board the calibration looks for (7 × 5 squares of 10 mm, 7 mm markers) as a drawing in millimetres.
+2. Open `charuco_board.svg` in a browser and print it on matte paper at 100 % (scale *100* or *Actual size*, never *Fit to page*).
+3. Calipers: the bar under the board is 50.0 mm, one square 10.0 mm.
+4. Glue the print flat under the picture-frame glass (CAL-04): no bubbles, no curl.
 
 #### Verify
 
 - [ ] Square size = 10.0 ± 0.1 mm (calipers).
+
+#### If a check fails
+
+- Bar not 50 mm: the printer scaled the page. Set the scale to 100 % and print again; do not correct it in software.
 
 #### Record
 
@@ -137,8 +144,11 @@ Tick the boxes; `make done id=M32.1`.
 
 #### Do
 
-1. `opengonio scan calibrate`
-2. Copy the printed file path into `scan.calibration` in `machine.yaml`.
+1. Why: the scan needs to know where the camera sits relative to the platter, more exactly than the drawing says. The board gives that: its corners are known to 0.1 mm.
+2. Board on the platter, flat, pattern up; even room light, no glare on the glass.
+3. `opengonio scan calibrate --out scan_cal`: it homes, moves through 12 poses of the scan plan and takes one picture at each.
+4. It prints one line: `reprojection RMS … px; pose fit … deg / … mm over … views -> scan_cal/scan_calibration.yaml`.
+5. Set `scan.calibration` in `software/config/machine.yaml` to `scan_cal/scan_calibration.yaml`.
 
 #### Verify
 
@@ -147,6 +157,7 @@ Tick the boxes; `make done id=M32.1`.
 #### If a check fails
 
 - S1 high: blurry board → refocus; board not flat → re-glue.
+- `only … usable board views (need >= 6)`: the board is not seen whole in enough poses; more light, no glare, board in the middle of the platter.
 
 #### Record
 

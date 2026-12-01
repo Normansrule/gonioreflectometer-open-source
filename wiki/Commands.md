@@ -21,8 +21,9 @@ opengonio scan demo --out demo               # 3D scan pipeline on a synthetic o
 ![Measuring loop: capture, verify, calibrate, curve, fit](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/assets/measure.svg?raw=true)
 
 ```bash
-opengonio frame --out data/frames/a.png      # stage 06: one picture with the locked camera settings -> brightness, sharpness, a_centre.png (centre, 4 x, ±15 px square); nothing moves
-opengonio frame --watch 120                  # the same after printing the sharpness once a second for 2 min (turn the lens to the highest)
+opengonio frame --out data/frames/a.png      # stage 06: one picture with the locked camera settings -> brightness (counts and linear), sharpness, a_centre.png (centre, 4 x, ±15 px square); nothing moves
+opengonio frame --watch 120                  # the same after printing sharpness and brightness once a second for 2 min (focus the lens; turn a polariser to the darkest)
+opengonio frame --exposure-ms 2 --out b.png  # one picture at another exposure (a mirror needs far less than a white tile)
 opengonio capture warmup --minutes 10        # stage 06: lamp settle time -> lights.white.warmup_s
 opengonio capture mirror --theta 40          # mirror sweep -> data/mirror_40/ (images + manifest.json)
 opengonio verify data/mirror_40              # PASS / WARN / FAIL: missing images, angles, lamp drift, saturation
@@ -46,6 +47,8 @@ opengonio capture adaptive --finest 15       # stage 17: 30° grid, then only be
 opengonio capture spin --theta 30            # stage 09: sample spun 0–180° (brushed metal)
 opengonio scan hull --out scan_cube --voxel 0.5   # stage 12: silhouettes -> hull.ply + object size
 opengonio scan ps --out scan_ball --sphere        # stage 12: photometric stereo -> normals, error on a sphere
+opengonio scan hull --out scan_bowl --voxel 1 --refine   # stage 17: the hull, then hollows cut where the surface pattern agrees between photos (matte, patterned objects)
+opengonio scan board --out charuco_board.svg      # stage 11: the ChArUco board (7 x 5, 10 mm squares) as a drawing in mm: print at 100 %, check the 50 mm bar
 opengonio scan texture --out scan_car --holdout 10   # stage 13: the photos onto the hull -> albedo.png, textured.glb; every 10th photo kept out as the check
 opengonio calibrate show                     # every value, its date, and what is stale or not measured yet
 ```

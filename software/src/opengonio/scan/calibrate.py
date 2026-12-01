@@ -118,6 +118,7 @@ class CameraCalibration:
     def save(self, path: str | Path) -> None:
         d = {"R_wc": self.R_wc.tolist(), "C": self.C.tolist(), "fx": self.fx, "fy": self.fy, "cx": self.cx,
              "cy": self.cy, "width": self.width, "height": self.height, "dist_k1_k2_p1_p2": list(self.dist)}
+        Path(path).parent.mkdir(parents=True, exist_ok=True)      # `scan calibrate` saves after twelve poses: never lose them to a missing folder
         Path(path).write_text(yaml.safe_dump(d), encoding="utf-8")
 
     @property

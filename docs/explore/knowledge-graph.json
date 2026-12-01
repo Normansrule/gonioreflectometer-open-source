@@ -1174,6 +1174,18 @@
    "filePath": "software/src/opengonio/scan/__init__.py"
   },
   {
+   "id": "file:software/src/opengonio/scan/board.py",
+   "type": "file",
+   "name": "board.py",
+   "summary": "The ChArUco board as a print file at true size (CAL-04 under glass, SCN-02 as the scan mat).",
+   "tags": [
+    "software",
+    "scan"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/scan/board.py"
+  },
+  {
    "id": "file:software/src/opengonio/scan/calibrate.py",
    "type": "file",
    "name": "calibrate.py",
@@ -1198,7 +1210,7 @@
    "filePath": "software/src/opengonio/scan/calibrate.py",
    "lineRange": [
     106,
-    138
+    139
    ]
   },
   {
@@ -1210,7 +1222,7 @@
     "software",
     "scan"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "software/src/opengonio/scan/carve.py"
   },
   {
@@ -3293,7 +3305,7 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
-   "target": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/board.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3301,7 +3313,7 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
-   "target": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/scan/texture.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3374,6 +3386,14 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/gantry/slip.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/scan/process.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3876,6 +3896,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/scan/carve.py",
+   "target": "file:software/src/opengonio/scan/texture.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/scan/colmap.py",
    "target": "file:software/src/opengonio/gantry/config.py",
    "type": "imports",
@@ -4038,6 +4066,14 @@
   {
    "source": "file:software/src/opengonio/scan/process.py",
    "target": "file:software/src/opengonio/scan/calibrate.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/scan/carve.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -5198,6 +5234,7 @@
     "file:software/src/opengonio/roi.py",
     "file:software/src/opengonio/runrecord.py",
     "file:software/src/opengonio/scan/__init__.py",
+    "file:software/src/opengonio/scan/board.py",
     "file:software/src/opengonio/scan/calibrate.py",
     "class:software/src/opengonio/scan/calibrate.py:CameraCalibration",
     "file:software/src/opengonio/scan/carve.py",
