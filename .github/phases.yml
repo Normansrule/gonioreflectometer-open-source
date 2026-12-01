@@ -131,10 +131,10 @@ milestones:
     do:
     - 'In Ubuntu, in the project folder with `(.venv)` showing: `opengonio app`'
     - It prints an address starting `http://127.0.0.1:`. Hold Ctrl and click it, or copy it into Chrome or Edge on Windows.
-    - 'In the page: *Connect* → *Simulated machine* → *Home* → set a target → *Move*.'
+    - 'In the page: *Simulated machine* → *Connect to the simulator* → *Home all* → drag an axis slider or type a target → *Move*.'
     - 'Stop the app: click the Ubuntu window and press Ctrl+C.'
     verify:
-    - The page shows *Simulated machine* and the pose picture follows the move.
+    - The *Axes*, *Light* and *Capture* groups appear and the pose picture follows the move.
     - After Ctrl+C the Ubuntu prompt is back.
     fail:
     - 'Page does not load: the app is not running (the Ubuntu window must stay open) or the address was mistyped.'
@@ -2277,82 +2277,144 @@ milestones:
 - id: M38
   stage: 14-laptop-app
   title: Control page
-  goal: Connect, jog, home, live camera and run a plan in one browser page.
+  goal: 'Connect, home, jog, see the camera and run a plan from one page in the browser (the app is part of the software: nothing to write).'
   weeks: 2
   steps:
   - id: M38.1
-    title: Server and status
-    time: 3 h
+    title: Start the app and connect the machine
+    time: 30 min
     needs:
-    - Python
+    - the machine as after stage 07 (homes, mirror test passed)
+    - USB-C to the motor board, camera on USB
+    - M00.4 done once on the simulator
     do:
-    - 'New `software/src/opengonio/web.py` (standard library `http.server`): `opengonio web` serves `http://localhost:8000`.'
-    - '`GET /api/status` → `{state, pose, lights}`; works with `--sim`.'
-    - Test `software/tests/test_web.py` with the simulated machine.
+    - 'Status: the hardware side of the app has not been run on a built machine yet (the page says so); every control is tested on the simulator.'
+    - '`opengonio app`. It prints `OpenGonio app on http://127.0.0.1:8747/` and opens the browser (`opengonio app --no-browser` only prints the address; `opengonio app --window` opens its own window and
+      needs `pip install "opengonio[desktop]"`).'
+    - 'On the simulator first: *Simulated machine* → *Connect to the simulator*. Try every control of M38.2 to M38.4 there; nothing is powered.'
+    - '*Disconnect* (top bar). Motor power on (e-stop released). *This machine over USB* → *Connect to the machine*.'
+    - 'Read the list *What this app talks to*: Motion board, Measuring camera, White lamp, Spectral sensor, Button hub.'
     verify:
-    - '`opengonio --sim mirror web` then `curl localhost:8000/api/status` prints JSON with `pose`.'
-    - '`make test` passes.'
-    record: Commit.
+    - The *Axes*, *Light* and *Capture* groups appear.
+    - '`curl http://127.0.0.1:8747/api/state` prints JSON with `"mode": "hardware"`.'
+    fail:
+    - 'Banner *Talking to the machine needs the serial library*: `python -m pip install pyserial`, then *Connect to the machine* again.'
+    - 'Banner names a port or says nothing answered: close the app, run `opengonio bringup`; it says which board is missing and which manual step fixes it.'
+    - '`Address already in use`: an earlier app still runs; close it, or `opengonio app --port 8748`.'
+    - 'The page stays on *Connect to a machine*: read the banner at the top; it carries the controller''s own message.'
+    record: Nothing to record; `make done id=M38.1`.
   - id: M38.2
-    title: Jog, home, light
-    time: 3 h
+    title: Home, move and light from the page
+    time: 30 min
     needs:
     - M38.1
+    - hands clear of the machine
     do:
-    - '`POST /api/home`, `/api/move {M4: 60}`, `/api/light {on: true}`; page buttons for each.'
-    - Unsafe or out-of-range moves return HTTP 400 with the `GantryError` text.
+    - '*Home all*. Before it, *Move* is refused: the app only trusts positions it has homed.'
+    - 'Drag the M4 slider (or type 60 in its number box). The line under the buttons reads `Target: θi …°, θr …°` and warns before anything moves when the machine would refuse the target. *Move*.'
+    - '*Mirror pose* sets the table to half the lamp angle; *Move*.'
+    - 'Type 10 for M4 and press *Move*: it is refused.'
+    - '*Light*: switch `white` on, then off. The multispectral line is blocked and says why.'
+    - Press *Stop* (top bar) once while an axis moves. Then *Home all* again.
     verify:
-    - 'With `--sim`: buttons move the pose shown by `/api/status`.'
-    - '`M4: 10` is refused with *keep-out*.'
-    record: Commit.
+    - The pose picture and the four angle tiles (Incidence θi, Reflection θr, Azimuth Δφ, Clearance) follow each move.
+    - M4 = 10 is refused with `M4=10.0 outside [20.0, 324.0]` and nothing moves.
+    - After *Stop* every move is refused with `M4 is not homed` until *Home all* has run.
+    - The lamp follows the switch; after *Stop* it is off.
+    fail:
+    - 'An axis moves the wrong way or the wrong distance: stop; the settings on the controller differ from the file: `opengonio controller settings`, then `opengonio bringup`.'
+    - 'Banner `LAMP MAY STILL BE ON`: the controller did not confirm the lamp off; press the e-stop, then find out why (stage 01 wiring).'
+    - '*Stop* in the page is a convenience, not the safety function: the e-stop button cuts motor power in hardware.'
+    record: Nothing to record; `make done id=M38.2`.
   - id: M38.3
-    title: Live camera
-    time: 2 h
+    title: Camera frame in the page
+    time: 20 min
     needs:
     - M38.2
+    - camera in its mount, pointing at the sample
     do:
-    - '`GET /api/frame.png` (simulated camera under `--sim`); page refreshes it every second.'
+    - '*Light* → `white` on. Under the pose picture: *Grab frame*.'
+    - Move the table 2° off the mirror pose, *Grab frame* again.
+    - '`white` off, *Grab frame* once more.'
     verify:
-    - 'Image changes when M3 moves (`--sim mirror`: bright at the mirror pose).'
-    record: Commit.
+    - A frame appears with the square of the measured region drawn on it.
+    - The frame is brightest at the mirror pose with the mirror on the table.
+    - With the lamp off the caption says the frame is dark because the lamp is off.
+    fail:
+    - 'The frame box shows a message instead of a picture: that is the camera''s own error. `exposure not applied` means the camera did not confirm manual exposure (stage 06; on a Mac see the wiki page
+      *Platforms*).'
+    - 'Wrong camera (the laptop''s own): set `camera.index` in `software/config/machine.yaml` (0 is the first camera the system lists), restart the app.'
+    record: Nothing to record; `make done id=M38.3`.
   - id: M38.4
-    title: Run a plan with progress
-    time: 3 h
+    title: Run a plan and read the result
+    time: 1 h
     needs:
     - M38.3
+    - first-surface mirror on the table
     do:
-    - '`POST /api/run {plan: "mirror", theta: 30}` runs `run_plan` in a thread; `GET /api/progress`; STOP button.'
+    - '*Home all*. *Capture* → *Mirror sweep* → Specular angle θ = 30 → *Run capture*.'
+    - 'Watch the progress line: `<run name>: n of 33 shots` (31 poses, plus a reference shot before and after).'
+    - When it ends, *Result* shows the verdict and the curve, *Material* the fitted look, *Earlier runs* the run. The line at the bottom says where the runs are saved (`data/app/` unless the app was started
+      with `--data`).
+    - 'In the terminal: `opengonio verify data/app/<run name>`.'
     verify:
-    - The M19 mirror test runs start to finish from the page (sim, then hardware); `verify` on its folder PASS.
-    record: Screenshot `phases/14-laptop-app/page.png`; commit.
+    - The verdict in the page and the `"result"` of `opengonio verify` agree.
+    - The run folder holds `manifest.json`, `img_0000.png` to `img_0030.png`, `ref_start.png`, `ref_end.png`, `curve.csv`, `curve.json`, `curve.svg`.
+    - The peak error shown equals the one from the command-line mirror test of stage 07 within 0.2° (design target, not yet measured).
+    - 'On the simulator the same run ends `PASS` with a peak error of −0.4°: the error hidden in the simulated table.'
+    fail:
+    - '*Run capture* answers `home first: … not homed`: *Home all*.'
+    - 'Verdict `WARN` with *saturated* or *dark*: change `camera.exposure_ms` in `machine.yaml`, restart the app, run again.'
+    - 'Verdict `FAIL`: read the list under the curve; each line is one reason (missing shots, a file changed, the run not finished).'
+    record: Screenshot of the page with the result as `phases/14-laptop-app/page.png`; peak error in the stage results; `make done id=M38.4`.
 - id: M39
   stage: 14-laptop-app
-  title: Presets and resume
-  goal: One click per workflow; stopped jobs continue.
+  title: Plans, earlier runs, stopping, phone
+  goal: Every plan from the page; a stopped run is kept and marked; a phone on the bench as a second screen.
   weeks: 1
   steps:
   - id: M39.1
-    title: Presets
+    title: Every plan the page offers
     time: 2 h
     needs:
-    - M38
+    - M38.4
+    - PTFE reference on the table
     do:
-    - 'Buttons: *Mirror check*, *Swatch*, *Isotropic*, *Spin*, *3D scan* (same lists as the station jobs).'
+    - '*Capture* → *In-plane grid* → Step 10 → *Run capture*. It takes every reachable pair of incidence and reflection angles from 0° to 80° in the plane of lamp and camera.'
+    - '*Capture* → *Isotropic* → Step 15 → *Run capture*: out-of-plane poses; needs the tilt axis (stage 08).'
+    - 'Click a run under *Earlier runs*: its curve, verdict and material come back.'
+    - '*Material* → *Download .glb*; open the file on the website''s Render page or in Blender.'
+    - 'Plans the page does not offer (dark, white, linearity, spin, adaptive) run from the command line: `opengonio capture white --out data/white`.'
     verify:
-    - Each preset runs with `--sim` and its folder verifies PASS.
-    record: Commit.
+    - Each run ends with a verdict; `opengonio verify data/app/<run name>` agrees with it.
+    - Before the tilt axis is installed the isotropic plan is refused with `isotropic needs the tilt axis (stage 08)`.
+    - '*Earlier runs* lists the runs, newest first.'
+    fail:
+    - '*Fit material* stays hidden and the note says `relative values only (no white reference)`: `opengonio capture white --out data/white`, `opengonio calibrate white data/white`, then capture again.'
+    record: Verdicts of the two runs in the stage results; `make done id=M39.1`.
   - id: M39.2
-    title: Resume
-    time: 3 h
+    title: Stop a run; phone as a second screen
+    time: 1 h
     needs:
     - M39.1
+    - phone on the same Wi-Fi
     do:
-    - '`run_plan(..., resume=True)`: skip poses already in `manifest.json`; page button *Resume*.'
-    - 'Test: stop at 50 %, resume.'
+    - Start *In-plane grid*, Step 5. After about 20 shots press *Stop*.
+    - 'The progress line reads `<run name>: aborted (STOP pressed in the app)`. The folder is kept with the shots taken so far.'
+    - '`opengonio verify data/app/<run name>` answers `FAIL`: `run not finished (status aborted: STOP pressed in the app; …)`. Nothing resumes: *Home all*, then run the plan again from the start.'
+    - 'Close the app (Ctrl+C). `opengonio app --lan`. In the page: *Phone* → scan the code with the phone''s camera.'
+    - 'On the phone, while the laptop runs a plan: *Home all* is refused with `a capture is running (<run name>): wait for it or press STOP`; *Stop* always works. iPhone: Share → *Add to Home Screen*; Android:
+      ⋮ → *Install app*.'
     verify:
-    - Final shot count = plan length; no pose captured twice.
-    - '`make test` passes.'
-    record: Commit.
+    - 'After *Stop*: lamp off, moves refused until *Home all*, and the stopped run is listed under *Earlier runs*.'
+    - A phone that has not scanned the code gets the page *Pair this device* and nothing else.
+    - On the phone *Stop* is 88 × 44 px and stays at the top while scrolling.
+    fail:
+    - 'No *Phone* button: the page is open on the phone itself or in the web demo; the button exists only on the laptop that runs the app.'
+    - 'The dialog says `Start the app with opengonio app --lan`: the app was started without `--lan`.'
+    - 'The phone cannot reach the address: phone and laptop are on different networks (guest Wi-Fi), or the laptop''s firewall blocks port 8747.'
+    - 'Phone mode uses plain HTTP on the local network: use it on a network you trust (SECURITY.md).'
+    record: Nothing to record; `make done id=M39.2`.
 - id: M40
   stage: 15-standalone
   title: Panel screen
@@ -2652,21 +2714,36 @@ milestones:
 - id: M46
   stage: 17-upgrades
   title: Adaptive sampling
-  goal: Same fit with fewer photos.
+  goal: 'The same fit from fewer photos: measure a coarse grid, then only where neighbours differ.'
   weeks: 0
   steps:
   - id: M46.1
-    title: Adaptive plan
-    time: 4 h
+    title: Adaptive capture against the full grid
+    time: 3 h
     needs:
-    - Python
-    - simulator
+    - tilt axis built (stage 08)
+    - white reference measured (`opengonio calibrate white`)
+    - a glossy plastic sample
     do:
-    - 'New `software/src/opengonio/plans/adaptive.py`: start at a 30° isotropic grid; add poses between neighbours whose `brdf_per_sr` differ > 20 % [R15]; repeat until none.'
-    - 'Test with `--sim plastic`: compare with the 15° full grid.'
+    - 'The plan is part of the software (`software/src/opengonio/plans/adaptive.py`): a 30° grid of BRDF angles first, then the midpoint between every pair of neighbours whose value differs by more than
+      20 %, at half the spacing, down to `--finest`. A simple refinement rule; [R15] is the reference for adaptive acquisition, not this method.'
+    - 'On the simulator first: `opengonio --sim plastic capture adaptive --out data/sim/plastic_adaptive`. It prints the shots per pass and what a regular grid at the finest spacing would cost.'
+    - 'On the machine, sample on the table: `opengonio capture adaptive --finest 15 --out data/plastic_adaptive`. Each pass is its own run with lamp warm-up and reference shots: `data/plastic_adaptive/pass0`,
+      `pass1` ….'
+    - '`opengonio verify data/plastic_adaptive/pass0 data/plastic_adaptive/pass1`, then `opengonio fit data/plastic_adaptive`.'
+    - 'The comparison: `opengonio capture isotropic --step 15 --out data/plastic_full`, `opengonio curve data/plastic_full`, `opengonio fit data/plastic_full`.'
     verify:
-    - Fit within 2 % of the full-grid fit with ≥ 3 × fewer shots; `make test` passes.
-    record: Shot counts + fits in phases/17-upgrades/design.md → Results.
+    - Every pass verifies `PASS` or `WARN`.
+    - 'Design target, not yet measured on a machine: the three fitted values (base colour, roughness, metallic) within 0.02 of the full-grid fit with at least 3 × fewer shots.'
+    - 'Simulator, plastic: 27 shots (20 + 7) against 176, the same fit (0.20, 0.30, 0.00). Best case: the simulated material is exactly the model the fit uses.'
+    - 'A matte sample ends after the first pass (20 shots): nothing differs by 20 %.'
+    fail:
+    - '`adaptive needs the tilt axis`: `installed_phase` in `machine.yaml` is below 8.'
+    - 'The fit differs from the full grid: a real material is not exactly the model; lower `--ratio` (0.1) or `--finest` (7.5) and compare again. Record both.'
+    - A highlight narrower than 30° that sits between the first pass's poses can be missed. The mirror direction itself (θi = θr, Δφ = 180°) is always on the grid; for an off-mirror highlight (a tilted
+      or structured surface) use the full grid.
+    - 'Values without a white reference are relative: the passes are then compared on the linear signal, and `opengonio fit` refuses until `calibrate white` has run.'
+    record: Shot counts and both fits in phases/17-upgrades/design.md → Results; `make done id=M46.1`.
 - id: M47
   stage: 17-upgrades
   title: Space carving

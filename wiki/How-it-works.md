@@ -35,6 +35,18 @@ One zero point; every axis turns about it.
 3.  Subtract dark frame, linearise, divide by the white reference ([Calibration](Calibration.md)).
 4.  Fit Lambert + GGX microfacet model (Trowbridge & Reitz, 1975; Walter et al., 2007) → game-engine material.
 
+## Which poses
+
+| Plan          | Poses                                                                                                                                                  | Shots                           | Command                                       |
+|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------|-----------------------------------------------|
+| Mirror sweep  | lamp at $2\theta$, table 3° either side in 0.2° steps                                                                                                  | 31                              | `opengonio capture mirror --theta 30`         |
+| In-plane grid | every reachable pair $\theta_i, \theta_r$ in the plane of lamp and camera                                                                              | 78 at 10°                       | `opengonio capture inplane --step 10`         |
+| Isotropic     | $\theta_i \le \theta_r$ (reciprocity), $\Delta\varphi$ 0° to 180°                                                                                      | 176 at 15°, 1223 at 7.5°        | `opengonio capture isotropic --step 15`       |
+| Adaptive      | the 30° isotropic grid (20 shots), then the midpoint between neighbours whose value differs by more than 20 %, at half the spacing, down to `--finest` | simulator: plastic 27, matte 20 | `opengonio capture adaptive --finest 15`      |
+| Spin          | one pose 10° off the mirror angle, sample turned about its normal                                                                                      | 13 at 15°                       | `opengonio capture spin --theta 30 --step 15` |
+
+Every plan adds a reference shot before and after. The adaptive plan is a simple refinement rule on a regular lattice (adaptive acquisition in general: (Dupuy & Jakob, 2018)). On the simulated plastic it gives the full grid’s fit from 27 shots instead of 176; that is a best case, because the simulated material is exactly the model being fitted, and nothing has been measured on a machine. A highlight narrower than 30° that is not on the mirror direction can fall between the first pass’s poses and be missed: use the full grid for tilted or structured surfaces.
+
 Full equations: [Theory](Theory.md).
 
 ## References
@@ -42,6 +54,8 @@ Full equations: [Theory](Theory.md).
 Ansari-Asl, M., Barbieri, M., Obein, G., & Hardeberg, J. Y. (2024). Optical and electromechanical design and implementation of an advanced multispectral device to capture material appearance. *Journal of Imaging*, *10*(3), 55. <https://doi.org/10.3390/jimaging10030055>
 
 Debevec, P., & Malik, J. (1997). Recovering high dynamic range radiance maps from photographs. *Proc. SIGGRAPH ’97*. <https://pauldebevec.com/Research/HDR/debevec-siggraph97.pdf>
+
+Dupuy, J., & Jakob, W. (2018). *An adaptive parameterization for efficient material acquisition and rendering*. <https://rgl.epfl.ch/publications/Dupuy2018Adaptive>
 
 Hanrahan, P. (2016). *Reflection models I: Ideal materials*.
 

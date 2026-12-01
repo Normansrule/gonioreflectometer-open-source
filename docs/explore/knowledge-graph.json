@@ -394,7 +394,7 @@
    "id": "module:phases/14-laptop-app",
    "type": "module",
    "name": "14 · Laptop app",
-   "summary": "Stage 14: Laptop app. Connect, jog, home, live camera and run a plan in one browser page. One click per workflow; stopped jobs continue.",
+   "summary": "Stage 14: Laptop app. Connect, home, jog, see the camera and run a plan from one page in the browser (the app is part of the software: nothing to write). Every plan from the page; a stopped run is kept and marked; a phone on the bench as a second screen.",
    "tags": [
     "stage",
     "2 milestones"
@@ -441,7 +441,7 @@
    "id": "module:phases/17-upgrades",
    "type": "module",
    "name": "17 · Upgrades (optional)",
-   "summary": "Stage 17: Upgrades (optional). Same fit with fewer photos. Concave shapes in the preview. Check against published measurements.",
+   "summary": "Stage 17: Upgrades (optional). The same fit from fewer photos: measure a coarse grid, then only where neighbours differ. Concave shapes in the preview. Check against published measurements.",
    "tags": [
     "stage",
     "4 milestones"
@@ -550,7 +550,7 @@
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
     82,
-    562
+    570
    ]
   },
   {
@@ -980,6 +980,18 @@
    ],
    "complexity": "simple",
    "filePath": "software/src/opengonio/plans/__init__.py"
+  },
+  {
+   "id": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "file",
+   "name": "adaptive.py",
+   "summary": "Adaptive isotropic sampling (stage 17, M46): the same picture of a material from fewer photos .",
+   "tags": [
+    "software",
+    "plans"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/plans/adaptive.py"
   },
   {
    "id": "file:software/src/opengonio/plans/hemisphere.py",
@@ -3257,6 +3269,14 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/station.py",
    "type": "imports",
    "direction": "forward",
@@ -3474,6 +3494,54 @@
   {
    "source": "file:software/src/opengonio/gantry/safety.py",
    "target": "file:software/src/opengonio/gantry/gantry.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/plans/hemisphere.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/runrecord.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/station.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/verify.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/plans/hemisphere.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4938,6 +5006,7 @@
     "file:software/src/opengonio/hdr/merge.py",
     "file:software/src/opengonio/imageio.py",
     "file:software/src/opengonio/plans/__init__.py",
+    "file:software/src/opengonio/plans/adaptive.py",
     "file:software/src/opengonio/plans/hemisphere.py",
     "file:software/src/opengonio/plans/inplane.py",
     "file:software/src/opengonio/plans/repeatability.py",

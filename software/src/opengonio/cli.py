@@ -135,7 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """Every command and option the program takes (also read by the test that checks the manual's commands)."""
     ap = argparse.ArgumentParser(prog="opengonio")
     ap.add_argument("--config")
     ap.add_argument("--dry-run", action="store_true")
@@ -179,7 +180,10 @@ def _main(argv: list[str] | None = None) -> int:
     ve = sub.add_parser("verify", help="check a job folder"); ve.add_argument("dirs", nargs="+")
     ca = sub.add_parser("capture", help="move through a plan, image (+ spectral) at every pose")
     ca.add_argument("plan", choices=["mirror", "inplane", "dark", "white", "warmup", "linearity", "isotropic",
-                                     "anisotropic", "spin"])
+                                     "anisotropic", "spin", "adaptive"])
+    ca.add_argument("--start", type=float, default=30.0, help="adaptive: spacing of the first, coarse pass (deg)")
+    ca.add_argument("--finest", type=float, default=7.5, help="adaptive: smallest spacing it may refine to (deg)")
+    ca.add_argument("--ratio", type=float, default=0.2, help="adaptive: refine between neighbours that differ by more than this fraction")
     ca.add_argument("--exposures", type=float, nargs="+", default=[2, 4, 8, 16, 32, 64], help="linearity: ms")
     ca.add_argument("--phi-step", type=float, default=30.0, help="anisotropic: phi_i step (deg)")
     ca.add_argument("--off", type=float, default=10.0, help="spin: theta_r - theta_i (deg)")
@@ -232,6 +236,11 @@ def _main(argv: list[str] | None = None) -> int:
     sc.add_argument("--out", default="scan_out")
     sc.add_argument("--exposure-ms", type=float, default=20.0)
     sc.add_argument("--overwrite", action="store_true", help="--out already holds a scan: move it aside")
+    return ap
+
+
+def _main(argv: list[str] | None = None) -> int:
+    ap = build_parser()
     a = ap.parse_args(argv)
     if a.cmd == "init":
         return _init(a.force)
@@ -416,7 +425,10 @@ def _main(argv: list[str] | None = None) -> int:
         from .station import run_plan
         at45 = [{"M4": 45.0, "M3": 0.0}] * 5              # 45:0 geometry: lamp 45 deg off the camera, sample facing it
         from .plans import hemisphere
-        plan = {"mirror": lambda: inplane.mirror_sweep(a.theta, span=3.0, step=0.2), "inplane": lambda: inplane.grid(cfg, a.step),
+        if a.plan == "adaptive" and "M2" not in cfg.active_axes:
+            ap.error("adaptive needs the tilt axis: set installed_phase: 8 in machine.yaml once M2 is built")
+        plan = {"adaptive": lambda: [],
+                "mirror": lambda: inplane.mirror_sweep(a.theta, span=3.0, step=0.2), "inplane": lambda: inplane.grid(cfg, a.step),
                 "dark": lambda: at45, "white": lambda: at45, "warmup": lambda: at45,
                 "linearity": lambda: at45[:1] * len(a.exposures),
                 "isotropic": lambda: hemisphere.isotropic(cfg, a.step), "spin": lambda: hemisphere.spin(cfg, a.theta, a.step, off=a.off),
@@ -445,6 +457,13 @@ def _main(argv: list[str] | None = None) -> int:
         if not a.sim and not a.dry_run:  # pragma: no cover - needs hardware
             g.handshake()
         g.home()
+        if a.plan == "adaptive":
+            from .plans.adaptive import capture as capture_adaptive
+            info = capture_adaptive(cfg, g, cam, Path(a.out or "data/adaptive"), save, cal, start=a.start, finest=a.finest,
+                                    ratio=a.ratio, spectral=spec, warmup_s=0.0 if a.sim else None, exposure_ms=exposure,
+                                    overwrite=a.overwrite, simulated=bool(a.sim))
+            print(json.dumps({k: v for k, v in info.items() if k != "nodes"}, indent=1))
+            return 0
         if a.plan == "warmup":
             from .station import run_warmup
             print(json.dumps(run_warmup(g, cam, Path(a.out or "data/warmup"), a.minutes,

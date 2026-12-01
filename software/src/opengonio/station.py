@@ -250,7 +250,8 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
              spectral: Callable[[], list[int]] | None = None, light: str | None = "white", cal=None,
              reference: bool = True, warmup_s: float | None = None, sleep: Callable[[float], None] = time.sleep,
              exposure_ms: float | None = None, exposures: list[float] | None = None, overwrite: bool = False,
-             clock: Callable[[], float] = time.time, timer: Callable[[], float] = time.monotonic) -> Path:
+             clock: Callable[[], float] = time.time, timer: Callable[[], float] = time.monotonic,
+             stopped: Callable[[], str | None] | None = None) -> Path:
     """Laptop capture: move through `plan`, one image (and optional spectral reading) per pose.
     Same folder format as the station: img_NNNN.png + manifest.json (+ spectral.csv).
 
@@ -262,7 +263,10 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
       * on any error or interrupt (Ctrl+C, STOP) every light is switched off independently, the original error and
         any cleanup errors are recorded separately, and the manifest is written even if cleanup fails.
     reference: the first pose is shot again before and after the run (ref_start / ref_end) so `verify` can measure
-    lamp drift. exposures: one exposure (ms) per pose, for the camera-response test (`capture linearity`)."""
+    lamp drift. exposures: one exposure (ms) per pose, for the camera-response test (`capture linearity`).
+    stopped: asked when the run fails; a text (for example "STOP pressed in the app") means the failure followed a
+    deliberate stop, and the run is recorded as aborted with that reason, the controller's message after it.
+    """
     from .camera.uvc import CameraSettings
     from .gantry.hub import SafetyInterrupt
     out = make_run_dir(out_dir, overwrite)
@@ -321,7 +325,12 @@ def run_plan(g: Gantry, cam, plan: list[dict], out_dir: Path, save: Callable[[Pa
             man["reference"]["end"] = shoot(plan[0], "ref_end.png")
         finish(man, "finished")
     except BaseException as exc:
-        finish(man, "aborted" if isinstance(exc, (KeyboardInterrupt, SafetyInterrupt)) else "error", exc)
+        why = stopped() if stopped else None                    # a STOP resets the controller: the next command then
+        if why and not isinstance(exc, (KeyboardInterrupt, SafetyInterrupt)):      # fails, which is not a machine fault
+            finish(man, "aborted", why)
+            man["errors"].append(f"{type(exc).__name__}: {exc}")
+        else:
+            finish(man, "aborted" if isinstance(exc, (KeyboardInterrupt, SafetyInterrupt)) else "error", exc)
         raise
     finally:
         man["cleanup_errors"] += g.all_lights_off()

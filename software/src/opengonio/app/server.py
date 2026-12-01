@@ -121,7 +121,14 @@ class App:
             elif mode == "hardware":  # pragma: no cover - needs the machine
                 from ..cli import _transport
                 self.cfg = self.base_cfg
-                self.g = Gantry(self.cfg, FluidNC(_transport(self.cfg, False), timeout_s=120), offsets=cal.offsets)
+                try:
+                    transport = _transport(self.cfg, False)
+                except ModuleNotFoundError as exc:              # a fresh install: say what to install, not the import error
+                    if exc.name != "serial":
+                        raise
+                    raise Refused("Talking to the machine needs the serial library. In a terminal: "
+                                  "python -m pip install pyserial   then press Connect again") from None
+                self.g = Gantry(self.cfg, FluidNC(transport, timeout_s=120), offsets=cal.offsets)
                 self.g.handshake()
                 self.cam = None                     # the USB camera opens on the first frame or capture
             else:
@@ -385,7 +392,8 @@ class App:
                 sim = self.mode == "sim"
                 out = run_plan(self.g, Counting(cam), plan, self.data / job.name, write_png if sim else save_image, job.name,
                                light="white", cal=cal, reference=True, warmup_s=0.0 if sim else None,
-                               sleep=(lambda s: None) if sim else time.sleep, exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)))
+                               sleep=(lambda s: None) if sim else time.sleep, exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)),
+                               stopped=lambda: "STOP pressed in the app" if app.stop_flag.is_set() else None)
             rep = verify(out, self.cfg, cal=cal)
             curve(out, self.cfg, cal=cal)
             job.result = {k: rep.get(k) for k in ("result", "problems", "notes", "mirror_peak_error_deg", "lamp_drift_pct", "shots")}

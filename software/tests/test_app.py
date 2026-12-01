@@ -423,3 +423,55 @@ def test_stop_is_a_full_size_target_on_a_phone():
     j = css.index(".bar .stop {", i)
     rule = css[j:css.index("}", j)]
     assert "min-height: 44px" in rule and "min-width: 88px" in rule
+
+
+def test_a_run_stopped_in_the_middle_of_a_move_is_recorded_as_stopped_not_as_a_machine_fault(api):
+    """STOP resets the controller. When that lands during a move, the capture fails on its next command with
+    "not homed". The app knew it was a STOP; the run's own record said `error: GantryError`, which reads like a
+    machine fault to whoever opens the folder later."""
+    from opengonio.verify import verify
+    api("/api/connect", {"mode": "sim", "material": "matte"})
+    api("/api/home", {})
+    app = api.app
+    real_move, calls = app.g.move, []
+
+    def move(pose, *a, **k):
+        calls.append(pose)
+        if len(calls) == 4:                                        # what a STOP from another thread does, mid-plan
+            app.stop_flag.set()
+            app.g.stop()
+        return real_move(pose, *a, **k)
+    app.g.move = move
+    assert api("/api/run", {"plan": "inplane", "step": 5})[0] == 200
+    for _ in range(200):
+        job = api("/api/state")[1]["job"]
+        if job["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert job["status"] == "aborted" and job["error"] == "STOP pressed in the app"
+    run = app.data / job["name"]
+    man = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    assert man["status"] == "aborted", man["errors"]
+    assert man["errors"][0] == "STOP pressed in the app"           # the reason first; the controller's message after it
+    assert any("not homed" in e for e in man["errors"][1:])
+    rep = verify(run, app.cfg)
+    assert rep["result"] == "FAIL" and any("status aborted: STOP pressed in the app" in p for p in rep["problems"])
+
+
+def test_connecting_to_the_machine_without_the_serial_library_says_what_to_install(api, monkeypatch):
+    """A fresh install has no serial library. The app's banner showed "No module named 'serial'" (HTTP 500)."""
+    import builtins
+    import sys
+    real = builtins.__import__
+
+    def fake(name, *a, **k):
+        if name == "serial" or name.startswith("serial."):
+            raise ModuleNotFoundError("No module named 'serial'", name="serial")
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", fake)
+    for mod in [m for m in sys.modules if m == "serial" or m.startswith("serial.")]:
+        monkeypatch.delitem(sys.modules, mod)
+    code, body = api("/api/connect", {"mode": "hardware"})
+    assert code == 409 and body["kind"] == "refused"
+    assert "python -m pip install pyserial" in body["error"] and "No module named" not in body["error"]
+    assert api("/api/state")[1]["mode"] == "disconnected"

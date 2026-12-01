@@ -197,13 +197,13 @@ window.SITE = {
    "id": "14",
    "folder": "14-laptop-app",
    "title": "Laptop app",
-   "goal": "Connect, jog, home, live camera and run a plan in one browser page.",
+   "goal": "Connect, home, jog, see the camera and run a plan from one page in the browser (the app is part of the software: nothing to write).",
    "milestones": [
     "Control page",
-    "Presets and resume"
+    "Plans, earlier runs, stopping, phone"
    ],
    "steps": 6,
-   "hours": 16.0,
+   "hours": 5.3,
    "cost": 0.0
   },
   {
@@ -239,7 +239,7 @@ window.SITE = {
    "id": "17",
    "folder": "17-upgrades",
    "title": "Upgrades (optional)",
-   "goal": "Same fit with fewer photos.",
+   "goal": "The same fit from fewer photos: measure a coarse grid, then only where neighbours differ.",
    "milestones": [
     "Adaptive sampling",
     "Space carving",
@@ -247,7 +247,7 @@ window.SITE = {
     "Battery power"
    ],
    "steps": 7,
-   "hours": 17.2,
+   "hours": 16.2,
    "cost": 0.0
   },
   {
@@ -270,7 +270,7 @@ window.SITE = {
  "plan_usd": 504.11,
  "cap_usd": 630.0,
  "steps": 163,
- "hours": 239.4,
+ "hours": 227.7,
  "parts": 86,
  "envelope_mm": [
   1015,

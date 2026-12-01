@@ -6,24 +6,37 @@
 
 ## M46 · Adaptive sampling
 
-Same fit with fewer photos. · 0/1 steps done · ~4 h hands-on
+The same fit from fewer photos: measure a coarse grid, then only where neighbours differ. · 0/1 steps done · ~3 h hands-on
 
-### M46.1 Adaptive plan
+### M46.1 Adaptive capture against the full grid
 
-**Time** 4 h · **Needs** Python · simulator
+**Time** 3 h · **Needs** tilt axis built (stage 08) · white reference measured (`opengonio calibrate white`) · a glossy plastic sample
 
 #### Do
 
-1. New `software/src/opengonio/plans/adaptive.py`: start at a 30° isotropic grid; add poses between neighbours whose `brdf_per_sr` differ > 20 % [R15]; repeat until none.
-2. Test with `--sim plastic`: compare with the 15° full grid.
+1. The plan is part of the software (`software/src/opengonio/plans/adaptive.py`): a 30° grid of BRDF angles first, then the midpoint between every pair of neighbours whose value differs by more than 20 %, at half the spacing, down to `--finest`. A simple refinement rule; [R15] is the reference for adaptive acquisition, not this method.
+2. On the simulator first: `opengonio --sim plastic capture adaptive --out data/sim/plastic_adaptive`. It prints the shots per pass and what a regular grid at the finest spacing would cost.
+3. On the machine, sample on the table: `opengonio capture adaptive --finest 15 --out data/plastic_adaptive`. Each pass is its own run with lamp warm-up and reference shots: `data/plastic_adaptive/pass0`, `pass1` ….
+4. `opengonio verify data/plastic_adaptive/pass0 data/plastic_adaptive/pass1`, then `opengonio fit data/plastic_adaptive`.
+5. The comparison: `opengonio capture isotropic --step 15 --out data/plastic_full`, `opengonio curve data/plastic_full`, `opengonio fit data/plastic_full`.
 
 #### Verify
 
-- [ ] Fit within 2 % of the full-grid fit with ≥ 3 × fewer shots; `make test` passes.
+- [ ] Every pass verifies `PASS` or `WARN`.
+- [ ] Design target, not yet measured on a machine: the three fitted values (base colour, roughness, metallic) within 0.02 of the full-grid fit with at least 3 × fewer shots.
+- [ ] Simulator, plastic: 27 shots (20 + 7) against 176, the same fit (0.20, 0.30, 0.00). Best case: the simulated material is exactly the model the fit uses.
+- [ ] A matte sample ends after the first pass (20 shots): nothing differs by 20 %.
+
+#### If a check fails
+
+- `adaptive needs the tilt axis`: `installed_phase` in `machine.yaml` is below 8.
+- The fit differs from the full grid: a real material is not exactly the model; lower `--ratio` (0.1) or `--finest` (7.5) and compare again. Record both.
+- A highlight narrower than 30° that sits between the first pass's poses can be missed. The mirror direction itself (θi = θr, Δφ = 180°) is always on the grid; for an off-mirror highlight (a tilted or structured surface) use the full grid.
+- Values without a white reference are relative: the passes are then compared on the linear signal, and `opengonio fit` refuses until `calibrate white` has run.
 
 #### Record
 
-Shot counts + fits in phases/17-upgrades/design.md → Results.
+Shot counts and both fits in phases/17-upgrades/design.md → Results; `make done id=M46.1`.
 
 ## M47 · Space carving
 

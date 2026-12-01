@@ -509,10 +509,10 @@ Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make
 | 11 | [3D scan: capture](phases/11-scan-capture/) | M31 Scan hardware, M32 Camera position calibrated, M33 First full scan | 2.8 h | 0/8 | $2 |
 | 12 | [3D scan: mesh](phases/12-scan-mesh/) | M34 Quick 3D preview, M35 Full mesh | 2.2 h | 0/6 | — |
 | 13 | [Material on the 3D model](phases/13-object-material/) | M36 Textures on the mesh, M37 Object in a game engine | 6 h | 0/4 | — |
-| 14 | [Laptop app](phases/14-laptop-app/) | M38 Control page, M39 Presets and resume | 16 h | 0/6 | — |
+| 14 | [Laptop app](phases/14-laptop-app/) | M38 Control page, M39 Plans, earlier runs, stopping, phone | 5.3 h | 0/6 | — |
 | 15 | [Standalone (no laptop)](phases/15-standalone/) | M40 Panel screen, M41 Pi Zero station set up, M42 Job with no laptop, M43 Laptop collects and verifies | 3.4 h | 0/9 | — |
 | 16 | [Release](phases/16-release/) | M44 Docs complete, M45 Public release, M50 Publish | 9.7 h | 0/11 | — |
-| 17 | [Upgrades (optional)](phases/17-upgrades/) | M46 Adaptive sampling, M47 Space carving, M48 Compare with MERL / RGL data, M49 Battery power | 17.2 h | 0/7 | — |
+| 17 | [Upgrades (optional)](phases/17-upgrades/) | M46 Adaptive sampling, M47 Space carving, M48 Compare with MERL / RGL data, M49 Battery power | 16.2 h | 0/7 | — |
 | 18 | [AR and VR training tool](phases/18-xr-training/) | M51 Trainer in the page, M52 Headset bring-up, M53 Platform comparison, M54 Graphics development, M55 Virtual Reality journal paper | 130.8 h | 0/10 | — |
 <!-- phases:end -->
 

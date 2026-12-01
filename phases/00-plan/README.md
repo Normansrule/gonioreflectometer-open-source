@@ -104,12 +104,12 @@ Nothing to record; `make done id=M00.3`.
 
 1. In Ubuntu, in the project folder with `(.venv)` showing: `opengonio app`
 2. It prints an address starting `http://127.0.0.1:`. Hold Ctrl and click it, or copy it into Chrome or Edge on Windows.
-3. In the page: *Connect* → *Simulated machine* → *Home* → set a target → *Move*.
+3. In the page: *Simulated machine* → *Connect to the simulator* → *Home all* → drag an axis slider or type a target → *Move*.
 4. Stop the app: click the Ubuntu window and press Ctrl+C.
 
 #### Verify
 
-- [ ] The page shows *Simulated machine* and the pose picture follows the move.
+- [ ] The *Axes*, *Light* and *Capture* groups appear and the pose picture follows the move.
 - [ ] After Ctrl+C the Ubuntu prompt is back.
 
 #### If a check fails
