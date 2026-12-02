@@ -139,7 +139,7 @@ def _scan_offline(cfg, a, cal=None) -> int:
     elif a.action == "hull":
         from .scan.process import hull
         print(json.dumps(hull(cfg4, a.out, a.voxel, clip_below_mm=a.clip_below, refine=a.refine,
-                              gamma=cal.gamma if cal else 1.0, max_depth_mm=a.max_depth), indent=1))
+                              gamma=cal.gamma if cal else 1.0, max_depth_mm=a.max_depth, fill_holes=a.fill_holes), indent=1))
     elif a.action == "ps":
         from .scan.process import ps
         print(json.dumps(ps(cfg4, a.out, a.station, cal.gamma if cal else 1.0, a.sphere), indent=1))
@@ -296,6 +296,8 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--refine", action="store_true", help="hull: then cut hollows down to where the surface pattern agrees between "
                                                           "the photos (needs a matte, patterned surface; stage 17)")
     sc.add_argument("--max-depth", type=float, default=20.0, metavar="MM", help="hull --refine: how far under the hull to look")
+    sc.add_argument("--fill-holes", action="store_true", help="hull: dark regions inside the outline are object, not background "
+                                                              "(shadows in a hollow; not for objects with an opening through them)")
     sc.add_argument("--station", type=int, default=0, help="ps: photometric station")
     sc.add_argument("--sphere", action="store_true", help="ps: report the normal error against an ideal sphere (S6)")
     sc.add_argument("--db", default="database.db")

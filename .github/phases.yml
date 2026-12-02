@@ -2257,6 +2257,8 @@ milestones:
     - '`size_mm` each 40 ± 1 (S4).'
     fail:
     - 'Too big: background moved between passes → redo M33.1. Too small: threshold — dark faces vanish; light the cube more.'
+    - 'The result prints `silhouette_holes`: in how many photos a dark region inside the outline counted as background, and how large (in % of the outline). Above 0 on a solid object: shadows or dark marks
+      are being carved away. `opengonio scan hull --out scan_cube --voxel 0.5 --fill-holes` treats them as object (not for an object with an opening right through it, such as a ring or a mug handle).'
     record: S4 in `phases/12-scan-mesh/test.csv`.
   - id: M34.2
     title: Look at it
@@ -2271,7 +2273,7 @@ milestones:
     - A cube with flat faces; no holes.
     record: Screenshot `phases/12-scan-mesh/hull.png`; commit.
     fail:
-    - 'Holes or missing corners: those faces were as dark as the background; add light or a lighter background and redo M33.'
+    - 'Holes or missing corners: those faces were as dark as the background. Holes inside the outline: `--fill-holes` (M34.1). Missing corners or edges: add light or a lighter background and redo M33.'
 - id: M35
   stage: 12-scan-mesh
   title: Full mesh
@@ -2916,7 +2918,8 @@ milestones:
     wait: one scan (M33)
     fail:
     - '`points_moved` is 0 and `points_without_pattern` is close to `points`: the camera sees no pattern; make it coarser or stronger in contrast.'
-    - 'A hole through the object in `hull_mesh.ply`: a shadow in the hollow was taken for background; more room light for both passes, then scan again.'
+    - 'A pit or hole in `hull_mesh.ply` where the hollow should be, and `silhouette_holes` above 0: a shadow in the hollow was taken for background. Add `--fill-holes`, or more room light for both passes
+      and scan again.'
     - 'The hollow is found in the middle but not near its rim: expected on steep walls (the squares compared are flat); a finer `--voxel` narrows the squares.'
 - id: M48
   stage: 17-upgrades

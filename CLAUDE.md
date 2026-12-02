@@ -9,6 +9,8 @@
 2. CAD changed: `make parts` and/or `make cad` first (STEP/STL, pictures, clash check, paper figures).
 3. CI replay without committing here: copy the working tree to a scratch folder, commit there (throwaway), run `make ci`
    in that copy; fix the real files until it passes.
+4. Hand-over zip: `python tools/pack.py pack <file.zip> "what changed"`. It writes the build time into
+   `.github/build-stamp`; `scripts/update.sh` refuses a zip older than the build already applied.
 
 ## Sources of truth (edit these; the rest is generated)
 - Parts: `phases/*/bom.csv` → README Electronics / Mechanical / Printed / Tools tables (groups in `tools/bom_readme.py`), PARTS.md, budget, paper tables.

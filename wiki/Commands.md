@@ -47,6 +47,7 @@ opengonio capture adaptive --finest 15       # stage 17: 30° grid, then only be
 opengonio capture spin --theta 30            # stage 09: sample spun 0–180° (brushed metal)
 opengonio scan hull --out scan_cube --voxel 0.5   # stage 12: silhouettes -> hull.ply + object size
 opengonio scan ps --out scan_ball --sphere        # stage 12: photometric stereo -> normals, error on a sphere
+opengonio scan hull --out scan_cube --fill-holes   # dark regions inside the outline are object, not background (the result's silhouette_holes says when that matters)
 opengonio scan hull --out scan_bowl --voxel 1 --refine   # stage 17: the hull, then hollows cut where the surface pattern agrees between photos (matte, patterned objects)
 opengonio scan board --out charuco_board.svg      # stage 11: the ChArUco board (7 x 5, 10 mm squares) as a drawing in mm: print at 100 %, check the 50 mm bar
 opengonio scan texture --out scan_car --holdout 10   # stage 13: the photos onto the hull -> albedo.png, textured.glb; every 10th photo kept out as the check
@@ -137,5 +138,10 @@ bash scripts/update.sh "M05.1 done"
 
 # a new zip (keeps your history; replaces repo files with the zip's)
 bash scripts/update.sh "update from new zip" /mnt/c/Users/<you>/Downloads/Gonioreflectometer-Open-Source.zip
+# every zip carries the time it was built (.github/build-stamp): one older than the build already here is refused,
+# because it would undo the newer work; the same one again is applied with a note. FORCE=1 in front applies an older one anyway.
+
+# make such a zip from this folder (tracked and new files, no data/):
+python tools/pack.py pack ~/Gonioreflectometer-Open-Source.zip "what changed"
 bash scripts/get_papers.sh
 ```

@@ -95,6 +95,32 @@ def silhouette_from_background(img: np.ndarray, background: np.ndarray, threshol
     return d > threshold
 
 
+def enclosed(mask: np.ndarray) -> np.ndarray:
+    """Background pixels the outline surrounds: not reachable from the picture's border through background
+    (4-connected). On a solid object these are shadows or dark marks taken for background, not openings."""
+    mask = np.asarray(mask, bool)
+    bg = ~mask
+    h, w = mask.shape
+    out = np.zeros_like(bg)
+    out[0], out[-1] = bg[0], bg[-1]
+    out[:, 0] |= bg[:, 0]
+    out[:, -1] |= bg[:, -1]
+    idx = [np.arange(h)[:, None], np.arange(w)[None, :]]
+    wall = []                                            # per axis: last object pixel before, next object pixel after
+    for ax, n in ((0, h), (1, w)):
+        before = np.maximum.accumulate(np.where(mask, idx[ax], -1), axis=ax)
+        after = np.flip(np.minimum.accumulate(np.flip(np.where(mask, idx[ax], n), ax), axis=ax), ax)
+        wall.append((before, after, n))
+    while True:
+        count = int(out.sum())
+        for ax in (1, 0):                                # outside spreads along a row or column until an object pixel
+            before, after, n = wall[ax]
+            out |= bg & (np.maximum.accumulate(np.where(out, idx[ax], -1), axis=ax) > before)
+            out |= bg & (np.flip(np.minimum.accumulate(np.flip(np.where(out, idx[ax], n), ax), axis=ax), ax) < after)
+        if int(out.sum()) == count:
+            return bg & ~out
+
+
 def write_ply(path: str | Path, points: np.ndarray, normals: np.ndarray | None = None) -> Path:
     """ASCII PLY point cloud - opens in Blender [S16], MeshLab, CloudCompare."""
     p = Path(path)

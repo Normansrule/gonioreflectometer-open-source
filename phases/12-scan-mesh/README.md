@@ -24,6 +24,7 @@ Shape from silhouettes in minutes. · 0/2 steps done · ~30 min hands-on · ~1 w
 #### If a check fails
 
 - Too big: background moved between passes → redo M33.1. Too small: threshold — dark faces vanish; light the cube more.
+- The result prints `silhouette_holes`: in how many photos a dark region inside the outline counted as background, and how large (in % of the outline). Above 0 on a solid object: shadows or dark marks are being carved away. `opengonio scan hull --out scan_cube --voxel 0.5 --fill-holes` treats them as object (not for an object with an opening right through it, such as a ring or a mug handle).
 
 #### Record
 
@@ -45,7 +46,7 @@ S4 in `phases/12-scan-mesh/test.csv`.
 
 #### If a check fails
 
-- Holes or missing corners: those faces were as dark as the background; add light or a lighter background and redo M33.
+- Holes or missing corners: those faces were as dark as the background. Holes inside the outline: `--fill-holes` (M34.1). Missing corners or edges: add light or a lighter background and redo M33.
 
 #### Record
 

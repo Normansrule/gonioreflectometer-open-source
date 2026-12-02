@@ -2,6 +2,7 @@
 # Publish an update to the existing repo. Safe to re-run.
 #   bash scripts/update.sh "message"                 commit your own edits, push, sync milestones/issues
 #   bash scripts/update.sh "message" path/to.zip     first copy in a new zip (keeps your git history)
+# A zip built before the one already applied here is refused (it would undo the newer work); FORCE=1 applies it anyway.
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +19,9 @@ if [ -n "$ZIP" ]; then
   SRC=$(dirname "$(find "$TMP" -maxdepth 3 -name phases.yml -path '*/.github/*' | head -1)")/..
   chmod -R u+w "$TMP"
   rm -rf "$SRC/.git"
+  if [ -f "$SRC/tools/pack.py" ]; then                                # which build is this zip, and which is here already?
+    python3 "$SRC/tools/pack.py" gate "$SRC" . "$ZIP" "$MSG" || exit 1  # an older build: stop before anything is removed
+  fi
   mkdir -p papers/personal
   cp -n "$SRC"/papers/personal/* papers/personal/ 2>/dev/null || true   # never overwrite your PDFs
   rm -rf "$SRC/papers/personal" "$SRC/papers/open"

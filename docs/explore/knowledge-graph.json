@@ -1294,7 +1294,7 @@
     "software",
     "scan"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "software/src/opengonio/scan/process.py"
   },
   {
@@ -1600,6 +1600,17 @@
    ],
    "complexity": "simple",
    "filePath": "tools/optics.py"
+  },
+  {
+   "id": "file:tools/pack.py",
+   "type": "file",
+   "name": "pack.py",
+   "summary": "Hand-over zips for scripts/update.sh, with the time they were built.",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/pack.py"
   },
   {
    "id": "file:tools/paper_assets.py",
@@ -4081,6 +4092,14 @@
   },
   {
    "source": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/scan/carve.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/process.py",
    "target": "file:software/src/opengonio/render/gltf.py",
    "type": "imports",
    "direction": "forward",
@@ -5277,6 +5296,7 @@
     "file:tools/make_assets.py",
     "file:tools/new.py",
     "file:tools/optics.py",
+    "file:tools/pack.py",
     "file:tools/paper_assets.py",
     "file:tools/paper_check.py",
     "file:tools/part_images.py",

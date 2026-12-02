@@ -154,3 +154,58 @@ def test_refine_is_an_option_of_the_hull_command():
     from opengonio.cli import build_parser
     a = build_parser().parse_args(["scan", "hull", "--out", "scan_bowl", "--voxel", "1", "--refine", "--max-depth", "15"])
     assert a.refine and a.max_depth == 15.0
+
+
+def test_enclosed_finds_background_that_the_outline_surrounds():
+    m = np.zeros((40, 50), bool)
+    m[5:30, 5:35] = True
+    m[10:20, 10:20] = False                        # a hole
+    m[22:26, 25:35] = False                        # a notch that opens to the right edge of the block: not a hole
+    m[23, 12] = False                              # a speck
+    holes = carve.enclosed(m)
+    assert holes[10:20, 10:20].all() and holes[23, 12] and holes.sum() == 101
+    assert not holes[22:26, 25:35].any() and not holes[0, 0]
+    spiral = np.zeros((9, 9), bool)                # a background passage that winds in from the border: still outside
+    spiral[1, 1:8] = spiral[1:8, 7] = spiral[7, 1:8] = spiral[3:8, 1] = spiral[3, 1:6] = spiral[3:6, 5] = True
+    assert not carve.enclosed(spiral).any()
+    assert not carve.enclosed(np.zeros((6, 6), bool)).any() and not carve.enclosed(np.ones((6, 6), bool)).any()
+
+
+def test_a_shadow_taken_for_background_is_reported_and_can_be_filled(scene, tmp_path):
+    """The bowl's floor in its own shadow is darker than the silhouette step's threshold: without help the hull gets a
+    pit drilled through it. The record must say so, and --fill-holes must repair it."""
+    import json
+
+    from opengonio.imageio import write_png
+    from opengonio.render.mesh import read_ply_mesh
+    from opengonio.scan.process import hull
+    from opengonio.scan.run import scan_meta
+    K, views, lights, images, _, masks = scene
+    poses = [sp.pose for sp in rings_plan(CFG)][::2]
+    scan = tmp_path / "scan_dark"
+    for sub in ("images", "background"):
+        (scan / sub).mkdir(parents=True)
+    meta = scan_meta(CFG, poses, image_ext=".png")
+    meta["intrinsics"] = K.__dict__
+    (scan / "scan.json").write_text(json.dumps(meta), encoding="utf-8")
+    for i, (img, mask) in enumerate(zip(images, masks)):
+        dark = mask & (img < 0.075)
+        shadow = carve.enclosed(mask & ~dark) & dark                    # dark, and surrounded by the lit object: the bowl's shadow
+        img = np.where(shadow, 0.0, np.where(mask, np.maximum(img, 16 / 255), 0.0))   # ... as black as the empty platter
+        write_png(scan / "images" / f"img_{i:04d}.png", np.round(255 * np.clip(img, 0, 1)).astype(np.uint8))
+        write_png(scan / "background" / f"img_{i:04d}.png", np.zeros(img.shape, np.uint8))
+
+    rec = hull(CFG, scan, voxel_mm=2.0, downscale=1)
+    assert rec["silhouette_holes"]["views"] >= 5 and rec["silhouette_holes"]["largest_pct"] > 1 and not rec["silhouette_holes"]["filled"]
+    assert "--fill-holes" in rec["output"]
+    eaten = rec["volume_cm3"]
+    rec = hull(CFG, scan, voxel_mm=2.0, downscale=1, fill_holes=True)
+    assert rec["silhouette_holes"]["filled"] and "--fill-holes" not in rec["output"]
+    clean = scene[4].volume_mm3 / 1000                                  # the hull from the true outlines
+    assert rec["volume_cm3"] == pytest.approx(clean, rel=0.03)          # filled: the hull the outlines give
+    assert eaten < rec["volume_cm3"] - 1.0, (eaten, rec["volume_cm3"])  # not filled: more than 1 cm3 carved away through the shadows
+
+
+def test_fill_holes_is_an_option_of_the_hull_command():
+    from opengonio.cli import build_parser
+    assert build_parser().parse_args(["scan", "hull", "--out", "scan_bowl", "--fill-holes"]).fill_holes

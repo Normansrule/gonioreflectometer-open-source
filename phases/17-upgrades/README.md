@@ -63,7 +63,7 @@ Concave shapes in the preview. · 0/1 steps done · ~1 h hands-on
 #### If a check fails
 
 - `points_moved` is 0 and `points_without_pattern` is close to `points`: the camera sees no pattern; make it coarser or stronger in contrast.
-- A hole through the object in `hull_mesh.ply`: a shadow in the hollow was taken for background; more room light for both passes, then scan again.
+- A pit or hole in `hull_mesh.ply` where the hollow should be, and `silhouette_holes` above 0: a shadow in the hollow was taken for background. Add `--fill-holes`, or more room light for both passes and scan again.
 - The hollow is found in the middle but not near its rim: expected on steep walls (the squares compared are flat); a finer `--voxel` narrows the squares.
 
 #### Record

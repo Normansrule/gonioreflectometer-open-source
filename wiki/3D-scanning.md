@@ -46,7 +46,7 @@ Limits:
 
 - Needs a matte surface with an irregular pattern the camera resolves. Plain, glossy or transparent surfaces: nothing is cut.
 - Steep walls and the region near a hollow’s rim are not recovered: the squares are flat and half the views are blocked there.
-- A hollow in deep shadow can be taken for background by the silhouette step and cut out of the hull before this step runs. Keep some room light on for both passes.
+- A hollow in deep shadow can be taken for background by the silhouette step and cut out of the hull before this step runs. `scan hull` counts such photos in `silhouette_holes`; `--fill-holes` treats dark regions inside the outline as object (wrong for a ring or a mug handle, right for a bowl). Or keep more room light on for both passes.
 - Not run on photos from the machine.
 
 ## Colour on the shape

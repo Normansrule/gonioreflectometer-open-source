@@ -45,18 +45,21 @@ def _grey(a) -> np.ndarray:
 
 def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int = 4, threshold: float = 12.0,
          clip_below_mm: float | None = None, read=None, min_coverage: float = 0.8, min_views: int = 8,
-         refine: bool = False, gamma: float = 1.0, max_depth_mm: float = 20.0) -> dict:
+         refine: bool = False, gamma: float = 1.0, max_depth_mm: float = 20.0, fill_holes: bool = False) -> dict:
     """Visual hull from object + empty-platter image pairs. Refuses to run with fewer than min_views pairs or under
     min_coverage of the planned views (a hull from a few views is far larger than the object). Output: the hull surface
     as points (hull.ply) and as a smoothed mesh (hull_mesh.ply, hull.glb for `opengonio render`); the hull can't see
     concavities. refine: afterwards cut hollows down to where the surface pattern agrees between the photos
-    (carve.refine: needs a matte surface with a visible pattern; without one nothing is cut)."""
+    (carve.refine: needs a matte surface with a visible pattern; without one nothing is cut).
+    Dark regions inside the outline (a shadow in a hollow, a black mark) count as background and are carved away: they
+    are counted in `silhouette_holes`; fill_holes closes them (right for an object with no opening through it)."""
     folder = Path(folder)
     meta, read = _meta(folder), read or default_reader()
     K = Intrinsics(**meta["intrinsics"]).scaled(1.0 / downscale)
     scfg, calib = cfg.for_scan(), _calib(cfg, meta, folder)
     dist = calib.dist if calib is not None else meta.get("distortion")
-    masks, views, missing, photos = [], [], [], []
+    from .carve import enclosed
+    masks, views, missing, photos, holes = [], [], [], [], []
     for i, pose in enumerate(meta["plan"]):
         name = f"img_{i:04d}"
         f = next((folder / "images" / f"{name}{e}" for e in (".jpg", ".png") if (folder / "images" / f"{name}{e}").exists()), None)
@@ -65,7 +68,10 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
             missing.append(name)
             continue
         img, bg = _grey(read(f))[::downscale, ::downscale], _grey(read(b))[::downscale, ::downscale]
-        masks.append(silhouette_from_background(img, bg, threshold))
+        mask = silhouette_from_background(img, bg, threshold)
+        gap = enclosed(mask)
+        holes.append(100.0 * float(gap.sum()) / max(int(mask.sum()), 1))            # % of the object's area in this photo
+        masks.append(mask | gap if fill_holes else mask)
         photos.append(lambda f=f: (_grey(read(f))[::downscale, ::downscale].astype(np.float32) / 255.0) ** gamma)   # read again when its turn comes
         views.append(object_to_camera(scfg, pose, float(meta.get("platter_offset_mm", 0.0)), calib))
     planned = len(meta["plan"])
@@ -92,12 +98,17 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
         write_glb(folder / "hull.glb", m, Material("unmeasured_grey", (0.5, 0.5, 0.5), 0.6, 0.0, "placeholder: no fit yet"))
         mesh_out = {"mesh_ply": str(folder / "hull_mesh.ply"), "glb": str(folder / "hull.glb"), "triangles": m.triangles}
     size = (pts.max(0) - pts.min(0) + grid.voxel_mm) if len(pts) else np.zeros(3)
+    holed = [x for x in holes if x >= 0.2]                                           # under 0.2 % of the outline: specks
+    warn = ("" if fill_holes or not holed else
+            f"; WARNING: in {len(holed)} photos a dark region inside the outline (up to {max(holed):.1f} % of it) counted as "
+            "background and was carved away: if the object has no opening through it, run again with --fill-holes")
     return {"views": len(masks), "planned_views": planned, "missing_views": missing, "voxel_mm": round(grid.voxel_mm, 3),
             "size_mm": [round(float(v), 1) for v in size], "volume_cm3": round(grid.volume_mm3 / 1000, 2),
             "camera_model": meta.get("intrinsics_source", "nominal") + (" + distortion" if dist and any(dist) else ""),
             "output": "visual-hull surface points (hull.ply) and the same hull as a smoothed mesh (hull_mesh.ply, hull.glb); "
                       + ("hollows cut where the surface pattern agrees between photos (see refine)" if refined else
-                         "concavities are not recovered"),
+                         "concavities are not recovered") + warn,
+            "silhouette_holes": {"views": len(holed), "largest_pct": round(max(holes), 2) if holes else 0.0, "filled": fill_holes},
             **({"refine": refined} if refined else {}), "ply": str(folder / "hull.ply"), **mesh_out}
 
 
