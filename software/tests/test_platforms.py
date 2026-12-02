@@ -342,3 +342,16 @@ def test_no_source_file_needs_python_312_string_syntax():
     assert len(files) > 100
     bad = [f"{p.relative_to(ROOT)} {hit}" for p in files for hit in strings_only_312_reads(p.read_text(encoding="utf-8"))]
     assert not bad, "\n" + "\n".join(bad)
+
+
+def test_azimuth_along_the_normal_is_zero_on_every_processor():
+    """Straight down the surface normal there is no azimuth. atan2 of two numbers that are zero but for rounding gave
+    0 on one processor and 180 on another: the generated website data then differed between a laptop and GitHub."""
+    import numpy as np
+
+    from opengonio.gantry.kinematics import to_sample
+    for tiny in ((1e-17, 0.0), (-1e-17, 0.0), (-1e-17, -1e-17), (0.0, -0.0), (-3e-13, 2e-13)):
+        theta, phi = to_sample(np.array([1.0, tiny[0], tiny[1]]), np.eye(3))       # the normal is the sample's own x
+        assert theta == pytest.approx(0.0, abs=1e-9) and phi == 0.0, (tiny, phi)
+    theta, phi = to_sample(np.array([np.sqrt(0.75), -0.5, 0.0]), np.eye(3))        # 30 degrees off: the azimuth is real
+    assert theta == pytest.approx(30.0) and phi == pytest.approx(180.0)

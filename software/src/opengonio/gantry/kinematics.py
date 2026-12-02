@@ -74,6 +74,8 @@ def to_sample(w: np.ndarray, R: np.ndarray) -> tuple[float, float]:
     loc = R.T @ (w / np.linalg.norm(w))
     z, x, y = loc[0], loc[1], loc[2]          # normal is local x
     theta = math.degrees(math.acos(max(-1.0, min(1.0, float(z)))))
+    if math.hypot(float(x), float(y)) < 1e-9:  # along the normal there is no azimuth: rounding noise must not pick 0 or 180
+        return theta, 0.0
     phi = math.degrees(math.atan2(float(y), float(x)))
     return theta, phi
 

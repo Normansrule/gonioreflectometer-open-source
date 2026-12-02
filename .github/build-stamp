@@ -1,1 +1,1 @@
-{"time": "2026-12-01T23:54:39Z", "note": "round 7: build stamp guard for update.sh, silhouette holes report and --fill-holes"}
+{"time": "2026-12-02T05:52:31Z", "note": "round 8: azimuth at normal incidence fixed at 0 (generated files no longer depend on the processor), platform evidence for 51361ce"}
