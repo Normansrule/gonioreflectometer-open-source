@@ -66,15 +66,44 @@ Limits:
 | `albedo.png`                   | the picture, sRGB                                                                                                                                       |
 | `textured.glb`                 | hull + picture, glTF 2.0: Blender, Unity, Unreal, three.js, the [Render page](https://normansrule.github.io/gonioreflectometer-open-source/render.html) |
 | `textured.obj`, `textured.mtl` | the same as Wavefront OBJ                                                                                                                               |
-| `texture.json`                 | `coverage`, `held_out_error`, `cell_px`, `frame_check`, `material`                                                                                      |
+| `texture.json`                 | `coverage`, `held_out_error`, `cell_px`, `frame_check`, `material`, `gloss` (with `--gloss`)                                                            |
+| `roughness.png`                | with `--gloss`: green = roughness, blue = 255 (metallic factor passes through), red = 255 where measured, 0 where it is the fallback                    |
 
 | Option             | Does                                                                                                                              |
 |--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
 | `--holdout 10`     | keeps every 10th photo out and reports how well the texture predicts it (`held_out_error`, 0.10 = 10 % of the photos’ brightness) |
 | `--fit data/<run>` | roughness and metallic of the `.glb` from that run’s `fit.json` (default: placeholders 0.5 and 0)                                 |
+| `--gloss`          | also measures a roughness per texel from the highlights in the photos: `roughness.png`, inside the `.glb` (below)                 |
 | `--unshade`        | divides the white lamp’s cosine term out (matte surfaces; highlights stay in)                                                     |
 | `--mesh file`      | another mesh in the scan’s frame: OBJ with its own UVs (used as they are), OBJ without, or PLY (unwrapped as above)               |
 | `--size 2048`      | picture size; default: the smallest power of two that gives each pair of triangles a 10 px cell, up to 4096                       |
+
+### Gloss that varies over the surface (`--gloss`)
+
+A worn rim, a matte base and a glazed wall do not share one roughness. During the scan every point is photographed under many angles between its normal and the half-way direction of lamp and camera; a glossy point is bright only when the two line up, and how fast that brightness falls off is its roughness.
+
+| Step        | What happens                                                                                                                                                                                                                                                                                       |
+|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Per texel   | For each roughness from 0.30 to 1.00 (steps of 0.05) the bake fits `signal = A · cos(lamp angle) + B · highlight(roughness)` to the texel’s photos, `A` and `B` not negative. The roughness with the smallest error wins. Only the highlight’s shape decides, so no absolute calibration is needed |
+| Evidence    | A texel gets its own value only with 12 or more photos, the half-way direction within 10° of its normal at least once, an error at least 4 times smaller than a matte surface’s, and a highlight that stands 10 % out of the matte level                                                           |
+| No evidence | The texel takes the fallback: `--fit`’s roughness, else the median of the measured texels                                                                                                                                                                                                          |
+| Check       | With `--holdout N`: `gloss.held_out_error` compares the photos kept out with the fit, once with its highlights and once as the best matte surface                                                                                                                                                  |
+
+Simulated result (sphere, one side roughness 0.4, the other 0.6, lamp and camera above, 144 photos; not a measurement):
+
+| Quantity                                          | Value                                                |
+|---------------------------------------------------|------------------------------------------------------|
+| Surface with a measured roughness                 | 38 % (the part facing up; nothing below the equator) |
+| Error of the measured roughness, root mean square | 0.012 (side 0.4), 0.020 (side 0.6)                   |
+| Error on photos kept out, brightness              | 1.1 % with the highlights, 2.6 % as a matte surface  |
+
+Limits:
+
+- Photos every 5° move the half-way direction about 4° per photo: a highlight narrower than that is not resolved. A texel at 0.30 means “0.30 or glossier”.
+- Lamp and camera are above the object: surfaces facing sideways or down show no highlight and stay unmeasured.
+- Faint highlights of rough non-metals do not stand out of the matte level. In simulation about half of such texels got a value.
+- Shadows and light bounced between parts of the object are not modelled; near them a value can be wrong.
+- Simulation-checked only. Not run on photos from the machine.
 
 Checked in simulation only (a 60 mm sphere with a known pattern, photos rendered by the test; no camera, no machine):
 

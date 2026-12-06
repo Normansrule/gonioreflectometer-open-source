@@ -475,3 +475,80 @@ def test_connecting_to_the_machine_without_the_serial_library_says_what_to_insta
     assert code == 409 and body["kind"] == "refused"
     assert "python -m pip install pyserial" in body["error"] and "No module named" not in body["error"]
     assert api("/api/state")[1]["mode"] == "disconnected"
+
+
+def _wait_job(job, n=2400):
+    for _ in range(n):
+        if job.status != "running":
+            break
+        time.sleep(0.05)
+    return job
+
+
+def test_adaptive_capture_runs_from_the_app_and_reads_back_like_any_run(tmp_path):
+    """The adaptive plan (plans/adaptive.py) through the app: passes counted as they are decided, one curve, one row
+    in the run list, the same download and material routes as a single-folder run."""
+    import io
+    import zipfile
+
+    from opengonio.app.server import PLANS, respond
+    app = App(load_config(), tmp_path / "runs", str(tmp_path / "calibration.yaml"))
+    assert "adaptive" in PLANS and respond(app, "GET", "/api/state", "", {})[1]["plans"] == list(PLANS)
+    app.connect("sim", "plastic")
+    app.home()
+    assert respond(app, "POST", "/api/run", "", {"plan": "adaptive", "step": 5})[0] == 400       # finer than 7.5: refused
+    job = app.run("adaptive", 30, 15)
+    assert job.total == 22                                                # first pass: 20 poses + 2 reference shots
+    _wait_job(job)
+    assert job.status == "finished", job.error
+    info = json.loads((tmp_path / "runs" / job.name / "adaptive.json").read_text(encoding="utf-8"))
+    assert info["status"] == "finished" and info["simulated"] is True and [p["step"] for p in info["passes"]] == [30.0, 15.0]
+    assert job.done == job.total == info["shots"] + 2 * len(info["passes"])
+    r = job.result
+    assert r["result"] in ("PASS", "WARN", "FAIL") and r["shots"] == info["shots"] and r["full_grid_shots"] == 176
+    assert [p["shots"] for p in r["passes"]] == [p["shots"] for p in info["passes"]] and info["shots"] < 176
+    assert r["absolute"] is False and "white reference" in r["notes"][0]  # no calibration here: decided from the raw signal
+    runs = app.runs()
+    assert runs[0] == {"name": job.name, "status": "finished", "shots": info["shots"], "curve": True, "simulated": True}
+    code, c = respond(app, "GET", "/api/curve", f"run={job.name}", {})
+    assert code == 200 and c["simulated"] is True and len(c["rows"]) == info["shots"]
+    code, m = respond(app, "GET", "/api/material", f"run={job.name}", {})
+    assert code == 200 and m["simulated"] and m["preview"]["roughness"] == 0.3            # relative values: the truth as preview
+    names = zipfile.ZipFile(io.BytesIO(app.download(job.name))).namelist()
+    assert f"{job.name}/adaptive.json" in names and f"{job.name}/pass1/manifest.json" in names
+    assert not any(lt["on"] for lt in app.state()["lights"])
+
+
+def test_adaptive_capture_stopped_in_the_app_is_listed_as_stopped(tmp_path):
+    app = App(load_config(), tmp_path / "runs", str(tmp_path / "calibration.yaml"))
+    app.connect("sim", "plastic")
+    app.home()
+    job = app.run("adaptive", 30, 7.5)
+    for _ in range(400):                                                  # let it take a few shots first
+        if job.done >= 3 or job.status != "running":
+            break
+        time.sleep(0.01)
+    app.stop()
+    _wait_job(job)
+    assert job.status in ("aborted", "finished")                          # finished only if the run beat the button
+    if job.status == "aborted":
+        run = app.runs()[0]
+        assert run["name"] == job.name and run["status"] == "aborted" and run["curve"] is False and run["simulated"]
+        assert app.last_error is None and not any(lt["on"] for lt in app.state()["lights"])
+
+
+def test_twin_simulates_the_first_adaptive_pass_and_says_so(api):
+    pytest.importorskip("mujoco")
+    assert api("/api/twin/plan", {"plan": "adaptive", "step": 15})[0] == 409       # as built so far: no tilt axis
+    api("/api/connect", {"mode": "sim", "material": "plastic"})                    # the simulator has every axis
+    code, s = api("/api/twin/plan", {"plan": "adaptive", "step": 15})
+    assert code == 200 and s["of"] == 20                                  # later passes depend on what is measured
+    api("/api/twin/plan/stop", {})
+
+
+def test_the_page_offers_the_adaptive_plan_and_shows_its_passes():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "adaptive:" in js and "Finest spacing" in js
+    assert "j.note" in js                                                 # which pass is running
+    assert "full_grid_shots" in js                                        # the saving against a regular grid, after the run
+    assert "first pass" in js                                             # the twin cannot know the later passes

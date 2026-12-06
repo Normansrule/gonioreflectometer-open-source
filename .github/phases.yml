@@ -2401,6 +2401,8 @@ milestones:
     - 'Put measured values in: `opengonio scan texture --out scan_car --fit data/swatch` (the swatch of M24; or your own run folder that holds `fit.json`, the one closest to the car''s surface). It bakes
       again, a few minutes.'
     - '`texture.json` → `material` now names the fit the two values came from.'
+    - 'Gloss that differs from place to place: `opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10`. `texture.json` → `gloss` gives `measured_pct` (the share of the surface whose
+      highlight the photos caught), the lowest and highest roughness found, and `held_out_error` with and without the highlights. `roughness.png` is red where a value was measured.'
     - Open https://gltf.report and drop `scan_car/textured.glb` on the page.
     verify:
     - https://gltf.report shows 0 errors.
@@ -2528,7 +2530,9 @@ milestones:
     - '*Capture* → *Isotropic* → Step 15 → *Run capture*: out-of-plane poses; needs the tilt axis (stage 08).'
     - 'Click a run under *Earlier runs*: its curve, verdict and material come back.'
     - '*Material* → *Download .glb*; open the file on the website''s Render page or in Blender.'
-    - 'Plans the page does not offer (dark, white, linearity, spin, adaptive) run from the command line: `opengonio capture white --out data/white`.'
+    - '*Capture* → *Adaptive* → Finest spacing 15 → *Run capture*: the isotropic poses every 30° first, then extra poses only where neighbouring values differ by more than a fifth. The shot count grows
+      pass by pass; the result line gives the total and what a regular grid would cost. Needs the tilt axis and, to decide from the BRDF and not the raw signal, the white reference.'
+    - 'Plans the page does not offer (dark, white, linearity, spin) run from the command line: `opengonio capture white --out data/white`.'
     verify:
     - Each run ends with a verdict; `opengonio verify data/app/<run name>` agrees with it.
     - Before the tilt axis is installed the isotropic plan is refused with `isotropic needs the tilt axis (stage 08)`.
@@ -2874,6 +2878,7 @@ milestones:
     - 'On the simulator first: `opengonio --sim plastic capture adaptive --out data/sim/plastic_adaptive`. It prints the shots per pass and what a regular grid at the finest spacing would cost.'
     - 'On the machine, sample on the table: `opengonio capture adaptive --finest 15 --out data/plastic_adaptive`. Each pass is its own run with lamp warm-up and reference shots: `data/plastic_adaptive/pass0`,
       `pass1` ….'
+    - 'The same run from the control app: *Capture* → *Adaptive* → Finest spacing 15 → *Run capture*. It appears as one run under *Earlier runs*, with the passes inside its folder.'
     - '`opengonio verify data/plastic_adaptive/pass0 data/plastic_adaptive/pass1`, then `opengonio fit data/plastic_adaptive`.'
     - 'The comparison: `opengonio capture isotropic --step 15 --out data/plastic_full`, `opengonio curve data/plastic_full`, `opengonio fit data/plastic_full`.'
     verify:
@@ -2999,7 +3004,7 @@ milestones:
 - id: M51
   stage: 18-xr-training
   title: Trainer in the page
-  goal: The five lessons run in a desktop browser and match the machine's kinematics and BRDF model.
+  goal: The eight lessons run in a desktop browser and match the machine's kinematics and BRDF model.
   weeks: 0
   steps:
   - id: M51.1
@@ -3048,7 +3053,14 @@ milestones:
     do:
     - Enter AR. Pinch at the centre of the sample, then at the camera lens.
     - 'A red marker appears at the deck corner far from the camera. Pinch at the real corner (third point: it measures a turned overlay, which the first two cannot).'
-    - Step through the five lessons with a pinch. End the session; press Download log.
+    - Step through the eight lessons with a pinch. End the session; press Download log.
+    - 'Lesson 6 (Materials for games) walks ten materials, 4 s each: note whether the name tag is readable and whether gold, copper and chrome can be told apart on this display.'
+    - 'Lesson 7 (Dress a model): pinch at the car''s body, a wheel and a window. Each pinch at a part must give that part the next material and name it on the tag; a pinch away from the car must go to the
+      next lesson. Note any part you could not hit.'
+    - 'Lesson 8 (Hold it): pinch at the mug and keep the pinch. It must follow the hand, turn with it, and stay where you let go; a short pinch away from it must go to the next lesson. In Augmented Reality,
+      note whether its bright side faces the room''s lamp, and write down whether the session log has `light_estimation`.'
+    - 'Your own object in the hand: `opengonio replica data/scan_mug --fit data/plastic_iso --out data/replica_mug`, then *Load your scan (.glb)* with `data/replica_mug/replica.glb`. Read `replica.json`:
+      it lists the measured errors and what still limits how real the object looks.'
     - Repeat three times per headset, from a different standing position each time.
     verify:
     - Log `alignment.residual_mm` within ± 15 mm on all three runs (design target, not yet measured).
@@ -3110,7 +3122,10 @@ milestones:
     needs:
     - a real `curve.csv` (stage 07)
     do:
-    - 'Website → AR and VR → lesson 4 → Load curve.csv: choose the run''s `curve.csv`. Set roughness, metallic and base colour to the values in the run''s `fit.json`.'
+    - 'Website → AR and VR → lesson 4 → *Load curve.csv or fit.json*: choose the run''s `curve.csv`, then its `fit.json`. The fit sets roughness, metallic and base colour, and becomes the last ball of lesson
+      6 (*Your fit*), beside the example materials.'
+    - 'Under *Materials for games*, choose *Your fit* and an engine: the lines set the measured material in Unity, Unreal, Godot, three.js or glTF. `opengonio xr export --material data/plastic_iso --out
+      xr_bundle` writes the same ball as `xr_bundle/materials/fit.glb`.'
     - Move the lamp (M4) through the incidence angles of the run; the points are drawn for the nearest θi within 5°.
     verify:
     - The page reports the number of points and their θi.
@@ -3138,7 +3153,7 @@ milestones:
     needs:
     - Unity with the Mixed Reality Toolkit 3 (HoloLens 2) and the Meta XR SDK (Quest), or one OpenXR build for both
     do:
-    - Export the machine as `.glb` (already produced by `make cad`). Port the five lessons; keep the same geometry constants and BRDF formula.
+    - Export the machine as `.glb` (already produced by `make cad`). Port the eight lessons; keep the same geometry constants and BRDF formula.
     - Log the same frame-time summary as the page.
     verify:
     - The native build shows the same θi, θr and BRDF value as the page for three poses.

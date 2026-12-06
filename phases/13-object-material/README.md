@@ -75,7 +75,8 @@ The scanned object looks real. · 0/2 steps done · ~45 min hands-on · ~1 wk
 1. `textured.glb` from M36.2 already holds the hull and the colour picture; its roughness (0.5) and metallic (0) are placeholders.
 2. Put measured values in: `opengonio scan texture --out scan_car --fit data/swatch` (the swatch of M24; or your own run folder that holds `fit.json`, the one closest to the car's surface). It bakes again, a few minutes.
 3. `texture.json` → `material` now names the fit the two values came from.
-4. Open https://gltf.report and drop `scan_car/textured.glb` on the page.
+4. Gloss that differs from place to place: `opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10`. `texture.json` → `gloss` gives `measured_pct` (the share of the surface whose highlight the photos caught), the lowest and highest roughness found, and `held_out_error` with and without the highlights. `roughness.png` is red where a value was measured.
+5. Open https://gltf.report and drop `scan_car/textured.glb` on the page.
 
 #### Verify
 
@@ -106,4 +107,4 @@ Tick the boxes; `make done id=M37.1`.
 
 Screenshot `phases/13-object-material/engine.png`; commit.
 
-[Sources](../../REFERENCES.md): S15 · G4 · T40 · T44 · T45 · T46 · T47 · T48 · T51 · V9 · V47 · V56 · V57 · V58 · N22 · N28 · N29
+[Sources](../../REFERENCES.md): S15 · G4 · T40 · T44 · T45 · T47 · T48 · T51 · V9 · V47 · V56 · V57 · V58 · N22 · N28 · N29

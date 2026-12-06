@@ -15,13 +15,16 @@ Status: runs in a desktop browser. **Not yet run on a headset.** Every headset n
 
 ## Lessons
 
-| \#  | Lesson          | Shows                                                                                   |
-|-----|-----------------|-----------------------------------------------------------------------------------------|
-| 1   | Arcs and limits | Travel of M4 (20°–324°), M3, M2, M1 from `machine.yaml`; red where an axis must not go  |
-| 2   | Incident light  | Ray from the lamp to the sample; θi                                                     |
-| 3   | Reflection      | Mirror direction, camera ray, θr, angle between camera and mirror direction             |
-| 4   | BRDF lobe       | Lambert + GGX lobe (Walter et al., 2007) for the current lamp angle, radius √(f·cos θr) |
-| 5   | Measure         | The lamp sweeps; one bar per lamp angle is the camera reading                           |
+| \#  | Lesson              | Shows                                                                                                         |
+|-----|---------------------|---------------------------------------------------------------------------------------------------------------|
+| 1   | Arcs and limits     | Travel of M4 (20°–324°), M3, M2, M1 from `machine.yaml`; red where an axis must not go                        |
+| 2   | Incident light      | Ray from the lamp to the sample; θi                                                                           |
+| 3   | Reflection          | Mirror direction, camera ray, θr, angle between camera and mirror direction                                   |
+| 4   | BRDF lobe           | Lambert + GGX lobe (Walter et al., 2007) for the current lamp angle, radius √(f·cos θr)                       |
+| 5   | Measure             | The lamp sweeps; one bar per lamp angle is the camera reading                                                 |
+| 6   | Materials for games | One lit ball per material beside the machine; the marked one is on the sample and its lobe is drawn           |
+| 7   | Dress a model       | A car or a robot character in front of the balls; each part takes a gallery material                          |
+| 8   | Hold it             | A scanned object at its real size: pinch and keep the pinch to carry it; in AR it takes the room’s main light |
 
 ## How it is built
 
@@ -80,17 +83,92 @@ The last four rows need participants and ethics approval (M53.2). Without approv
 
 So the residual alone cannot say whether the overlay is turned. The third pinch (deck corner, at the red marker) measures it. All of this is an expectation from published touch accuracy; nothing is measured on this system.
 
+## Materials for games
+
+A game engine’s standard material takes three numbers per surface: base colour, roughness, metallic (Karis, 2013; Khronos Group, n.d.). `opengonio fit` returns the same three from a measurement. Lesson 6 shows what they do.
+
+| Part         | What it does                                                                                                                                                                                                                                                                                                                                               |
+|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Gallery      | Ten example balls in a row in front of the machine, in the page, in AR and in VR, and an eleventh for a run’s fit. Source: `software/src/opengonio/render/gallery.py` → `docs/og/materials.js` (`make build`)                                                                                                                                              |
+| Shading      | The lesson’s BRDF (Lambert + GGX) for the machine’s lamp, per colour channel, plus a plain two-tone surrounding so a metal has something to reflect                                                                                                                                                                                                        |
+| Choosing     | Page: click a material. Headset: lesson 6 walks the gallery, 4 s each. The chosen material goes on the sample; lobe, sweep bars and the BRDF readout follow                                                                                                                                                                                                |
+| A run’s fit  | The eleventh ball. As shipped: the fit of the simulated plastic run (not a measurement). *Load curve.csv or fit.json* replaces it with the fit of your run (`fit.json` from `opengonio fit`), named *Your fit*, with its own engine lines; loading another `curve.csv` removes it. `opengonio xr export --material <run>` writes it as `materials/fit.glb` |
+| Name tag     | Name, roughness, metallic and base colour above the marked ball (light text: readable on see-through displays)                                                                                                                                                                                                                                             |
+| Engine lines | Per material: Unity (Universal Render Pipeline Lit, C#), Unreal (C++), Godot 4 (GDScript), three.js, glTF 2.0. Unity takes smoothness = 1 − roughness; Unity and Godot colour fields take sRGB, Unreal, three.js and glTF take linear values                                                                                                               |
+
+| Material        | Base colour (linear) | Roughness | Metallic | Unity smoothness | Base colour from   | In a game                                                                                                   |
+|-----------------|----------------------|-----------|----------|------------------|--------------------|-------------------------------------------------------------------------------------------------------------|
+| Glossy plastic  | 0.2, 0.2, 0.2        | 0.3       | 0        | 0.7              | sim.py             | Props, casings, toys, interface panels: a clear highlight on a coloured body.                               |
+| Paper           | 0.8, 0.8, 0.8        | 0.9       | 0        | 0.1              | sim.py             | Posters, books, cardboard: almost no highlight, so the texture carries the look.                            |
+| Matte grey      | 0.5, 0.5, 0.5        | 1         | 0        | 0                | sim.py             | A neutral ball for checking a scene’s lighting and exposure before the art goes in.                         |
+| Gold            | 1, 0.766, 0.336      | 0.25      | 1        | 0.75             | (Epic Games, n.d.) | Coins, jewellery, trim: the colour is in the reflection, there is no diffuse part.                          |
+| Copper          | 0.955, 0.637, 0.538  | 0.35      | 1        | 0.65             | (Epic Games, n.d.) | Pipes, wiring, cookware; raise the roughness and darken the base colour for an aged surface.                |
+| Iron            | 0.56, 0.57, 0.58     | 0.5       | 1        | 0.5              | (Epic Games, n.d.) | Weapons, tools, machinery: a broad, soft highlight.                                                         |
+| Aluminium       | 0.913, 0.921, 0.925  | 0.3       | 1        | 0.7              | (Epic Games, n.d.) | Vehicle and aircraft panels, laptop bodies.                                                                 |
+| Polished chrome | 0.55, 0.556, 0.554   | 0.08      | 1        | 0.92             | (Epic Games, n.d.) | Car trim, taps, mirror balls: needs reflections of the scene (probes or ray tracing) to read as metal.      |
+| Fresh concrete  | 0.51, 0.51, 0.51     | 0.9       | 0        | 0.1              | (Epic Games, n.d.) | Buildings, pavements: large rough surfaces that set a level’s overall brightness.                           |
+| Charcoal        | 0.02, 0.02, 0.02     | 1         | 0        | 0                | (Epic Games, n.d.) | The darkest base colour a real surface has: a floor for dark materials, below it they stop receiving light. |
+
+### Dress a model
+
+| Part          | What it does                                                                                                                                                                                                                                           |
+|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Models        | Car (420 mm long: body paint, windows, bumpers, wheel rims, tyres, headlights) and robot character (310 mm: shell, arms and legs, joints and hands, visor, feet). Source: `software/src/opengonio/render/props.py` → `docs/og/props.js` (`make build`) |
+| Page          | Under *Materials for games* → *Dress a model*: choose the model, one list per part, a *Turn* slider, the numbers of every part as text                                                                                                                 |
+| Headset       | Pinch at a part: it takes the next gallery material and the tag names it. A pinch more than 80 mm from the model goes to the next lesson. With *Play*, the model turns under the lamp. The session log counts the pinches that hit (`model_touches`)   |
+| A run’s fit   | *Your fit* is in every part’s list once a `fit.json` is loaded: a measured surface on the car’s body or the robot’s shell                                                                                                                              |
+| Other engines | `opengonio xr export` writes `props/car.glb` and `props/robot.glb`: one mesh, one material slot per part, set to the default material                                                                                                                  |
+
+Limits of the models: simple shapes made for this page, not game assets; no textures; windows are opaque, because the fitted model has no transparency; untested on a headset, so whether an 80 mm reach suits a hand is not known.
+
+### Hold a scanned object
+
+The aim: an object measured by the machine and the scanner, held in the hand in a headset, hard to tell from the real one. Lesson 8 is the first step, and `opengonio replica` the file that feeds it.
+
+| Part         | What it does                                                                                                                                                                                                                                                              |
+|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The object   | As shipped: the mug from the simulated scan (`docs/assets/render/mug_hull.glb`, 52 × 36 × 45 mm, not a measurement). *Load your scan (.glb)* replaces it with any glTF binary, shown at its real size, with its colour picture                                            |
+| In a headset | Pinch within 150 mm of it and keep the pinch: it follows the hand in position and rotation. Let go: it stays. A short pinch elsewhere: next lesson. The log counts `carries`                                                                                              |
+| Room light   | Augmented Reality (AR) only, where the browser offers WebXR light estimation: the balls, the models and the held object take the direction and colour of the room’s main light and the colour of its fill. Otherwise the machine’s lamp. The log notes `light_estimation` |
+| In the page  | *Turn* and *Tilt* sliders, a material list (the file’s own, or any gallery material), *Put it back*                                                                                                                                                                       |
+| Your object  | `opengonio scan texture` (shape, colour picture) + `opengonio fit` (roughness, metallic) → `opengonio replica <scan> --fit <run> --out <folder>` → `replica.glb` and `replica.json`                                                                                       |
+
+What `replica.json` holds: the colour error on photos kept out of the bake, the gloss error on poses kept out of the fit, the limits of the model, and what to do next. Its verdict is always “not measured against the real object”: nothing here compares the replica with the real thing under one light.
+
+How far this is from “hard to tell apart”, most important first:
+
+| Gap                                                                             | State                                                                                                                                                                                                                                            |
+|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Light: the object must be lit by the real room, in every direction              | main light and fill colour from the headset’s estimate, where offered; reflections of the room are drawn, not captured                                                                                                                           |
+| Shape: hollows, thin handles, sharp rims                                        | silhouettes plus the hollow search (`scan hull --refine`); simulation-checked only                                                                                                                                                               |
+| Gloss that varies over the surface (a worn rim, a matte base)                   | built: `opengonio scan texture --gloss` measures a roughness per texel where the photos show a highlight; `replica.glb` and lesson 8 use it. Simulation-checked only; in simulation 38 % of a sphere got a value ([3D scanning](3D-scanning.md)) |
+| Reflectance the model cannot follow (two-layer glazes, sheen, brushed metal)    | not built: Lambert + GGX only. Planned: a learned correction to the fitted model, trained on the measured poses and checked on poses held out                                                                                                    |
+| Transparency and light inside the material (glass, liquid, wax, thin porcelain) | not in this model                                                                                                                                                                                                                                |
+| The display itself: resolution, focus, brightness, latency of the headset       | outside this project                                                                                                                                                                                                                             |
+| Proof: a side-by-side test of replica and real object                           | not automated; no headset or real object has been used                                                                                                                                                                                           |
+
+Limits of the gallery:
+
+- Roughness of every material that is not a simulated sample is an example value, not a measurement. Measure the surface and use the fitted value.
+- The engine lines are written from each engine’s documentation. None has been run in its engine.
+- The surrounding the balls reflect is drawn, not captured: in AR the balls do not reflect the real room.
+- The fit is grey (one camera channel). The lobe uses the mean of the base colour; only the balls show colour.
+- Not in this model: cloth sheen, clear coat, skin and other light that travels inside the surface, brushed (anisotropic) metal.
+
 ## Graphics development
 
-| Item                                                                              | State                                                                 |
-|-----------------------------------------------------------------------------------|-----------------------------------------------------------------------|
-| BRDF lobe from the fitted model, in stereo                                        | built                                                                 |
-| Ribbon lines with premultiplied alpha (correct on additive and on video displays) | built                                                                 |
-| CAD model as a ghost in VR, hidden in AR                                          | built                                                                 |
-| Run data as points on the lobe, with a `curve.csv` loader (M54.1)                 | built; the shipped data is a simulated run, a real run needs stage 07 |
-| Occlusion in AR: the CAD model drawn depth-only at the aligned pose (M54.2)       | built; untested on a headset; its cost is logged per session          |
-| Sample lit with the fitted material in the headset (M54.2)                        | planned                                                               |
-| Native OpenXR build with the same lessons (M54.3)                                 | planned                                                               |
+| Item                                                                                            | State                                                                                       |
+|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| BRDF lobe from the fitted model, in stereo                                                      | built                                                                                       |
+| Ribbon lines with premultiplied alpha (correct on additive and on video displays)               | built                                                                                       |
+| CAD model as a ghost in VR, hidden in AR                                                        | built                                                                                       |
+| Run data as points on the lobe, with a `curve.csv` loader (M54.1)                               | built; the shipped data is a simulated run, a real run needs stage 07                       |
+| Occlusion in AR: the CAD model drawn depth-only at the aligned pose (M54.2)                     | built; untested on a headset; its cost is logged per session                                |
+| Material gallery: balls lit with the fitted model, name tag, engine lines (lesson 6)            | built; checked in headless Chrome only; untested on a headset                               |
+| A scanned object held in the hand, with its colour picture and the room’s main light (lesson 8) | built; carrying and light tested in Node, drawing in headless Chrome; untested on a headset |
+| Car and robot with a material per part, changed by a pinch (lesson 7)                           | built; picking tested in Node, drawing in headless Chrome; untested on a headset            |
+| Sample lit with the fitted material in the headset (M54.2)                                      | planned                                                                                     |
+| Native OpenXR build with the same lessons (M54.3)                                               | planned                                                                                     |
 
 ## Journal rules (Springer *Virtual Reality*)
 
@@ -118,7 +196,7 @@ Read from the journal’s submission guidelines on 2026-11-25; re-read before su
 
 ## Quiz
 
-Eight multiple-choice questions on the five lessons (`docs/xr.html#quiz`). Each keyed answer is computed by the lesson’s own functions and tested against the Python kinematics and fit model. The result (`mode: "quiz"`, score, per-question right or wrong, lessons seen before) is added to the session log.
+Eight multiple-choice questions on lessons 1 to 5 (`docs/xr.html#quiz`). Each keyed answer is computed by the lesson’s own functions and tested against the Python kinematics and fit model. The result (`mode: "quiz"`, score, per-question right or wrong, lessons seen before) is added to the session log.
 
 Use for the platform comparison: same quiz after the page, after AR and after VR. Status: no participant has taken it; whether it measures learning is untested, and a study with people needs your institution’s ethics approval first.
 
@@ -133,6 +211,8 @@ The web trainer is the only viewer that exists. For anything else, one command w
 |----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `scene.json` (schema `opengonio.xr-scene/1`) | Frame, zero point, camera, lamp, each axis with its travel limits, the pose and its angles, the material (with the values to type into Unity, Unreal and Blender), the two alignment points, lesson ids, and the axis conversions below |
 | `lobe.glb`                                   | The BRDF lobe for that pose, glTF 2.0                                                                                                                                                                                                   |
+| `materials/<id>.glb`                         | Lesson 6: each gallery material on a 50 mm ball, glTF 2.0. Drag one into Unity, Unreal, Godot or Blender: the importer sets base colour, roughness and metallic. `scene.json` lists them under `gallery`, with the engine lines         |
+| `props/car.glb`, `props/robot.glb`           | Lesson 7: the models, one material slot per part (listed under `props` in `scene.json`)                                                                                                                                                 |
 
 | Target                                                 | Path                                         | Frame conversion from the machine (x, y, z in mm) | Status                                              |
 |--------------------------------------------------------|----------------------------------------------|---------------------------------------------------|-----------------------------------------------------|
@@ -150,11 +230,17 @@ Azuma, R. T. (1997). A survey of augmented reality. *Presence: Teleoperators and
 
 Brooke, J. (1996). SUS: A ’quick and dirty’ usability scale. In *Usability evaluation in industry* (pp. 189–194). Taylor & Francis.
 
+Epic Games. (n.d.). *Physically based materials in Unreal engine*. Retrieved <https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine>
+
 Hart, S. G., & Staveland, L. E. (1988). Development of NASA-TLX (task load index): Results of empirical and theoretical research. *Advances in Psychology*, *52*, 139–183. <https://doi.org/10.1016/S0166-4115(08>
 
 Ibáñez, M.-B., & Delgado-Kloos, C. (2018). Augmented reality for STEM learning: A systematic review. *Computers & Education*, *123*, 109–123. <https://doi.org/10.1016/j.compedu.2018.05.002>
 
+Karis, B. (2013). Real shading in Unreal engine 4. *Physically Based Shading in Theory and Practice*. <https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf>
+
 Kennedy, R. S., Lane, N. E., Berbaum, K. S., & Lilienthal, M. G. (1993). Simulator sickness questionnaire: An enhanced method for quantifying simulator sickness. *The International Journal of Aviation Psychology*, *3*(3), 203–220. <https://doi.org/10.1207/s15327108ijap0303_3>
+
+Khronos Group. (n.d.). *glTF 2.0 specification*. Retrieved <https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material>
 
 Meta. (n.d.). *Mixed reality support in browser*. Retrieved <https://developers.meta.com/horizon/documentation/web/webxr-mixed-reality/>
 

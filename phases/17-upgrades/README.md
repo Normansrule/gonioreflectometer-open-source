@@ -17,8 +17,9 @@ The same fit from fewer photos: measure a coarse grid, then only where neighbour
 1. The plan is part of the software (`software/src/opengonio/plans/adaptive.py`): a 30° grid of BRDF angles first, then the midpoint between every pair of neighbours whose value differs by more than 20 %, at half the spacing, down to `--finest`. A simple refinement rule; [R15] is the reference for adaptive acquisition, not this method.
 2. On the simulator first: `opengonio --sim plastic capture adaptive --out data/sim/plastic_adaptive`. It prints the shots per pass and what a regular grid at the finest spacing would cost.
 3. On the machine, sample on the table: `opengonio capture adaptive --finest 15 --out data/plastic_adaptive`. Each pass is its own run with lamp warm-up and reference shots: `data/plastic_adaptive/pass0`, `pass1` ….
-4. `opengonio verify data/plastic_adaptive/pass0 data/plastic_adaptive/pass1`, then `opengonio fit data/plastic_adaptive`.
-5. The comparison: `opengonio capture isotropic --step 15 --out data/plastic_full`, `opengonio curve data/plastic_full`, `opengonio fit data/plastic_full`.
+4. The same run from the control app: *Capture* → *Adaptive* → Finest spacing 15 → *Run capture*. It appears as one run under *Earlier runs*, with the passes inside its folder.
+5. `opengonio verify data/plastic_adaptive/pass0 data/plastic_adaptive/pass1`, then `opengonio fit data/plastic_adaptive`.
+6. The comparison: `opengonio capture isotropic --step 15 --out data/plastic_full`, `opengonio curve data/plastic_full`, `opengonio fit data/plastic_full`.
 
 #### Verify
 

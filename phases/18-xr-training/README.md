@@ -6,7 +6,7 @@
 
 ## M51 · Trainer in the page
 
-The five lessons run in a desktop browser and match the machine's kinematics and BRDF model. · 0/1 steps done · ~15 min hands-on
+The eight lessons run in a desktop browser and match the machine's kinematics and BRDF model. · 0/1 steps done · ~15 min hands-on
 
 ### M51.1 Run the trainer
 
@@ -65,8 +65,12 @@ Versions and button states in phases/18-xr-training/design.md → Results; commi
 
 1. Enter AR. Pinch at the centre of the sample, then at the camera lens.
 2. A red marker appears at the deck corner far from the camera. Pinch at the real corner (third point: it measures a turned overlay, which the first two cannot).
-3. Step through the five lessons with a pinch. End the session; press Download log.
-4. Repeat three times per headset, from a different standing position each time.
+3. Step through the eight lessons with a pinch. End the session; press Download log.
+4. Lesson 6 (Materials for games) walks ten materials, 4 s each: note whether the name tag is readable and whether gold, copper and chrome can be told apart on this display.
+5. Lesson 7 (Dress a model): pinch at the car's body, a wheel and a window. Each pinch at a part must give that part the next material and name it on the tag; a pinch away from the car must go to the next lesson. Note any part you could not hit.
+6. Lesson 8 (Hold it): pinch at the mug and keep the pinch. It must follow the hand, turn with it, and stay where you let go; a short pinch away from it must go to the next lesson. In Augmented Reality, note whether its bright side faces the room's lamp, and write down whether the session log has `light_estimation`.
+7. Your own object in the hand: `opengonio replica data/scan_mug --fit data/plastic_iso --out data/replica_mug`, then *Load your scan (.glb)* with `data/replica_mug/replica.glb`. Read `replica.json`: it lists the measured errors and what still limits how real the object looks.
+8. Repeat three times per headset, from a different standing position each time.
 
 #### Verify
 
@@ -144,8 +148,9 @@ The trainer shows measured data and renders the fitted material in the headset. 
 
 #### Do
 
-1. Website → AR and VR → lesson 4 → Load curve.csv: choose the run's `curve.csv`. Set roughness, metallic and base colour to the values in the run's `fit.json`.
-2. Move the lamp (M4) through the incidence angles of the run; the points are drawn for the nearest θi within 5°.
+1. Website → AR and VR → lesson 4 → *Load curve.csv or fit.json*: choose the run's `curve.csv`, then its `fit.json`. The fit sets roughness, metallic and base colour, and becomes the last ball of lesson 6 (*Your fit*), beside the example materials.
+2. Under *Materials for games*, choose *Your fit* and an engine: the lines set the measured material in Unity, Unreal, Godot, three.js or glTF. `opengonio xr export --material data/plastic_iso --out xr_bundle` writes the same ball as `xr_bundle/materials/fit.glb`.
+3. Move the lamp (M4) through the incidence angles of the run; the points are drawn for the nearest θi within 5°.
 
 #### Verify
 
@@ -188,7 +193,7 @@ Before and after frame times in phases/18-xr-training/design.md → Results; com
 
 #### Do
 
-1. Export the machine as `.glb` (already produced by `make cad`). Port the five lessons; keep the same geometry constants and BRDF formula.
+1. Export the machine as `.glb` (already produced by `make cad`). Port the eight lessons; keep the same geometry constants and BRDF formula.
 2. Log the same frame-time summary as the page.
 
 #### Verify

@@ -113,6 +113,11 @@
       const v = doc.bufferViews[img.bufferView], at = binOff + (v.byteOffset || 0);
       mesh.picture = { bytes: new Uint8Array(buf.slice(at, at + v.byteLength)), mime: img.mimeType || "image/png" };
     }
+    const mr = pbr && pbr.metallicRoughnessTexture, gi = mr && doc.textures && doc.images && doc.images[(doc.textures[mr.index] || {}).source];
+    if (gi && gi.bufferView != null && mesh.uvs) {                 // roughness per texel in the green channel (opengonio scan texture --gloss)
+      const v = doc.bufferViews[gi.bufferView], at = binOff + (v.byteOffset || 0);
+      mesh.gloss = { bytes: new Uint8Array(buf.slice(at, at + v.byteLength)), mime: gi.mimeType || "image/png" };
+    }
     return { mesh, material };
   }
 

@@ -122,22 +122,30 @@ def run(cfg: Machine, measure: Callable[[list[tuple[Node, dict[str, float]]]], l
 
 def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, finest: float = 7.5, ratio: float = 0.2,
             spectral=None, warmup_s: float | None = None, exposure_ms: float | None = None, overwrite: bool = False,
-            simulated: bool = False, max_theta: float = 75.0) -> dict:
+            simulated: bool = False, max_theta: float = 75.0, sleep=None, stopped=None, on_pass=None) -> dict:
     """Run the adaptive passes on the machine. Each pass is an ordinary run (out/pass0, out/pass1 ...: its own lamp
     warm-up, reference shots and `verify`); out/curve.csv holds every pass for `opengonio fit`, out/adaptive.json
-    what was done. The value compared is the BRDF in 1/sr, or the linear signal when there is no white reference."""
+    what was done. The value compared is the BRDF in 1/sr, or the linear signal when there is no white reference.
+    `sleep` and `stopped` go to every pass (station.run_plan); on_pass(index, step, shots) is called before each pass.
+    A run that ends early still gets its adaptive.json (status aborted or error, the passes started), then re-raises."""
     from ..runrecord import make_run_dir, write_json_atomic
     from ..station import run_plan
     from ..verify import curve
     from .hemisphere import isotropic
     out = make_run_dir(out, overwrite=overwrite)
-    folders, head, merged = [], None, []
+    folders, head, merged, started = [], None, [], []
+    extra = {k: v for k, v in (("sleep", sleep), ("stopped", stopped)) if v is not None}
+    base = {"plan": "adaptive", "start": start, "finest": finest, "ratio": ratio, "simulated": simulated}
 
     def measure(items):
         nonlocal head
         name = f"pass{len(folders)}"
+        step = start / 2 ** len(folders)
+        started.append({"step": step, "shots": len(items), "folder": name})
+        if on_pass:
+            on_pass(len(folders), step, len(items))
         d = run_plan(g, cam, [pose for _, pose in items], out / name, save, f"adaptive_{name}", spectral=spectral,
-                     light="white", cal=cal, reference=True, warmup_s=warmup_s, exposure_ms=exposure_ms)
+                     light="white", cal=cal, reference=True, warmup_s=warmup_s, exposure_ms=exposure_ms, **extra)
         curve(d, cfg, cal=cal)
         folders.append(name)
         with open(d / "curve.csv", newline="", encoding="utf-8") as f:
@@ -153,7 +161,14 @@ def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, fin
             if r:
                 merged.append(r)
         return got
-    res = run(cfg, measure, start=start, finest=finest, ratio=ratio, max_theta=max_theta)
+    try:
+        res = run(cfg, measure, start=start, finest=finest, ratio=ratio, max_theta=max_theta)
+    except BaseException as exc:
+        from ..gantry.hub import SafetyInterrupt
+        halted = isinstance(exc, (SafetyInterrupt, KeyboardInterrupt)) or bool(stopped and stopped())   # STOP can land mid-move
+        write_json_atomic(out / "adaptive.json", {**base, "status": "aborted" if halted else "error",
+                                                  "error": str(exc), "passes": started, "shots": len(merged)})
+        raise
     with open(out / "curve.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(head)
@@ -162,7 +177,7 @@ def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, fin
             w.writerow([*r[:i], n, *r[i + 1:]])
     if (out / folders[0] / "curve.json").is_file():                      # provenance of the values: the first pass's
         shutil.copyfile(out / folders[0] / "curve.json", out / "curve.json")
-    info = {"plan": "adaptive", "start": start, "finest": finest, "ratio": ratio, "simulated": simulated,
+    info = {**base, "status": "finished",
             "passes": [{"step": p["step"], "shots": p["shots"], "folder": f} for p, f in zip(res["passes"], folders)],
             "shots": res["shots"], "no_value": len(res["no_value"]),
             "full_grid_step": finest, "full_grid_shots": len(isotropic(cfg, finest, max_theta)),   # a regular grid that fine

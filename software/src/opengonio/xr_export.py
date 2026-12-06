@@ -18,12 +18,14 @@ import numpy as np
 
 from . import fit
 from .gantry.config import Machine
-from .render.gltf import write_glb
+from .render import props
+from .render.gltf import glb_parts, write_glb
+from .render.gallery import fit_entry, page_data
 from .render.material import Material
-from .render.mesh import Mesh, vertex_normals
+from .render.mesh import Mesh, uv_sphere, vertex_normals
 
 SCHEMA = "opengonio.xr-scene/1"
-LESSONS = ["arcs", "incident", "reflect", "lobe", "scan"]           # ids of docs/og/xr.js LESSONS (test_xr_export)
+LESSONS = ["arcs", "incident", "reflect", "lobe", "scan", "materials", "apply", "hold"]           # ids of docs/og/xr.js LESSONS (test_xr_export)
 # Machine frame: right-handed, +Z up, +X toward the camera, origin at the zero point, millimetres.
 # Each row gives the target engine's (x, y, z) as a combination of the machine's, then the unit scale.
 CONVERSIONS = {
@@ -106,6 +108,13 @@ def scene(cfg: Machine, material: Material, pose: dict | None = None) -> dict:
         "alignment": {"method": "two points", "points": {"zero_point": [0, 0, 0], "camera_lens": [d, 0, 0]}, "separation_mm": d,
                       "yaw": "atan2 of the horizontal direction from the first touch to the second gives +X; +Z is up"},
         "lessons": LESSONS,
+        "gallery": [{**g, "file": f"materials/{g['id']}.glb"}                              # lesson 6: one ball per material,
+                    for g in page_data([fit_entry(material)] if material.source.startswith("fit") else None)],   # and the fit, if this is one
+        "props": [{"id": p["id"], "name": p["name"], "about": p["about"], "file": f"props/{p['id']}.glb", "units": "mm, +z up, +x forward, origin on the ground",
+                   "parts": [{"id": q["id"], "name": q["name"], "default": q["default"]} for q in p["parts"]]} for p in props.PROPS],   # lesson 7
+        "props_note": "simple original shapes, not game assets; each part is one material slot, set to its default gallery material",
+        "gallery_note": "base colours linear; roughness of non-simulated materials is an example value, not a measurement; "
+                        "engine snippets are written from the engines' documentation and have not been run in them",
         "status": "generated from machine.yaml; not validated on any headset",
     }
 
@@ -117,4 +126,17 @@ def export(out: str | Path, cfg: Machine, material: Material, pose: dict | None 
     (out / "scene.json").write_text(json.dumps(sc, indent=1), encoding="utf-8")
     mesh = lobe_mesh(sc["pose"], material)
     write_glb(out / "lobe.glb", mesh, material, extras={"opengonio": {"schema": SCHEMA, "pose": sc["pose"]}})
+    (out / "materials").mkdir(exist_ok=True)
+    (out / "props").mkdir(exist_ok=True)
+    by = {g["id"]: g for g in sc["gallery"]}
+    for p in props.PROPS:                                      # a model with one material slot per part
+        pairs = []
+        for q, spec in zip(props.build(p["id"]), p["parts"]):
+            g = by[spec["default"]]
+            pairs.append((q["mesh"], Material(f"{q['id']} ({g['id']})", tuple(g["base_color"]), g["roughness"], g["metallic"], "gallery (render/gallery.py)")))
+        (out / "props" / f"{p['id']}.glb").write_bytes(glb_parts(pairs, p["id"], extras={"opengonio": {"schema": SCHEMA, "prop": p["id"]}}))
+    for g in sc["gallery"]:                                    # a 50 mm ball with the material set: imports as is
+        m = Material(g["id"], tuple(g["base_color"]), g["roughness"], g["metallic"], "gallery (render/gallery.py)",
+                     [f"base colour: {g['base_source']}", f"roughness: {g['roughness_source']}"])
+        write_glb(out / g["file"], uv_sphere(25.0, 24, 48, name=g["id"]), m, extras={"opengonio": {"schema": SCHEMA, "gallery": g["id"]}})
     return {"scene": str(out / "scene.json"), "lobe": str(out / "lobe.glb"), "triangles": mesh.triangles, "schema": SCHEMA}

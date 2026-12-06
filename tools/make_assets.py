@@ -293,6 +293,23 @@ def main() -> None:
         (OUT / f"{name}.svg").write_text(fn(), encoding="utf-8")
         print("wrote", f"docs/assets/{name}.svg")
     examples()
+    materials()
+
+
+def materials() -> None:
+    """docs/og/materials.js: the material gallery of the AR / VR trainer (opengonio/render/gallery.py)."""
+    import json
+
+    from opengonio.render.gallery import page_data
+    (ROOT / "docs" / "og" / "materials.js").write_text(
+        "// Written by tools/make_assets.py (`make build`) from software/src/opengonio/render/gallery.py: do not edit by hand.\n"
+        "window.OG_MATERIALS = " + json.dumps(page_data(), indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
+    print("wrote docs/og/materials.js")
+    from opengonio.render import props
+    (ROOT / "docs" / "og" / "props.js").write_text(
+        "// Written by tools/make_assets.py (`make build`) from software/src/opengonio/render/props.py: do not edit by hand.\n"
+        "window.OG_PROPS = " + json.dumps(props.page_data(), indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
+    print("wrote docs/og/props.js")
 
 
 if __name__ == "__main__":

@@ -133,7 +133,8 @@ Every plan from the page; a stopped run is kept and marked; a phone on the bench
 2. *Capture* → *Isotropic* → Step 15 → *Run capture*: out-of-plane poses; needs the tilt axis (stage 08).
 3. Click a run under *Earlier runs*: its curve, verdict and material come back.
 4. *Material* → *Download .glb*; open the file on the website's Render page or in Blender.
-5. Plans the page does not offer (dark, white, linearity, spin, adaptive) run from the command line: `opengonio capture white --out data/white`.
+5. *Capture* → *Adaptive* → Finest spacing 15 → *Run capture*: the isotropic poses every 30° first, then extra poses only where neighbouring values differ by more than a fifth. The shot count grows pass by pass; the result line gives the total and what a regular grid would cost. Needs the tilt axis and, to decide from the BRDF and not the raw signal, the white reference.
+6. Plans the page does not offer (dark, white, linearity, spin) run from the command line: `opengonio capture white --out data/white`.
 
 #### Verify
 

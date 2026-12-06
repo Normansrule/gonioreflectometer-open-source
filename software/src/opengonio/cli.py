@@ -130,7 +130,7 @@ def _scan_offline(cfg, a, cal=None) -> int:
     elif a.action == "texture":
         from .scan.texture import bake_scan
         try:
-            rec = bake_scan(cfg, a.mesh, a.out, size=a.size, gamma=cal.gamma if cal else 1.0, unshade=a.unshade,
+            rec = bake_scan(cfg, a.mesh, a.out, size=a.size, gamma=cal.gamma if cal else 1.0, unshade=a.unshade, gloss=a.gloss,
                             holdout=a.holdout, fit=a.fit)
         except (FileNotFoundError, ValueError) as exc:
             print(exc)
@@ -224,6 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("plan"); pl.add_argument("kind", choices=["inplane", "mirror", "isotropic", "spin"])
     pl.add_argument("--step", type=float, default=10.0); pl.add_argument("--theta", type=float, default=30.0)
     sub.add_parser("home"); sub.add_parser("status"); sub.add_parser("sleep"); sub.add_parser("wake")
+    rp = sub.add_parser("replica", help="a scanned object for AR / VR: the scan's shape and colour with the fit's gloss, "
+                                        "and a report of what limits how real it looks (no hardware)")
+    rp.add_argument("scan", help="scan folder holding textured.glb (from `opengonio scan texture`)")
+    rp.add_argument("--fit", required=True, help="run folder holding fit.json (from `opengonio fit`)")
+    rp.add_argument("--out", required=True, help="folder for replica.glb and replica.json")
     fr = sub.add_parser("frame", help="one picture from the camera with its locked settings: brightness, sharpness, a magnified "
                                       "centre crop (nothing moves; stage 06)")
     fr.add_argument("--out", default="data/frames/frame.png")
@@ -290,6 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--size", type=int, help="texture: picture size in pixels, square (default: chosen for the mesh, or 1024 with its own UVs)")
     sc.add_argument("--unshade", action="store_true", help="texture: divide the white lamp's Lambert term out (matte surfaces)")
     sc.add_argument("--fit", help="texture: a run folder with fit.json, for the .glb's roughness and metallic")
+    sc.add_argument("--gloss", action="store_true", help="texture: also measure a roughness per texel from the highlights in the photos "
+                                                         "(roughness.png, in the .glb); texels without a highlight take --fit's roughness")
     sc.add_argument("--holdout", type=int, default=0, help="texture: keep every N-th photo out of the bake and report how well the texture predicts it")
     sc.add_argument("--voxel", type=float, default=1.0, help="hull: voxel size (mm)")
     sc.add_argument("--clip-below", type=float, help="hull: drop voxels below this height (mm, object frame)")
@@ -355,6 +362,14 @@ def _main(argv: list[str] | None = None) -> int:
         mat = Material.from_fit(Path(a.material) / "fit.json") if Path(a.material).is_dir() else Material.sim(a.material)
         pose = {k: float(v) for k, v in (p.split("=", 1) for p in a.pose)}
         print(json.dumps(export(a.out, load_config(a.config) if getattr(a, "config", None) else load_config(), mat, pose), indent=2))
+        return 0
+    if a.cmd == "replica":
+        from .replica import build
+        try:
+            print(json.dumps(build(a.scan, a.fit, a.out), indent=2))
+        except FileNotFoundError as exc:
+            print(f"replica: {exc}", file=sys.stderr)
+            return 2
         return 0
     if a.cmd == "doctor":
         from .doctor import report

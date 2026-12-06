@@ -70,7 +70,7 @@ Background papers and sources, by topic. Format: APA reference — *what this pr
 - *Khronos, KHR_materials_specular, KHR_materials_ior*. (n.d.). https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_specular/README.md — *Export measured dielectric F0 (phase 07)* `[T43]`
 - *Khronos, KHR_texture_transform*. (n.d.). https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_transform/README.md — *SVBRDF texture tiling on models (phases 09, 13)* `[T44]`
 - *Khronos, glTF sample viewer*. (n.d.). https://github.com/KhronosGroup/glTF-Sample-Viewer — *Reference check of exported .glb (phases 07, 13)* `[T45]`
-- Epic Games. (n.d.). *Physically based materials in Unreal engine*. https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine — *Unreal export mapping (phases 07, 13)* `[T46]`
+- Epic Games. (n.d.). *Physically based materials in Unreal engine*. https://dev.epicgames.com/documentation/en-us/unreal-engine/physically-based-materials-in-unreal-engine — *Unreal export mapping (phases 07, 13); measured base colours in the trainer's material gallery* `[T46]`
 - *Unity, HDRP "lit shader"*. (n.d.). https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@14.0/manual/Lit-Shader.html — *Unity export mapping (phases 07, 13)* `[T47]`
 - Blender Manual. (n.d.). *Principled BSDF*. https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html — *Check exports in Blender (phases 07, 13)* `[T48]`
 - Georgiev, I., Portsmouth, J., Andersson, Z., Herubel, A., King, A., Ogaki, S., & Servant, F. (n.d.). *Autodesk standard surface*. https://autodesk.github.io/standard-surface/ — *DCC/film material mapping (phase 07)* `[T49]`

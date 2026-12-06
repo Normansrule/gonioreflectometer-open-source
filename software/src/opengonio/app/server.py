@@ -13,7 +13,8 @@ static/ and talks to these endpoints:
     POST /api/disconnect | /api/home | /api/stop
     POST /api/check {pose}              angles and keep-out check without moving
     POST /api/move {pose} | /api/light {name, on}
-    POST /api/run {plan, theta, step}   capture -> verify -> curve, in the background
+    POST /api/run {plan, theta, step}   capture -> verify -> curve, in the background (plan adaptive: step is the
+                                        finest spacing; passes at 30, 15, 7.5 deg where the values change)
     POST /api/twin {pose}               physics twin: simulate one move (no hardware touched)
     POST /api/twin/plan {plan, theta, step} | /api/twin/plan/stop   simulate a whole plan in the background
     GET  /api/twin/plan                 its progress, then verdict, summary and keyframes for playback
@@ -59,7 +60,8 @@ from ..plans import hemisphere, inplane
 
 STATIC = Path(__file__).parent / "static"
 MATERIALS = ("mirror", "ptfe", "matte", "paper", "plastic")
-PLANS = ("mirror", "inplane", "isotropic")
+PLANS = ("mirror", "inplane", "isotropic", "adaptive")
+ADAPTIVE_START = 30.0                                    # spacing of the adaptive plan's first pass (deg)
 SPECTRAL_CHANNELS = ("F1 415", "F2 445", "F3 480", "F4 515", "F5 555", "F6 590", "F7 630", "F8 680", "Clear", "NIR")   # AS7341, nm
 
 
@@ -77,6 +79,7 @@ class Job:
     result: dict | None = None
     error: str | None = None
     started: float = field(default_factory=time.time)
+    note: str | None = None            # adaptive: which pass is running
 
 
 class App:
@@ -316,7 +319,11 @@ class App:
     def twin_compare(self, name: str) -> dict:
         """A finished run's recorded move times against the twin's prediction (refused for simulated runs)."""
         from ..twin import compare_with_run
-        man = json.loads((self._run_dir(name) / "manifest.json").read_text(encoding="utf-8"))
+        d = self._run_dir(name)
+        if not (d / "manifest.json").is_file():             # adaptive: the moves are recorded pass by pass
+            return {"available": True, "run": name, "comparable": False,
+                    "reason": "an adaptive run is several runs, each with its own record of moves, in pass0, pass1 and so on"}
+        man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
         try:
             tw = self._twin_model()
         except RuntimeError as e:
@@ -334,7 +341,8 @@ class App:
                 "measurable": b.measurable, "safe": pose_is_safe(cfg, p), "clearance_mm": round(clearance_mm(cfg, p["M4"]), 1)}
 
     # ---- capture --------------------------------------------------------------------------------------------
-    LIMITS = {"mirror": ("theta", 10.0, 80.0), "inplane": ("step", 5.0, 40.0), "isotropic": ("step", 10.0, 45.0)}
+    LIMITS = {"mirror": ("theta", 10.0, 80.0), "inplane": ("step", 5.0, 40.0), "isotropic": ("step", 10.0, 45.0),
+              "adaptive": ("step", 7.5, ADAPTIVE_START)}
 
     def plan(self, kind: str, theta: float, step: float) -> list[dict]:
         if kind in self.LIMITS:
@@ -350,6 +358,11 @@ class App:
             if "M2" not in self.cfg.active_axes:
                 raise Refused("isotropic needs the tilt axis (stage 08)")
             return hemisphere.isotropic(self.cfg, step)
+        if kind == "adaptive":                             # the first pass only: the later ones depend on what it measures
+            if "M2" not in self.cfg.active_axes:
+                raise Refused("adaptive needs the tilt axis (stage 08)")
+            from ..plans import adaptive
+            return [pose for _, pose in adaptive.poses_for(self.cfg, adaptive.grid(ADAPTIVE_START))]
         raise Refused(f"unknown plan {kind!r}: choose one of {', '.join(PLANS)}")
 
     def run(self, kind: str, theta: float = 30.0, step: float = 10.0) -> Job:
@@ -363,10 +376,12 @@ class App:
             name = time.strftime("%Y%m%d-%H%M%S") + f"_{kind}" + (f"_{theta:g}" if kind == "mirror" else f"_{step:g}")
             self.job = Job(name, kind, total=len(plan) + 2)        # + reference shots before and after
             self.stop_flag.clear()
-        threading.Thread(target=self._run, args=(self.job, plan), daemon=True).start()
+            if kind == "adaptive":
+                self.job.note = f"pass 1: {len(plan)} shots every {ADAPTIVE_START:g}°"
+        threading.Thread(target=self._run, args=(self.job, plan, float(step)), daemon=True).start()
         return self.job
 
-    def _run(self, job: Job, plan: list[dict]) -> None:
+    def _run(self, job: Job, plan: list[dict], step: float = 0.0) -> None:
         from ..imageio import save_image, write_png
         from ..station import run_plan
         from ..verify import curve, verify
@@ -390,6 +405,10 @@ class App:
                 cal = load_calibration(self.cal_path)
                 cam = self._camera()
                 sim = self.mode == "sim"
+                if job.plan == "adaptive":
+                    job.result = self._run_adaptive(job, Counting(cam), cal, sim, step)
+                    job.status = "finished"
+                    return
                 out = run_plan(self.g, Counting(cam), plan, self.data / job.name, write_png if sim else save_image, job.name,
                                light="white", cal=cal, reference=True, warmup_s=0.0 if sim else None,
                                sleep=(lambda s: None) if sim else time.sleep, exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)),
@@ -406,6 +425,58 @@ class App:
             else:
                 job.status, job.error = "error", str(exc)
                 self.last_error = str(exc)
+
+    def _run_adaptive(self, job: Job, cam, cal, sim: bool, finest: float) -> dict:
+        """The adaptive passes (plans/adaptive.py) as one job: the total grows as each pass is decided. Called with the
+        lock held. The verdict is the worst of the passes' `verify`."""
+        from ..imageio import save_image, write_png
+        from ..plans import adaptive
+        from ..verify import verify
+
+        def on_pass(k: int, step: float, shots: int) -> None:
+            if k:
+                job.total += shots + 2                     # each pass has its own reference shot before and after
+            job.note = f"pass {k + 1}: {shots} shots every {step:g}°"
+        out = self.data / job.name
+        info = adaptive.capture(self.cfg, self.g, cam, out, write_png if sim else save_image, cal, start=ADAPTIVE_START,
+                                finest=finest, warmup_s=0.0 if sim else None, simulated=sim,
+                                exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)),
+                                sleep=(lambda s: None) if sim else time.sleep, on_pass=on_pass,
+                                stopped=lambda: "STOP pressed in the app" if self.stop_flag.is_set() else None)
+        reps = [verify(out / p["folder"], self.cfg, cal=cal) for p in info["passes"]]
+        order = {"PASS": 0, "WARN": 1, "FAIL": 2}
+        tag = lambda key: [f"pass {k + 1}: {t}" for k, r in enumerate(reps) for t in (r.get(key) or [])]   # noqa: E731
+        drifts = [r["lamp_drift_pct"] for r in reps if r.get("lamp_drift_pct") is not None]
+        job.note = None
+        with open(out / "curve.csv", newline="", encoding="utf-8") as f:
+            absolute = any(r.get("brdf_per_sr") for r in csv.DictReader(f))
+        notes = tag("notes")
+        if not absolute:
+            notes = [n for n in notes if "white reference" not in n]       # said once below, not once per pass                                   # the raw signal falls with angle on any surface: more shots than needed
+            notes.insert(0, "no white reference: the passes were decided from the raw signal, not the BRDF, so even a matte "
+                            "surface gets extra poses. Run `opengonio capture white`, then `opengonio calibrate white <folder>`, first")
+        return {"result": max((r.get("result") for r in reps), key=lambda v: order.get(v, 3)), "problems": tag("problems"),
+                "notes": notes, "absolute": absolute, "mirror_peak_error_deg": None, "lamp_drift_pct": max(drifts, key=abs) if drifts else None,
+                "shots": info["shots"], "passes": [{"step": p["step"], "shots": p["shots"]} for p in info["passes"]],
+                "no_value": info["no_value"], "full_grid_step": info["full_grid_step"], "full_grid_shots": info["full_grid_shots"]}
+
+    @staticmethod
+    def _manifest(d: Path) -> dict | None:
+        """What the app needs of a run's record: manifest.json, or for an adaptive run (passes in sub-folders, no
+        manifest of its own) the same keys from adaptive.json and the first pass."""
+        try:
+            if (d / "manifest.json").is_file():
+                return json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+            if (d / "adaptive.json").is_file():
+                info = json.loads((d / "adaptive.json").read_text(encoding="utf-8"))
+                first = d / "pass0" / "manifest.json"
+                cam = json.loads(first.read_text(encoding="utf-8")).get("camera") if first.is_file() else None
+                if not cam and info.get("simulated"):
+                    cam = {"device": "sim:"}
+                return {"status": info.get("status", "finished"), "shots": [None] * int(info.get("shots", 0)), "camera": cam or {}}
+        except (OSError, ValueError):
+            pass
+        return None
 
     # ---- reading ---------------------------------------------------------------------------------------------
     def frame_png(self) -> bytes:
@@ -460,12 +531,8 @@ class App:
         out = []
         if self.data.is_dir():
             for d in sorted(self.data.iterdir(), reverse=True):
-                m = d / "manifest.json"
-                if m.is_file():
-                    try:
-                        man = json.loads(m.read_text(encoding="utf-8"))
-                    except (OSError, ValueError):
-                        continue
+                man = self._manifest(d) if d.is_dir() else None
+                if man is not None:
                     device = str((man.get("camera") or {}).get("device", ""))
                     out.append({"name": d.name, "status": man.get("status"), "shots": len(man.get("shots", [])),
                                 "curve": (d / "curve.csv").is_file(), "simulated": device.startswith("sim:")})
@@ -478,13 +545,13 @@ class App:
         with open(d / "curve.csv", newline="", encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
         keys = ("M4", "M3", "M2", "M1", "theta_i", "theta_r", "delta_phi", "centre_mean", "linear_mean", "brdf_per_sr", "valid")
-        man = json.loads((d / "manifest.json").read_text(encoding="utf-8")) if (d / "manifest.json").is_file() else {}
+        man = self._manifest(d) or {}
         simulated = str((man.get("camera") or {}).get("device", "")).startswith("sim:")
         return {"run": name, "simulated": simulated, "rows": [{k: r.get(k) for k in keys} for r in rows]}
 
     def _run_dir(self, name: str) -> Path:
         d = (self.data / name).resolve()
-        if self.data.resolve() not in d.parents or not (d / "manifest.json").is_file():
+        if self.data.resolve() not in d.parents or self._manifest(d) is None:
             raise Refused(f"no run {name!r}")
         return d
 
@@ -492,7 +559,7 @@ class App:
         """The run's material for graphics: its fit, or why there is none (and, for a simulated run, the true one)."""
         from ..render.material import SIM_TRUTH, Material
         d = self._run_dir(name)
-        man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+        man = self._manifest(d)
         device = str((man.get("camera") or {}).get("device", ""))
         sim = device.split(":", 1)[1] if device.startswith("sim:") else None
         out = {"run": name, "simulated": sim is not None}
@@ -538,9 +605,7 @@ class App:
 
     def download(self, name: str) -> bytes:
         """One run folder as a zip (manifest, images, curve.csv, checks): the data for the phone or another computer."""
-        d = (self.data / name).resolve()
-        if self.data.resolve() not in d.parents or not (d / "manifest.json").is_file():
-            raise Refused(f"no run {name!r}")
+        d = self._run_dir(name)
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted(d.rglob("*")):

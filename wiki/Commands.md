@@ -31,7 +31,8 @@ opengonio slip M3                            # axis drift: travel 360°, find th
 opengonio doctor                             # which software is installed: OpenCV (ArUco, HDR), pyserial, COLMAP, LaTeX; versions and gaps
 opengonio bringup                            # first connection: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)
 opengonio twin move M4=200 --from M4=20      # physics twin: simulate a move (time, lag, torque margin); also: params, plan (whole plan + verdict), compare RUN (needs MuJoCo)
-opengonio xr export M4=60 M3=30 --out xr_bundle   # trainer scene for other engines: scene.json + lobe.glb (Unity, Unreal, Godot, three.js)
+opengonio replica data/scan --fit data/run --out data/replica   # a scanned object for AR / VR: replica.glb + replica.json (what limits how real it looks)
+opengonio xr export M4=60 M3=30 --out xr_bundle   # trainer scene for other engines: scene.json + lobe.glb + materials/*.glb + props/*.glb (Unity, Unreal, Godot, three.js)
 opengonio curve data/mirror_40               # curve.csv + curve.svg (picture of the run)
 opengonio calibrate mirror data/mirror_*     # angle offset -> software/config/calibration.yaml
 opengonio capture dark      && opengonio calibrate dark data/dark            # lamp-off level
@@ -50,6 +51,7 @@ opengonio scan ps --out scan_ball --sphere        # stage 12: photometric stereo
 opengonio scan hull --out scan_cube --fill-holes   # dark regions inside the outline are object, not background (the result's silhouette_holes says when that matters)
 opengonio scan hull --out scan_bowl --voxel 1 --refine   # stage 17: the hull, then hollows cut where the surface pattern agrees between photos (matte, patterned objects)
 opengonio scan board --out charuco_board.svg      # stage 11: the ChArUco board (7 x 5, 10 mm squares) as a drawing in mm: print at 100 %, check the 50 mm bar
+opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10   # + a roughness per texel where the photos show a highlight (roughness.png)
 opengonio scan texture --out scan_car --holdout 10   # stage 13: the photos onto the hull -> albedo.png, textured.glb; every 10th photo kept out as the check
 opengonio calibrate show                     # every value, its date, and what is stale or not measured yet
 ```
@@ -81,6 +83,7 @@ opengonio bringup                         # read-only check of both boards
 
 ```bash
 opengonio app --sim mirror                      # browser, simulated machine
+                                                # plans on the page: mirror sweep, in-plane grid, isotropic, adaptive
 opengonio app --window                          # desktop window (pip install "./software[desktop]")
 opengonio app --lan                             # + phones and tablets on this Wi-Fi: scan the QR code under Phone (pip install "./software[lan]")
 bash scripts/pages.sh                           # once: the website on GitHub Pages (asks before making the repo public)

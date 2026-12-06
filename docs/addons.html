@@ -11,18 +11,25 @@
 <link rel="manifest" href="site.webmanifest" data-offline="sw.js">
 <link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="og/og.css">
+<link rel="stylesheet" href="og/nav.css">
 <script src="og/og.js"></script>
+<script src="og/nav.js" defer></script>
 <link rel="stylesheet" href="og/guide.css">
 </head>
 <body>
 <a class="skip btn btn-light" href="#main">Skip to the walkthrough</a>
+<!-- sitenav -->
 <header class="bar">
  <a class="mark display" href="./">OpenGonio</a>
- <nav aria-label="Pages">
-  <a href="./">Website</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html" aria-current="page">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a>
+ <nav class="sn" aria-label="Site">
+  <details name="sn"><summary>Learn</summary><div class="menu"><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary aria-current="true">Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html" aria-current="page">Hub add-ons</a></div></details>
+  <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
+  <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
  </nav>
  <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
 </header>
+<!-- /sitenav -->
 <main id="main">
 <section class="g-head" aria-labelledby="h1">
  <h1 id="h1" class="display">Hub add-ons, step by step</h1>
@@ -105,7 +112,10 @@
  through the bezel). It uses the hub pins of encoders 2 and 3; <code>SCREEN OFF</code> gives them back.</p>
 </main>
 <footer class="site-foot">
- <nav aria-label="Pages"><a class="mark" href="./">OpenGonio</a><a href="explore/">Project map</a><a href="inside.html">Inside</a><a href="app/">Control app</a><a href="lab.html">Lab</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a><a href="light.html">Slow motion and equations</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html" aria-current="page">Hub add-ons</a><a href="wiring.html">Wiring guide</a><a href="build.html">Build book</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></nav>
+ <!-- sitefoot -->
+ <p class="next-row"><a class="next-page" href="render.html">Next: Render <span aria-hidden="true">→</span></a></p>
+ <nav class="sitemap" aria-label="All pages"><div><b>Learn</b><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="inside.html">Inside the project</a></div><div><b>Build</b><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html" aria-current="page">Hub add-ons</a></div><div><b>Use</b><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div><div><b>Project</b><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></nav>
+<!-- /sitefoot -->
  <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span></p>
 </footer>
 <script src="wiring-guide.js"></script>

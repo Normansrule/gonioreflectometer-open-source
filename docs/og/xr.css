@@ -26,3 +26,16 @@
 .xr-why.bad { box-shadow: inset 3px 0 0 var(--patch-red); }
 .xr-q label.check input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; }
 .xr-q label.check { align-items: flex-start; padding: 10px 0; }
+
+/* materials for games */
+.xr-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2); }
+.xr-mats button { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-2) var(--s-3); text-align: left;
+  background: var(--ground-3); color: var(--ink); border: 1px solid transparent; border-radius: var(--radius); font: inherit; cursor: pointer; }
+.xr-mats button[aria-pressed="true"] { border-color: var(--light-mark); background: var(--ground-4); }
+.xr-mats .sw { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule); }
+.xr-engines { flex-wrap: wrap; }
+.xr-engines button[aria-pressed="true"] { color: var(--ink); border-color: var(--light-mark); background: var(--ground-4); }
+#xr-mat-code { white-space: pre; overflow-x: auto; }
+.xr-prop-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-2) var(--s-3); margin: var(--s-2) 0; }
+.xr-prop-parts label { display: grid; gap: 2px; font-size: var(--step-small); color: var(--ink-2); }
+.xr-prop-parts select { min-height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: var(--ground-3); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 var(--s-2); }

@@ -82,3 +82,50 @@ def test_lessons_match_the_web_trainer():
     js = (ROOT / "docs/og/xr.js").read_text(encoding="utf-8")
     block = js[js.index("const LESSONS = ["):js.index("];", js.index("const LESSONS = ["))]
     assert re.findall(r'id: "(\w+)"', block) == xr_export.LESSONS
+
+
+def test_bundle_carries_the_material_gallery_as_one_glb_per_material(tmp_path):
+    """Lesson 6 for other engines: each gallery material on a ball, as a file every engine imports with the material set."""
+    from opengonio.render.gallery import GALLERY
+    assert main(["xr", "export", "--out", str(tmp_path / "b")]) == 0
+    sc = json.loads((tmp_path / "b" / "scene.json").read_text(encoding="utf-8"))
+    assert [g["id"] for g in sc["gallery"]] == [m["id"] for m in GALLERY]
+    gold = next(g for g in sc["gallery"] if g["id"] == "gold")
+    assert gold["file"] == "materials/gold.glb" and "Unity (URP Lit, C#)" in gold["snippets"] and gold["roughness_source"].startswith("example")
+    doc, _ = read_glb(tmp_path / "b" / gold["file"])
+    assert doc["materials"][0]["pbrMetallicRoughness"] == {"baseColorFactor": [1.0, 0.766, 0.336, 1.0], "metallicFactor": 1.0, "roughnessFactor": 0.25}
+    assert len(list((tmp_path / "b" / "materials").glob("*.glb"))) == len(GALLERY)
+
+
+def test_a_fitted_material_is_exported_as_a_gallery_ball_too(tmp_path):
+    from opengonio.gantry.config import load_config
+    from opengonio.render.gallery import GALLERY
+    from opengonio.render.material import Material
+    m = Material.from_fit({"base_color": 0.21, "roughness": 0.31, "metallic": 0.0})
+    xr_export.export(tmp_path / "b", load_config(), m)
+    sc = json.loads((tmp_path / "b" / "scene.json").read_text(encoding="utf-8"))
+    assert len(sc["gallery"]) == len(GALLERY) + 1 and sc["gallery"][-1]["id"] == "fit" and sc["gallery"][-1]["file"] == "materials/fit.glb"
+    assert sc["gallery"][-1]["roughness"] == 0.31 and "fit" in sc["gallery"][-1]["roughness_source"]
+    doc, _ = read_glb(tmp_path / "b" / "materials" / "fit.glb")
+    assert doc["materials"][0]["pbrMetallicRoughness"]["roughnessFactor"] == 0.31
+    xr_export.export(tmp_path / "c", load_config(), Material.sim("plastic"))            # not a fit: the examples only
+    assert len(json.loads((tmp_path / "c" / "scene.json").read_text(encoding="utf-8"))["gallery"]) == len(GALLERY)
+
+
+def test_bundle_carries_the_models_with_one_material_per_part(tmp_path):
+    """Lesson 7 for other engines: car and robot as .glb, each part its own material slot, set to the default."""
+    from opengonio.render.gallery import GALLERY
+    from opengonio.render.props import PROPS
+    assert main(["xr", "export", "--out", str(tmp_path / "b")]) == 0
+    sc = json.loads((tmp_path / "b" / "scene.json").read_text(encoding="utf-8"))
+    assert [p["id"] for p in sc["props"]] == ["car", "robot"] and sc["props"][0]["file"] == "props/car.glb"
+    doc, _ = read_glb(tmp_path / "b" / "props" / "car.glb")
+    car = PROPS[0]
+    prims = doc["meshes"][0]["primitives"]
+    assert len(prims) == len(car["parts"]) == len(doc["materials"]) and [p["material"] for p in prims] == list(range(len(prims)))
+    by = {m["id"]: m for m in GALLERY}
+    for mat, part in zip(doc["materials"], car["parts"]):
+        g = by[part["default"]]
+        assert mat["name"] == f"{part['id']} ({part['default']})"
+        assert mat["pbrMetallicRoughness"]["roughnessFactor"] == g["roughness"] and mat["pbrMetallicRoughness"]["metallicFactor"] == g["metallic"]
+    assert doc["nodes"][0]["scale"] == [0.001] * 3 and doc["asset"]["version"] == "2.0"

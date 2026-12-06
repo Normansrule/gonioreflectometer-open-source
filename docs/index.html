@@ -15,23 +15,26 @@
 <link rel="preload" href="og/fonts/gloock-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="og/og.css">
+<link rel="stylesheet" href="og/nav.css">
 <link rel="stylesheet" href="og/site.css">
 <script src="og/og.js"></script>
+<script src="og/nav.js" defer></script>
 </head>
 <body>
 <a class="skip btn btn-light" href="#main">Skip to content</a>
 
+<!-- sitenav -->
 <header class="top">
- <a class="mark" href="./" aria-label="OpenGonio home">OpenGonio</a>
- <a href="explore/"><span class="hide-xs">Project m</span><span class="show-xs">M</span>ap</a>
- <a href="app/">App</a><a href="lab.html">Lab</a><a class="hide-s" href="render.html">Render</a><a class="hide-s" href="xr.html">AR / VR</a>
- <a class="hide-s" href="inside.html">Inside</a>
- <a class="hide-s" href="wiring.html">Wiring</a>
- <a class="hide-s" href="build.html">Build book</a>
- <a class="hide-s" href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper</a>
- <a class="hide-s" href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a>
+ <a class="mark display" href="./" aria-label="OpenGonio home">OpenGonio</a>
+ <nav class="sn" aria-label="Site">
+  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./" aria-current="page">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary>Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div></details>
+  <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
+  <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
+ </nav>
  <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
 </header>
+<!-- /sitenav -->
 
 <nav class="rail" aria-label="Sections">
  <a href="#machine">The machine</a>
@@ -279,6 +282,9 @@
 </main>
 
 <footer class="foot">
+ <!-- sitefoot -->
+ <p class="next-row"><a class="next-page" href="light.html">Next: How light reflects <span aria-hidden="true">→</span></a></p>
+<!-- /sitefoot -->
  <div class="cols">
   <div><h3>Build one</h3><ul>
    <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source#build">Build table and parts</a></li>

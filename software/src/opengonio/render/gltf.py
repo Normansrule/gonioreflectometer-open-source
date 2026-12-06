@@ -25,7 +25,9 @@ def _pad(b: bytes, fill: bytes) -> bytes:
 
 
 def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None, uv: np.ndarray | None = None,
-              png: bytes | None = None) -> bytes:
+              png: bytes | None = None, mr_png: bytes | None = None) -> bytes:
+    """png: the base colour picture. mr_png: a metallic-roughness picture (green: roughness, blue: metallic), for a
+    roughness that varies over the surface; the material's roughness factor is then 1 so the picture's value stands."""
     pos = np.ascontiguousarray(mesh.positions, np.float32)
     nrm = np.ascontiguousarray(mesh.normals, np.float32)
     idx = np.ascontiguousarray(mesh.indices, np.uint32)
@@ -35,6 +37,9 @@ def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None, uv: np
     if textured:
         blobs += [np.ascontiguousarray(uv, np.float32).tobytes(), png]
         targets += [34962, None]                                     # the picture is not vertex data: no target
+        if mr_png is not None:
+            blobs.append(mr_png)
+            targets.append(None)
     views, offset = [], 0
     for b, target in zip(blobs, targets):
         views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(b), **({"target": target} if target else {})})
@@ -62,6 +67,42 @@ def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None, uv: np
         doc["samplers"] = [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}]   # linear, clamp to edge
         doc["textures"] = [{"source": 0, "sampler": 0}]
         doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] = {"index": 0}
+        if mr_png is not None:
+            doc["images"].append({"bufferView": 5, "mimeType": "image/png"})
+            doc["textures"].append({"source": 1, "sampler": 0})
+            doc["materials"][0]["pbrMetallicRoughness"]["metallicRoughnessTexture"] = {"index": 1}
+            doc["materials"][0]["pbrMetallicRoughness"]["roughnessFactor"] = 1.0
+    if extras:
+        doc["asset"]["extras"] = extras
+    js = _pad(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
+    total = 12 + 8 + len(js) + 8 + len(binary)
+    return (struct.pack("<4sII", b"glTF", 2, total) + struct.pack("<I4s", len(js), b"JSON") + js
+            + struct.pack("<I4s", len(binary), b"BIN\x00") + binary)
+
+
+def glb_parts(parts: list[tuple[Mesh, Material]], name: str, extras: dict | None = None) -> bytes:
+    """One object with a material slot per part: a mesh with one primitive per (mesh, material) pair."""
+    blobs, targets, accessors, prims, mats = [], [], [], [], []
+    for k, (mesh, material) in enumerate(parts):
+        pos = np.ascontiguousarray(mesh.positions, np.float32)
+        nrm = np.ascontiguousarray(mesh.normals, np.float32)
+        idx = np.ascontiguousarray(mesh.indices, np.uint32)
+        blobs += [pos.tobytes(), nrm.tobytes(), idx.tobytes()]
+        targets += [34962, 34962, 34963]
+        accessors += [{"bufferView": 3 * k, "componentType": 5126, "count": len(pos), "type": "VEC3", "min": pos.min(0).tolist(), "max": pos.max(0).tolist()},
+                      {"bufferView": 3 * k + 1, "componentType": 5126, "count": len(nrm), "type": "VEC3"},
+                      {"bufferView": 3 * k + 2, "componentType": 5125, "count": int(idx.size), "type": "SCALAR"}]
+        prims.append({"attributes": {"POSITION": 3 * k, "NORMAL": 3 * k + 1}, "indices": 3 * k + 2, "material": k, "mode": 4})
+        mats.append(material.to_gltf())
+    views, offset = [], 0
+    for b, target in zip(blobs, targets):
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(b), "target": target})
+        offset += len(_pad(b, b"\x00"))
+    binary = b"".join(_pad(b, b"\x00") for b in blobs)
+    doc = {"asset": {"version": "2.0", "generator": "opengonio.render"}, "scene": 0, "scenes": [{"nodes": [0]}],
+           "nodes": [{"name": name, "mesh": 0, "rotation": Z_UP_TO_Y_UP, "scale": [0.001] * 3}],
+           "meshes": [{"name": name, "primitives": prims}], "materials": mats, "accessors": accessors,
+           "bufferViews": views, "buffers": [{"byteLength": len(binary)}]}
     if extras:
         doc["asset"]["extras"] = extras
     js = _pad(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
@@ -71,9 +112,9 @@ def glb_bytes(mesh: Mesh, material: Material, extras: dict | None = None, uv: np
 
 
 def write_glb(path: str | Path, mesh: Mesh, material: Material, extras: dict | None = None, uv: np.ndarray | None = None,
-              png: bytes | None = None) -> Path:
+              png: bytes | None = None, mr_png: bytes | None = None) -> Path:
     p = Path(path)
-    p.write_bytes(glb_bytes(mesh, material, extras, uv, png))
+    p.write_bytes(glb_bytes(mesh, material, extras, uv, png, mr_png))
     return p
 
 

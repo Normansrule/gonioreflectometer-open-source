@@ -453,7 +453,7 @@
    "id": "module:phases/18-xr-training",
    "type": "module",
    "name": "18 · AR and VR training tool",
-   "summary": "Stage 18: AR and VR training tool. The five lessons run in a desktop browser and match the machine's kinematics and BRDF model. The same page starts an AR session on HoloLens 2 and on Meta Quest, aligned to the real machine. Measured tradeoffs between HoloLens 2 and Meta Quest on the same content.",
+   "summary": "Stage 18: AR and VR training tool. The eight lessons run in a desktop browser and match the machine's kinematics and BRDF model. The same page starts an AR session on HoloLens 2 and on Meta Quest, aligned to the real machine. Measured tradeoffs between HoloLens 2 and Meta Quest on the same content.",
    "tags": [
     "stage",
     "5 milestones"
@@ -533,8 +533,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    66,
-    67
+    68,
+    69
    ]
   },
   {
@@ -549,8 +549,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    82,
-    570
+    85,
+    635
    ]
   },
   {
@@ -1090,6 +1090,18 @@
    "filePath": "software/src/opengonio/render/demo.py"
   },
   {
+   "id": "file:software/src/opengonio/render/gallery.py",
+   "type": "file",
+   "name": "gallery.py",
+   "summary": "Materials for games: a small gallery in the model the machine fits, and the same material typed into each engine.",
+   "tags": [
+    "software",
+    "render"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/render/gallery.py"
+  },
+  {
    "id": "file:software/src/opengonio/render/gltf.py",
    "type": "file",
    "name": "gltf.py",
@@ -1098,7 +1110,7 @@
     "software",
     "render"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "software/src/opengonio/render/gltf.py"
   },
   {
@@ -1126,6 +1138,18 @@
    "filePath": "software/src/opengonio/render/mesh.py"
   },
   {
+   "id": "file:software/src/opengonio/render/props.py",
+   "type": "file",
+   "name": "props.py",
+   "summary": "Models to dress with the gallery materials (AR / VR trainer, lesson 7): a car and a robot character.",
+   "tags": [
+    "software",
+    "render"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/render/props.py"
+  },
+  {
    "id": "file:software/src/opengonio/render/raster.py",
    "type": "file",
    "name": "raster.py",
@@ -1136,6 +1160,18 @@
    ],
    "complexity": "moderate",
    "filePath": "software/src/opengonio/render/raster.py"
+  },
+  {
+   "id": "file:software/src/opengonio/replica.py",
+   "type": "file",
+   "name": "replica.py",
+   "summary": "A replica of a scanned object for AR / VR: the scan's shape and colour, the machine's gloss, one file.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/replica.py"
   },
   {
    "id": "file:software/src/opengonio/roi.py",
@@ -1260,6 +1296,34 @@
    ],
    "complexity": "moderate",
    "filePath": "software/src/opengonio/scan/geometry.py"
+  },
+  {
+   "id": "file:software/src/opengonio/scan/gloss.py",
+   "type": "file",
+   "name": "gloss.py",
+   "summary": "Gloss that varies over a scanned surface: one roughness per texel, where the scan's photos caught its highlight.",
+   "tags": [
+    "software",
+    "scan"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/scan/gloss.py"
+  },
+  {
+   "id": "class:software/src/opengonio/scan/gloss.py:Accum",
+   "type": "class",
+   "name": "Accum",
+   "summary": "Running sums per texel, so that no photo has to be kept. Memory: 4 * len(ALPHAS) + 6 numbers per texel.",
+   "tags": [
+    "software",
+    "scan"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/scan/gloss.py",
+   "lineRange": [
+    57,
+    114
+   ]
   },
   {
    "id": "file:software/src/opengonio/scan/photometric.py",
@@ -1754,6 +1818,17 @@
    ],
    "complexity": "simple",
    "filePath": "tools/site_model.py"
+  },
+  {
+   "id": "file:tools/site_nav.py",
+   "type": "file",
+   "name": "site_nav.py",
+   "summary": "Website navigation: one definition, written into every docs/*.html (`make build`).",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/site_nav.py"
   },
   {
    "id": "file:tools/site_pictures.py",
@@ -2611,6 +2686,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/scan/gloss.py",
+   "target": "class:software/src/opengonio/scan/gloss.py:Accum",
+   "type": "contains",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/sim.py",
    "target": "class:software/src/opengonio/sim.py:SimTransport",
    "type": "contains",
@@ -2788,6 +2871,38 @@
   },
   {
    "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/verify.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/render/material.py",
    "type": "imports",
    "direction": "forward",
@@ -2829,6 +2944,22 @@
   {
    "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/camera/uvc.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/adaptive.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3165,6 +3296,14 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/xr_export.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/replica.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3667,6 +3806,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/gantry/hub.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/plans/hemisphere.py",
    "target": "file:software/src/opengonio/gantry/collision.py",
    "type": "imports",
@@ -3835,6 +3982,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/render/gallery.py",
+   "target": "file:software/src/opengonio/render/material.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/render/gltf.py",
    "target": "file:software/src/opengonio/render/material.py",
    "type": "imports",
@@ -3844,6 +3999,14 @@
   },
   {
    "source": "file:software/src/opengonio/render/gltf.py",
+   "target": "file:software/src/opengonio/render/mesh.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/render/props.py",
    "target": "file:software/src/opengonio/render/mesh.py",
    "type": "imports",
    "direction": "forward",
@@ -3861,6 +4024,22 @@
   {
    "source": "file:software/src/opengonio/render/raster.py",
    "target": "file:software/src/opengonio/render/mesh.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/replica.py",
+   "target": "file:software/src/opengonio/render/gltf.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/replica.py",
+   "target": "file:software/src/opengonio/runrecord.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4260,6 +4439,22 @@
   },
   {
    "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/gloss.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
    "target": "file:software/src/opengonio/render/mesh.py",
    "type": "imports",
    "direction": "forward",
@@ -4325,6 +4520,22 @@
   {
    "source": "file:software/src/opengonio/scan/texture.py",
    "target": "file:software/src/opengonio/render/mesh.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/texture.py",
+   "target": "file:software/src/opengonio/scan/gloss.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4700,7 +4911,31 @@
   },
   {
    "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/props.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
    "target": "file:software/src/opengonio/render/gltf.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/xr_export.py",
+   "target": "file:software/src/opengonio/render/gallery.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -5246,10 +5481,13 @@
     "file:software/src/opengonio/render/__init__.py",
     "file:software/src/opengonio/render/cli.py",
     "file:software/src/opengonio/render/demo.py",
+    "file:software/src/opengonio/render/gallery.py",
     "file:software/src/opengonio/render/gltf.py",
     "file:software/src/opengonio/render/material.py",
     "file:software/src/opengonio/render/mesh.py",
+    "file:software/src/opengonio/render/props.py",
     "file:software/src/opengonio/render/raster.py",
+    "file:software/src/opengonio/replica.py",
     "file:software/src/opengonio/roi.py",
     "file:software/src/opengonio/runrecord.py",
     "file:software/src/opengonio/scan/__init__.py",
@@ -5260,6 +5498,8 @@
     "file:software/src/opengonio/scan/colmap.py",
     "file:software/src/opengonio/scan/demo.py",
     "file:software/src/opengonio/scan/geometry.py",
+    "file:software/src/opengonio/scan/gloss.py",
+    "class:software/src/opengonio/scan/gloss.py:Accum",
     "file:software/src/opengonio/scan/photometric.py",
     "file:software/src/opengonio/scan/plan.py",
     "file:software/src/opengonio/scan/process.py",
@@ -5310,6 +5550,7 @@
     "file:tools/site_app.py",
     "file:tools/site_data.py",
     "file:tools/site_model.py",
+    "file:tools/site_nav.py",
     "file:tools/site_pictures.py",
     "file:tools/twin_model.py",
     "file:tools/wiring.py",

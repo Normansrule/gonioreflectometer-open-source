@@ -267,10 +267,11 @@ def _prepare(mesh: UVMesh, size: int, views, K: np.ndarray) -> dict:
 
 
 def bake(mesh: UVMesh, views, images, K: np.ndarray, size: int = 1024, lights=None, min_cos: float = 0.2,
-         min_shade: float = 0.2, dist=None, prep: dict | None = None) -> Baked:
+         min_shade: float = 0.2, dist=None, prep: dict | None = None, gloss=None, lamps=None) -> Baked:
     """views: (R, t) object-to-camera per image; images: linear arrays (H, W) or (H, W, 3), or functions that return
     one (so that only one photo is in memory at a time); lights: per view, the unit direction to the lamp in the object
-    frame, to divide the Lambert term out (None: keep the lighting)."""
+    frame, to divide the Lambert term out (None: keep the lighting). gloss: a scan.gloss.Accum over the painted texels,
+    fed with every photo's signal and the lamp direction in `lamps` (per view), for a roughness per texel."""
     prep = prep or _prepare(mesh, size, views, K)
     paint = prep["owner"] >= 0
     P, N, S = prep["pts"][paint], prep["nrm"][paint], prep["shd"][paint]            # N: the face (what is visible); S: for shading
@@ -304,6 +305,8 @@ def bake(mesh: UVMesh, views, images, K: np.ndarray, size: int = 1024, lights=No
         if not len(idx):
             continue
         val, wgt = _sample(img, uv[idx]), cosv[idx]
+        if gloss is not None and lamps is not None and lamps[i] is not None:
+            gloss.add(idx, val.mean(1), S[idx], V[idx], lamps[i])
         if lights is not None and lights[i] is not None:
             shade = S[idx] @ np.asarray(lights[i], float)
             lit = shade > min_shade
@@ -341,6 +344,35 @@ def predict_error(mesh: UVMesh, tex: Baked, views, images, K: np.ndarray, lights
         diff += float(np.abs(one.value[both] - pred).sum())
         total += float(np.abs(one.value[both]).sum())
     return diff / total if total > 0 else None
+
+
+def predict_error_gloss(mesh: UVMesh, res, views, images, K: np.ndarray, lamps, size: int, dist=None, prep: dict | None = None) -> dict | None:
+    """predict_error for the per-texel gloss fit (scan/gloss.py), on brightness: the photos kept out of the bake against
+    (a) the fit with its highlights and (b) the best matte surface. Same measure: mean |photo - prediction| / mean photo."""
+    from . import gloss as gl
+    prep = prep or _prepare(mesh, size, views, K)
+    paint = prep["owner"] >= 0
+    slot = np.full(paint.shape, -1)
+    slot[paint] = np.arange(int(paint.sum()))
+    d_with = d_matte = total = 0.0
+    for (R, t), img, lamp in zip(views, images, lamps):
+        if lamp is None:
+            continue
+        one = bake(mesh, [(R, t)], [img], K, size=size, dist=dist, prep=prep)
+        both = (one.weight > 0) & paint & prep["inside"]
+        k = slot[both]
+        k = k[res.views[k] > 0]
+        if not len(k):
+            continue
+        photo = one.value[paint] if one.value.ndim == 2 else one.value[paint].mean(1)
+        P, N = prep["pts"][paint][k], prep["shd"][paint][k]
+        V = -R.T @ t - P
+        V /= np.linalg.norm(V, axis=1, keepdims=True)
+        part = gl.Result(res.roughness[k], res.evidence[k], res.strength[k], res.views[k], res.matte[k], res.matte_only[k])
+        d_with += float(np.abs(photo[k] - gl.predict(part, N, V, lamp)).sum())
+        d_matte += float(np.abs(photo[k] - gl.predict(part, N, V, lamp, highlights=False)).sum())
+        total += float(np.abs(photo[k]).sum())
+    return {"with_highlights": round(d_with / total, 4), "matte_only": round(d_matte / total, 4)} if total > 0 else None
 
 
 def fill(value: np.ndarray, weight: np.ndarray, owner: np.ndarray | None = None, rounds: int = 4) -> np.ndarray:
@@ -405,11 +437,12 @@ def write_obj(path: str | Path, mesh: UVMesh, picture: str = "albedo.png") -> Pa
 
 
 def bake_scan(cfg: Machine, mesh_path: str | Path | None, folder: str | Path, size: int | None = None, gamma: float = 1.0,
-              unshade: bool = False, read=None, holdout: int = 0, fit: str | Path | None = None) -> dict:
+              unshade: bool = False, read=None, holdout: int = 0, fit: str | Path | None = None, gloss: bool = False) -> dict:
     """Texture the mesh from the photos of a scan folder (scan.json + images/). mesh_path None: the scan's hull.
     gamma: the camera's response exponent (linear = value ** gamma, from calibration). holdout N: every N-th photo is
     kept out of the bake and used to measure how well the texture predicts it. fit: a run folder with fit.json, for the
-    .glb's roughness and metallic."""
+    .glb's roughness and metallic. gloss: also measure a roughness per texel from the highlights (scan/gloss.py) and
+    write it as roughness.png into the .glb; texels without evidence take the fit's roughness, or the measured median."""
     from ..imageio import default_reader, write_png
     from ..render.gltf import write_glb
     from ..render.material import Material
@@ -434,7 +467,7 @@ def bake_scan(cfg: Machine, mesh_path: str | Path | None, folder: str | Path, si
     K = Intrinsics(**meta["intrinsics"])
     scfg, calib = cfg.for_scan(), _calib(cfg, meta, folder)
     dist = calib.dist if calib is not None else meta.get("distortion")
-    views, images, lights, missing = [], [], [], []
+    views, images, lights, lamps, missing = [], [], [], [], []
 
     def linear(f):                                                       # read when its turn comes: one photo in memory, not all
         img = read(f)
@@ -450,14 +483,21 @@ def bake_scan(cfg: Machine, mesh_path: str | Path | None, folder: str | Path, si
             continue
         images.append(lambda f=f: linear(f))
         views.append(object_to_camera(scfg, pose, float(meta.get("platter_offset_mm", 0.0)), calib))
-        lights.append(light_in_object(cfg, pose, float(pose.get("M4", cfg.scan["lamp_m4_deg"])), "white") if unshade else None)
+        lamp = light_in_object(cfg, pose, float(pose.get("M4", cfg.scan["lamp_m4_deg"])), "white") if (unshade or gloss) else None
+        lights.append(lamp if unshade else None)
+        lamps.append(lamp)
     if not images:
         raise FileNotFoundError(f"no photos in {folder / 'images'}: run `opengonio scan run` first")
     held = [i for i in range(len(images)) if holdout and i % holdout == 0]
     use = [i for i in range(len(images)) if i not in set(held)]
     pick = lambda seq, idx: [seq[i] for i in idx]                                           # noqa: E731
     prep = _prepare(mesh, size, views, K.K)
-    tex = bake(mesh, pick(views, use), pick(images, use), K.K, size=size, lights=pick(lights, use) if unshade else None, dist=dist, prep=prep)
+    acc = None
+    if gloss:
+        from . import gloss as gl
+        acc = gl.Accum(int((prep["owner"] >= 0).sum()))
+    tex = bake(mesh, pick(views, use), pick(images, use), K.K, size=size, lights=pick(lights, use) if unshade else None, dist=dist, prep=prep,
+               gloss=acc, lamps=pick(lamps, use) if gloss else None)
     held_error = predict_error(mesh, tex, pick(views, held), pick(images, held), K.K,
                                lights=pick(lights, held) if unshade else None, dist=dist, prep=prep) if held else None
     inside, seen = prep["inside"], tex.weight > 0
@@ -465,13 +505,28 @@ def bake_scan(cfg: Machine, mesh_path: str | Path | None, folder: str | Path, si
     pic = np.repeat(pic[..., None], 3, 2) if pic.ndim == 2 else pic                         # RGB: every viewer reads that
     write_png(folder / "albedo.png", pic)
     files = ["albedo.png", "texture.json", "textured.glb"]
+    mr_png, gloss_rec = None, None
+    if acc is not None:
+        solved = acc.solve()
+        gpic, gloss_rec = gl.picture(solved, prep["owner"] >= 0, fallback=mat.roughness if fit else None)
+        if held:                                             # the same photos that check the colour check the highlights
+            gloss_rec["held_out_error"] = predict_error_gloss(mesh, solved, pick(views, held), pick(images, held), K.K, pick(lamps, held), size, dist=dist, prep=prep)
+        write_png(folder / "roughness.png", gpic)
+        mr_png = (folder / "roughness.png").read_bytes()
+        files.insert(1, "roughness.png")
+        gloss_rec["fallback_from"] = mat.source if fit else ("the median of the measured texels" if gloss_rec["median"] is not None else "0.5, a placeholder")
+        gloss_rec["note"] = ("roughness per texel where the photos caught its highlight (red channel 255); elsewhere the fallback. "
+                             "Simulation-checked only; highlights narrower than the photo spacing read as the lowest value"
+                             if gloss_rec["median"] is not None else
+                             "no highlight was found on any texel: the surface is matte, the highlights are too faint, or the lamp "
+                             "and camera never lined up with it. The map holds the fallback everywhere")
     if unwrapped:
         write_obj(folder / "textured.obj", mesh)
         files += ["textured.obj", "textured.mtl"]
     cp, cn, cuv = _corners(mesh)
     write_glb(folder / "textured.glb", Mesh(cp, cn, np.arange(len(cp)).reshape(-1, 3), "textured"), mat,
               extras={"source": "opengonio scan texture", "units": "relative camera signal, not absolute reflectance"},
-              uv=np.stack([cuv[:, 0], 1 - cuv[:, 1]], 1), png=(folder / "albedo.png").read_bytes())
+              uv=np.stack([cuv[:, 0], 1 - cuv[:, 1]], 1), png=(folder / "albedo.png").read_bytes(), mr_png=mr_png)
     rec = {"mesh": str(mesh_path), "triangles": int(len(mesh.tri)), "size": size,
            "unwrap": f"automatic: one patch per triangle, two to a {mesh.cell_px} px cell" if unwrapped else "the mesh's own UVs",
            "cell_px": mesh.cell_px, "views_used": len(use), "views_missing": missing,
@@ -484,5 +539,7 @@ def bake_scan(cfg: Machine, mesh_path: str | Path | None, folder: str | Path, si
            "gamma": gamma, "encoding": "sRGB", "material": material, "files": files,
            "note": "weighted mean over the photos that see each texel, in the camera's linear signal (not absolute reflectance, "
                    "not a material fit); parts no photo shows have the average colour"}
+    if gloss_rec is not None:
+        rec["gloss"] = gloss_rec
     write_json_atomic(folder / "texture.json", rec)
     return rec

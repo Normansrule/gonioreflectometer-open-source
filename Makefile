@@ -40,6 +40,7 @@ build:           ## regenerate checklists, README tables, figures, budgets, 3D i
 	$(PY) tools/joss_bib.py > /dev/null
 	$(PY) tools/paper_check.py --sync
 	$(PY) tools/site_data.py > /dev/null
+	$(PY) tools/site_nav.py > /dev/null     # one menu on every page of the website
 	mkdir -p software/src/opengonio/app/static/og/fonts   # the app shares the website's tokens, script and fonts
 	cp docs/og/og.css docs/og/og.js docs/og/icon.svg docs/og/render-gl.js docs/og/rigview.js software/src/opengonio/app/static/og/
 	mkdir -p software/src/opengonio/app/static/og/model && cp docs/og/model/rig.js software/src/opengonio/app/static/og/model/   # the CAD model, for the twin's playback

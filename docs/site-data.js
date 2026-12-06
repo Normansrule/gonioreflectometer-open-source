@@ -254,7 +254,7 @@ window.SITE = {
    "id": "18",
    "folder": "18-xr-training",
    "title": "AR and VR training tool",
-   "goal": "The five lessons run in a desktop browser and match the machine's kinematics and BRDF model.",
+   "goal": "The eight lessons run in a desktop browser and match the machine's kinematics and BRDF model.",
    "milestones": [
     "Trainer in the page",
     "Headset bring-up",

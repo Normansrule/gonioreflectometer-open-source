@@ -15,6 +15,8 @@
                help: "Every reachable pair of incidence and reflection angles from 0° to 80° in the plane of the lamp and camera." },
     isotropic: { label: "Isotropic", param: "Step", min: 10, max: 45, value: 15, step: 5,
                  help: "Out-of-plane poses for materials that look the same turned any way. Needs the tilt axis." },
+    adaptive: { label: "Adaptive", param: "Finest spacing", min: 7.5, max: 30, value: 15, step: 7.5,
+                help: "The isotropic poses every 30° first, then extra poses at 15° and 7.5° only between neighbours whose values differ by more than a fifth. The number of shots is known pass by pass. Needs the tilt axis." },
   };
   let S = null, target = {}, dirty = new Set(), plan = "mirror", shownRun = null, offline = false, poll = 0, lastJob = null;
   const shown = { M4: 90, M3: 0 };                      // the drawn pose eases toward the reported one
@@ -450,7 +452,8 @@
     try {
       const s = await api("/api/twin/plan", { plan, theta: v, step: v });
       if (s.available === false) { note.textContent = "The physics twin is not installed here: " + s.reason; $("twin-plan-run").disabled = false; return; }
-      note.textContent = `Plan: ${plan}, ${plan === "mirror" ? "θ" : "step"} ${v}°, from the home pose. Nothing moves.`;
+      note.textContent = plan === "adaptive" ? "Plan: adaptive, first pass only (every 30°), from the home pose: the later passes depend on what is measured. Nothing moves."
+        : `Plan: ${plan}, ${plan === "mirror" ? "θ" : "step"} ${v}°, from the home pose. Nothing moves.`;
       twinPlanPoll();
     } catch (e) { note.textContent = "Could not start: " + (e.message || e); $("twin-plan-run").disabled = false; }
   });
@@ -520,14 +523,14 @@
   });
   function renderRun(running) {
     const j = S.job, homed = ORDER.every(k => !S.axes[k].installed || S.axes[k].homed);
-    $("plans").querySelectorAll("button").forEach(b => b.disabled = !!running || (b.dataset.plan === "isotropic" && !S.axes.M2.installed));
+    $("plans").querySelectorAll("button").forEach(b => b.disabled = !!running || ((b.dataset.plan === "isotropic" || b.dataset.plan === "adaptive") && !S.axes.M2.installed));
     $("run").disabled = !!running || !homed;
     $("run").textContent = running ? "Capturing…" : homed ? "Run capture" : "Home first to capture";
     $("progress").hidden = !j;
     if (j) {
       const f = Math.min(j.done / Math.max(j.total, 1), 1);
       $("fill").style.transform = `scaleX(${f})`;
-      $("progress-text").textContent = j.status === "running" ? `${j.name}: ${j.done} of ${j.total} shots` :
+      $("progress-text").textContent = j.status === "running" ? `${j.name}: ${j.done} of ${j.total} shots` + (j.note ? ` so far (${j.note}; later passes are decided from these)` : "") :
         j.status === "finished" ? `${j.name}: finished, ${j.done} shots` : `${j.name}: ${j.status}${j.error ? " (" + j.error + ")" : ""}`;
       if (j.status === "finished" && shownRun !== j.name) { dirty.clear(); showRun(j.name, j.result); }
     }
@@ -582,6 +585,9 @@
     const notes = result ? [...(result.problems || []), ...(result.notes || [])] : [];
     if (result && result.mirror_peak_error_deg != null) notes.unshift(`Mirror peak ${result.mirror_peak_error_deg > 0 ? "+" : ""}${result.mirror_peak_error_deg}° from the expected angle`);
     if (result && result.lamp_drift_pct != null) notes.push(`Lamp drift over the run: ${result.lamp_drift_pct} %`);
+    if (result && result.passes) notes.unshift(`Adaptive: ${result.shots} shots in ${result.passes.length} ${result.passes.length === 1 ? "pass" : "passes"} (` +
+      result.passes.map(p => `${p.shots} at ${p.step}°`).join(", ") + `). A regular grid every ${result.full_grid_step}° is ${result.full_grid_shots} shots.` +
+      (result.no_value ? ` ${result.no_value} gave no value (clipped or masked).` : ""));
     $("notes").innerHTML = notes.map(n => `<li>${codeify(n)}</li>`).join("");
     curveRows = c.rows; drawCurve(); runsKey = "";
     showMaterial(name);
