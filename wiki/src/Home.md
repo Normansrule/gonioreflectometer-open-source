@@ -7,7 +7,7 @@ Inside (`docs/inside.html`) opens up the software, tests, firmware, wiring and r
 
 | Page | Contents |
 |---|---|
-| [How it works](How-it-works.md) | BRDF, geometry, the four axes, one measurement |
+| [How it works](How-it-works.md) · [Glossary](Glossary.md) | BRDF, geometry, the four axes, one measurement; every term in one line |
 | [Machine](Machine.md) · [Hardware](Hardware.md) | axes, subsystems, cost |
 | [Tools and joins](Tools-and-joins.md) · [CAD](CAD.md) | joins without tools; 3D files, Onshape |
 | [Calibration](Calibration.md) | angles, camera response, absolute reflectance, drift |
@@ -19,4 +19,4 @@ Inside (`docs/inside.html`) opens up the software, tests, firmware, wiring and r
 | [Bibliography](Bibliography.md) | every scholarly source, APA 7 |
 | Appendices [A](Appendix-A-Measurement.md) · [B](Appendix-B-Reflectance-models.md) · [C](Appendix-C-Calibration-and-3D.md) · [D](Appendix-D-Standards-and-colour.md) · [E](Appendix-E-Hardware.md) · [F](Appendix-F-Mixed-reality.md) | background papers by topic, with what each is used for |
 
-Build guide, bill of materials and commands: [README]({{REPO}}/README.md). Step checklists: [phases]({{REPO}}/phases).
+Start: [README]({{REPO}}/README.md). Parts: [BOM.md]({{REPO}}/BOM.md). Wiring: [WIRING.md]({{REPO}}/WIRING.md). Step checklists: [phases]({{REPO}}/phases).

@@ -42,6 +42,17 @@
 
 <nav class="devices" id="devices" aria-label="Devices" hidden></nav>
 
+<div class="guide" id="guide" hidden>
+ <ol class="steps" id="steps" aria-label="Steps of a measurement">
+  <li data-step="connect"><span class="n" aria-hidden="true">1</span>Connect</li>
+  <li data-step="home"><span class="n" aria-hidden="true">2</span>Home</li>
+  <li data-step="capture"><span class="n" aria-hidden="true">3</span>Capture</li>
+  <li data-step="result"><span class="n" aria-hidden="true">4</span>Result</li>
+ </ol>
+ <p class="next" id="next" role="status"></p>
+ <button class="btn btn-light" type="button" id="next-go" hidden>Next</button>
+</div>
+
 <main class="app" id="app" aria-busy="true">
  <!-- not connected: the empty state -->
  <section class="connect" id="connect" aria-labelledby="h-connect" hidden>
@@ -146,6 +157,15 @@
    <div class="row-2"><button class="btn ghost" type="button" id="mat-fit" hidden>Fit material</button><button class="btn ghost" type="button" id="mat-glb">Download .glb</button></div>
    <p class="small dim">Open the .glb in Blender, Unity, Unreal or three.js, or on <a href="https://normansrule.github.io/gonioreflectometer-open-source/render.html">the Render page</a>.</p>
   </div>
+  <div class="group quality">
+   <h2>Run quality</h2>
+   <dl class="tiles">
+    <div><dt>Lamp drift</dt><dd id="q-drift">–</dd><dd class="note" id="q-drift-n">last run</dd></div>
+    <div><dt>Mirror peak</dt><dd id="q-peak">–</dd><dd class="note" id="q-peak-n">error from expected</dd></div>
+    <div><dt>Exposure</dt><dd id="q-exp">–</dd><dd class="note" id="q-exp-n">locked in M17.2</dd></div>
+    <div><dt>Homed</dt><dd id="q-homed">–</dd><dd class="note" id="q-homed-n">axes trusted</dd></div>
+   </dl>
+  </div>
   <div class="group">
    <h2>Earlier runs</h2>
    <ul class="runlist" id="runlist"><li class="empty small">No runs yet. Run a capture and its curve appears here.</li></ul>
@@ -154,6 +174,9 @@
  </section>
 
  <section class="sensors" id="sensors" aria-labelledby="h-sensors" hidden>
+ <details class="more" id="more">
+  <summary><span class="more-t">More tools</span><span class="more-d">Position trust, physics twin, spectral sensor, session log</span></summary>
+  <div class="more-grid">
   <div class="group trust" id="trust">
    <div class="group-head">
     <h2>Position trust</h2>
@@ -213,23 +236,22 @@
    <div class="bars" id="spec-bars" role="img" aria-label="No spectral reading yet"></div>
    <p class="small" id="spec-note"></p>
   </div>
-  <div class="group quality">
-   <h2>Run quality</h2>
-   <dl class="tiles">
-    <div><dt>Lamp drift</dt><dd id="q-drift">–</dd><dd class="note" id="q-drift-n">last run</dd></div>
-    <div><dt>Mirror peak</dt><dd id="q-peak">–</dd><dd class="note" id="q-peak-n">error from expected</dd></div>
-    <div><dt>Exposure</dt><dd id="q-exp">–</dd><dd class="note" id="q-exp-n">locked in M17.2</dd></div>
-    <div><dt>Homed</dt><dd id="q-homed">–</dd><dd class="note" id="q-homed-n">axes trusted</dd></div>
-   </dl>
-  </div>
   <div class="group log-group">
    <h2>Session</h2>
    <ol class="log" id="log" aria-live="polite"><li class="empty small">Actions and results appear here.</li></ol>
   </div>
+  </div>
+ </details>
  </section>
 
  <p class="loading" id="loading">Connecting to the app…</p>
 </main>
+<nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
+ <button type="button" data-tab="move" aria-current="true">Move</button>
+ <button type="button" data-tab="view">View</button>
+ <button type="button" data-tab="capture">Capture</button>
+ <button type="button" data-tab="more">More</button>
+</nav>
 <script src="../og/render-gl.js"></script>
 <script src="browser.js"></script>
 <script src="app.js"></script>

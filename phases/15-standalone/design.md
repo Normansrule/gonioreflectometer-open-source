@@ -15,7 +15,7 @@
 
 ### Wiring
 
-Pin by pin: [README → Wiring → 9](../../README.md#9--standalone-station-no-laptop-optional).
+Pin by pin: [WIRING.md → 9](../../WIRING.md#9--standalone-station-no-laptop-optional).
 
 | From | To |
 |---|---|

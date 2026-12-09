@@ -116,7 +116,7 @@ Still to buy = core parts not `ordered` / `have` / `swap` / `skip`, plus optiona
   - paid:
 - [x] **PWR-20** Lever wire connectors, WAGO 221 assortment (12) — 2 × $12.45 = $24.90 · [buy at amazon.com](https://www.amazon.com/dp/B0CJ5QF4Z2) · status: have
   - <img src="docs/assets/parts/icon-lever.svg" width="64" height="64" alt="PWR-20"> **Qty 2** · **Must meet:** Lever splicing connectors for 24–12 AWG stranded and solid wire (fine-stranded down to 0.14 mm²), 2/3/5-way, ≥ 20 A (WAGO 221-412/413/415): ≥ 4 × 3-way, 6 × 2-way, 4 × 5-way, 3 × 221-2401
-  - *why:* Every bare-wire join: no solder, no crimp, no heat-shrink · Two packs: one is not enough since the lamp driver has wire leads. Uses (README → Wiring): MOT+, MOT− and keypad GND 221-413; M1 pancake splice 3 × 221-412 + 1 × 221-415 (motor leads ~26 AWG: only the 221-41x take fine-stranded 0.14 mm²); lamp: 2 on the tray (driver leads to jumper chains), 2 at the lamp, 1 capping the DIM lead (2-way or larger); all three 221-2401 at the limit switch (two splices into the red run + the unused wire's cap); hub add-ons: 3V3 rail 221-415 and sensor GND 221-413. The three tray 221-413s sit in pockets on the controller tray (CTL-10b).
+  - *why:* Every bare-wire join: no solder, no crimp, no heat-shrink · Two packs: one is not enough since the lamp driver has wire leads. Uses (WIRING.md): MOT+, MOT− and keypad GND 221-413; M1 pancake splice 3 × 221-412 + 1 × 221-415 (motor leads ~26 AWG: only the 221-41x take fine-stranded 0.14 mm²); lamp: 2 on the tray (driver leads to jumper chains), 2 at the lamp, 1 capping the DIM lead (2-way or larger); all three 221-2401 at the limit switch (two splices into the red run + the unused wire's cap); hub add-ons: 3V3 rail 221-415 and sensor GND 221-413. The three tray 221-413s sit in pockets on the controller tray (CTL-10b).
   - note:
   - paid:
 - [ ] **PWR-18** Power plate — print · print · status: suggested
@@ -140,7 +140,7 @@ Still to buy = core parts not `ordered` / `have` / `swap` / `skip`, plus optiona
   - paid:
 - [x] **CTL-05** Membrane keypad 1 x 4 — 1 × $7.89 = $7.89 · [buy at amazon.com](https://www.amazon.com/dp/B076WS74VN) · status: have
   - <img src="docs/assets/parts/icon-keypad.svg" width="64" height="64" alt="CTL-05"> **Qty 1** · **Must meet:** 1 × 4 membrane keypad, 70 × 20 mm, 5-wire tail (common + 4 keys) ending in a 2.54 mm Dupont connector, adhesive back (2 used)
-  - *why:* HOME START STOP LIGHT (pad A); NEXT, PAUSE (pad B) · 3-pack: 2 used, 1 spare. Sticks onto the printed panel. Keys → ESP32-S3 GPIO 4, 5, 6, 7 / 15, 16 with male–female jumpers; both commons → one lever connector → GND (README → Wiring → 6).
+  - *why:* HOME START STOP LIGHT (pad A); NEXT, PAUSE (pad B) · 3-pack: 2 used, 1 spare. Sticks onto the printed panel. Keys → ESP32-S3 GPIO 4, 5, 6, 7 / 15, 16 with male–female jumpers; both commons → one lever connector → GND (WIRING.md → 6).
   - note:
   - paid:
 - [ ] **CTL-06** JST-XH pre-crimped lead kit — 1 × $10.99 = $10.99 · [buy at amazon.com](https://www.amazon.com/dp/B0F8HMQRRN) · status: suggested
@@ -244,7 +244,7 @@ Still to buy = core parts not `ordered` / `have` / `swap` / `skip`, plus optiona
   - paid:
 - [ ] **LAR-09** Laser module class 2 (650 nm, < 1 mW); mirror = one CAL-02 tile — 1 × $15.99 = $15.99 · tool · [buy at amazon.com](https://www.amazon.com/dp/B00ZR80S9S) · status: suggested
   - <img src="docs/assets/parts/icon-laser.svg" width="64" height="64" alt="LAR-09"> **Qty 1** · **Must meet:** Red laser pointer, class 2 (< 1 mW), plus a ~25 mm flat mirror
-  - *why:* Repeatability test: mirror on the moving part, spot on a wall 2 m away (0.1 deg = 7 mm) · Bare module, 2.6–6 V: run it from a spare 5 V and GND pin pair (SKR Pico RGB port: 5V pin 3, GND pin 1; README → Wiring → 8) with two jumper wires. Mirror: one CAL-02 tile.
+  - *why:* Repeatability test: mirror on the moving part, spot on a wall 2 m away (0.1 deg = 7 mm) · Bare module, 2.6–6 V: run it from a spare 5 V and GND pin pair (SKR Pico RGB port: 5V pin 3, GND pin 1; WIRING.md → 8) with two jumper wires. Mirror: one CAL-02 tile.
   - note:
   - paid:
 - [ ] **LAR-08** Belt rim segments, arm segment, M4 motor mount, cross clamp, upright + arm bars — print · print · status: suggested
@@ -447,7 +447,7 @@ Still to buy = core parts not `ordered` / `have` / `swap` / `skip`, plus optiona
 
 - [x] **SPN-01** NEMA 17 pancake stepper 16 Ncm 1 A (direct drive) — 1 × $11.99 = $11.99 · [buy at amazon.com](https://www.amazon.com/dp/B00PNEQ79Q) · status: ordered
   - <img src="docs/assets/parts/icon-motor.svg" width="64" height="64" alt="SPN-01"> **Qty 1** · **Must meet:** NEMA 17 pancake, body ≤ 25 mm, 1.8°/step, ≥ 13 N·cm, ≤ 1.0 A, 5 mm D-shaft ≥ 16 mm (driver at 1/64 microstep)
-  - *why:* M1 spin: the platter sits on its shaft · Bought. Fixed bare leads, no connector (listing photo): spliced to a spare LAR-02 cable (6-pin plug cut off) with 3 × WAGO 221-412 + 1 × 221-415 (fine-stranded 0.14–4 mm²), XH 4-pin end into the SKR Pico E socket. Wiring: README → Wiring, M27.1. Same frame and shaft, also fits: STEPPERONLINE 17HE08-1004S (B0B93PNYCP); check its shaft length ≥ 16 mm and D flat.
+  - *why:* M1 spin: the platter sits on its shaft · Bought. Fixed bare leads, no connector (listing photo): spliced to a spare LAR-02 cable (6-pin plug cut off) with 3 × WAGO 221-412 + 1 × 221-415 (fine-stranded 0.14–4 mm²), XH 4-pin end into the SKR Pico E socket. Wiring: WIRING.md, M27.1. Same frame and shaft, also fits: STEPPERONLINE 17HE08-1004S (B0B93PNYCP); check its shaft length ≥ 16 mm and D flat.
   - note:
   - paid:
 - [x] **SPN-04** Optical endstop module, slot type (from the LAR-05 6-pack) — $0 (in another row) · [buy at amazon.com](https://www.amazon.com/dp/B0719K9Z9R) · status: have

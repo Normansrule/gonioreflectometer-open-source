@@ -101,7 +101,7 @@
  <div class="in-tools" id="sw-groups" role="group" aria-label="Filter by area"></div>
  <div class="in-grid" id="sw-list"></div>
  <h3 id="tools" style="margin-top:var(--s-6)">Build and check tools</h3>
- <p class="in-note">The repository writes its own README tables, diagrams, website numbers and paper figures from a few source files, then checks they agree.</p>
+ <p class="in-note">The repository writes its own parts and wiring tables, diagrams, website numbers and paper figures from a few source files, then checks they agree.</p>
  <ul class="in-list" id="tool-list"></ul>
 </section>
 
@@ -145,7 +145,7 @@
 
 <section class="in-sec" id="wiring" aria-labelledby="h-w">
  <h2 id="h-w">Wiring</h2>
- <p class="lead">Every wire lives in <code>docs/wiring.yaml</code>. The build turns it into the README tables, these diagrams and three
+ <p class="lead">Every wire lives in <code>docs/wiring.yaml</code>. The build turns it into <code>WIRING.md</code>, these diagrams and three
   bench walkthroughs that draw one wire at a time, with a test after each group. <code>make check</code> compares the hub pins with the firmware.</p>
  <div class="in-two">
   <figure class="in-fig"><img src="assets/wiring.svg" alt="Wiring overview: power, SKR Pico, hub, motors, endstops, lamp and sensors." loading="lazy"></figure>

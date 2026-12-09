@@ -1,24 +1,35 @@
-**OpenGonio**
+**OpenGonio** · [Home](Home.md)
 
-- [Home](Home.md)
+**Learn**
+
 - [How it works](How-it-works.md)
+- [Glossary](Glossary.md)
+- [Theory](Theory.md)
+- [Derivations](Derivations.md)
+- [Calibration](Calibration.md)
+
+**Build**
+
+- [Build guide](Build-guide.md)
 - [Machine](Machine.md)
 - [Hardware](Hardware.md)
 - [Tools and joins](Tools-and-joins.md)
 - [CAD](CAD.md)
-- [Calibration](Calibration.md)
+- [Test materials](Test-materials.md)
+
+**Use**
+
+- [Commands](Commands.md)
+- [Software](Software.md)
 - [3D scanning](3D-scanning.md)
 - [Rendering](Rendering.md)
 - [XR training](XR-training.md)
-- [Derivations](Derivations.md)
 - [Physics twin](Physics-twin.md)
-- [Accessibility](Accessibility.md)
+
+**Project**
+
 - [Platforms](Platforms.md)
-- [Software](Software.md)
-- [Commands](Commands.md)
-- [Build guide](Build-guide.md)
-- [Theory](Theory.md)
-- [Test materials](Test-materials.md)
+- [Accessibility](Accessibility.md)
 - [Extend](Extend.md)
 - [Repository map](Repository-map.md)
 - [Paper](Paper.md)

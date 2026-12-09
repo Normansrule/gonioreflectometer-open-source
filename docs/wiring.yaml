@@ -1,4 +1,4 @@
-# OpenGonio wiring: every electrical connection, pin by pin. SOURCE OF TRUTH for the README "Wiring" section and
+# OpenGonio wiring: every electrical connection, pin by pin. SOURCE OF TRUTH for WIRING.md and
 # docs/assets/wiring.svg (`python tools/wiring.py`, run by `make build`). `python tools/wiring.py --check` (in `make check`)
 # compares the pins here with firmware/hub/main.py, the SKR Pico pin map and machine.yaml, and flags a header pin used twice.
 #

@@ -1,0 +1,31 @@
+name: A build step is unclear or does not work
+description: A step of the build guide, the wiring guide or a stage checklist.
+title: "Step [ID]: "
+labels: ["build"]
+body:
+  - type: input
+    id: step
+    attributes:
+      label: Step
+      description: The step ID from the stage checklist or the build book, for example M19.1. Or the page and heading.
+      placeholder: M19.1
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw, and what you expected
+      description: A photo helps. Leave out anything private.
+    validations:
+      required: true
+  - type: input
+    id: parts
+    attributes:
+      label: Parts that differ from BOM.md
+      description: Substitutes, other sellers, another printer or filament. Leave empty if none.

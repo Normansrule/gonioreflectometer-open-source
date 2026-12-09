@@ -7,7 +7,7 @@ Thank you for helping. Builders, testers and developers are all welcome.
 | Report a problem or ask for help | Open a [GitHub issue](https://github.com/Normansrule/gonioreflectometer-open-source/issues): the step ID (for example `M19.1`), what you did, what you saw, and the run folder's `manifest.json` if there is one. |
 | Report a build step that was unclear | Open an issue naming the step; that is how the build guide gets better. |
 | Change code, CAD or docs | Fork, branch, change, then run `make all` (build, checks, tests, paper, exports) and open a pull request. |
-| Add a part | Edit `phases/*/bom.csv` (the source of truth); `make build` regenerates the README tables, `PARTS.md` and the budget. |
+| Add a part | Edit `phases/*/bom.csv` (the source of truth); `make build` regenerates `BOM.md`, `PARTS.md` and the budget. |
 
 ## Rules the checks enforce
 

@@ -3,6 +3,7 @@
 Runs the page's own functions in Node (no browser, no headset). Skipped when Node is not installed.
 """
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -311,7 +312,17 @@ def test_the_page_props_are_the_python_props():
     from opengonio.render.props import build, page_data
     text = (ROOT / "docs/og/props.js").read_text(encoding="utf-8")
     data = json.loads(text.split("window.OG_PROPS = ", 1)[1].rsplit(";", 1)[0])
-    assert data == page_data()
+    # The shapes come from cos, sin and powers, whose last bit differs between systems' maths libraries (Windows failed
+    # an exact comparison on GitHub, commit ac21697). So: names and counts exactly, coordinates within one stored step.
+    packed = ("pos", "<i2"), ("nrm", "i1"), ("idx", "<u2")
+    for got, want in zip(data, page_data()):
+        strip = lambda d: {k: v for k, v in d.items() if k not in ("pos", "nrm", "idx", "half", "height", "parts")}   # noqa: E731
+        assert strip(got) == strip(want)
+        assert [{k: v for k, v in q.items() if k != "centres"} for q in got["parts"]] == [{k: v for k, v in q.items() if k != "centres"} for q in want["parts"]]
+        assert np.allclose(got["half"] + [got["height"]], want["half"] + [want["height"]], atol=0.11)
+        for key, kind in packed:
+            a, b = (np.frombuffer(base64.b64decode(d[key]), kind).astype(int) for d in (got, want))
+            assert a.shape == b.shape and np.abs(a - b).max() <= (0 if key == "idx" else 1), key
     car = data[0]
     pos = np.frombuffer(base64.b64decode(car["pos"]), "<i2").reshape(-1, 3) / 10.0
     idx = np.frombuffer(base64.b64decode(car["idx"]), "<u2")
@@ -422,3 +433,17 @@ def test_the_page_can_hold_the_scanned_mug_or_a_file_of_your_own():
     src = (ROOT / "docs/og/xr.js").read_text(encoding="utf-8")
     assert "light-estimation" in src and "selectstart" in src and "selectend" in src and "OES_element_index_uint" in src
     assert (ROOT / "docs/assets/render/mug_hull.glb").is_file()
+
+
+def test_each_lessons_controls_sit_beside_the_view_and_only_that_lessons_show():
+    html = (ROOT / "docs/xr.html").read_text(encoding="utf-8")
+    trainer = html[html.index('<section id="trainer"'):html.index("</section>", html.index('<section id="trainer"'))]
+    assert trainer.index('id="xr-lessons"') < trainer.index('id="xr-stage"')            # the lesson tabs run across the top of the view
+    panels = re.findall(r'<div class="xr-panel" data-for="([\d ]+)"', trainer)
+    assert panels == ["0 1 2 3 4", "5", "6", "7"]
+    for ident, lesson in (("xr-m4", "0 1 2 3 4"), ("xr-mats", "5"), ("xr-mat-code", "5"), ("xr-prop-parts", "6"), ("xr-hold-file", "7")):
+        at = trainer.index(f'id="{ident}"')
+        owner = re.findall(r'<div class="xr-panel" data-for="([\d ]+)"', trainer[:at])[-1]
+        assert owner == lesson, ident
+    src = (ROOT / "docs/og/xr.js").read_text(encoding="utf-8")
+    assert "data-for" in src and ".xr-panel" in src

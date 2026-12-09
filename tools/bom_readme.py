@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""README parts tables from phases/*/bom.csv: Electronics, Mechanical, Printed parts, Tools + optional kits.
+"""BOM.md parts tables from phases/*/bom.csv: Electronics, Mechanical, Printed parts, Tools + optional kits.
 Each bought part: picture, qty, price, buy link (Digi-Key / Amazon / Adafruit) and its 3D model (STEP, STL);
 each printed part: picture and STEP / STL downloads.
 
@@ -24,7 +24,7 @@ import catalog  # noqa: E402
 import part_images  # noqa: E402
 import parts_doc  # noqa: E402
 
-README = ROOT / "README.md"
+README = ROOT / "BOM.md"
 PICS = ROOT / "docs" / "assets" / "parts"
 STORES = ("Digi-Key", "Amazon", "Adafruit")
 ELECTRONIC_PREFIX = ("PWR-", "CTL-", "STA-", "SPC-")
@@ -105,7 +105,7 @@ def tools_block(rows: list[tuple[str, dict]]) -> str:
 def put(text: str, name: str, body: str) -> str:
     a, b = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
     if a not in text or b not in text:
-        print(f"README.md: no {a} block", file=sys.stderr)
+        print(f"BOM.md: no {a} block", file=sys.stderr)
         return text
     return text[:text.index(a) + len(a)] + "\n" + body + "\n" + text[text.index(b):]
 
@@ -125,7 +125,7 @@ def main() -> int:
     text = put(text, "bom-printed", printed_table(titles))
     text = put(text, "bom-tools", tools_block(rows))
     README.write_text(text, encoding="utf-8")
-    print("README.md: electronics, mechanical, printed parts, tools")
+    print("BOM.md: electronics, mechanical, printed parts, tools")
     return 0
 
 

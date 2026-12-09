@@ -18,7 +18,7 @@ Sample spins on its own axis (direct drive). · 0/2 steps done · ~1.4 h hands-o
 
 1. The pancake (SPN-01) has bare leads. Find its coil pairs: touch two leads together and turn the shaft by hand; noticeably stiffer = one pair (or the meter: a pair reads a few ohms, two leads from different pairs read open). Tape-label them pair 1 and pair 2.
 2. Spare 5-pack cable: cut off the 6-pin (motor-end) plug, strip 11 mm of each of its 4 wires, twist the strands. At the 4-pin XH plug, note which wire colour sits in pins 1 + 4 (board labels 2B, 2A: one driver coil) and 2 + 3 (1B, 1A: the other), from the SKR Pico schematic.
-3. 3 × WAGO 221-412 + 1 × 221-415 (one motor lead and one cable wire in each): pair 1's two leads to the wires of plug pins 1 and 4; pair 2's two leads to the wires of pins 2 and 3. Tug-test each; tape the four connectors together. Check: meter at the plug, 1–4 and 2–3 read a few ohms, 1–2 open. Table: README → Wiring → 3.
+3. 3 × WAGO 221-412 + 1 × 221-415 (one motor lead and one cable wire in each): pair 1's two leads to the wires of plug pins 1 and 4; pair 2's two leads to the wires of pins 2 and 3. Tug-test each; tape the four connectors together. Check: meter at the plug, 1–4 and 2–3 read a few ohms, 1–2 open. Table: WIRING.md → 3.
 4. E-stop pressed. XH plug into the SKR Pico E socket (route the cable along the yoke arm with slack for ±90° tilt and ±180° table).
 5. Flag on the platter rim (2 × M2 × 8), endstop on the cradle.
 6. Endstop lead into E0-STOP (3-pin: signal, GND, 5 V, as M10.2): grblHAL uses it as the A limit.

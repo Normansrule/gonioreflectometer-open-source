@@ -13,7 +13,7 @@ No WiFi on the SKR Pico: the laptop (or the Pi station, stage 15) connects over 
 
 ## Wiring and pins
 
-Pin-by-pin tables for every connection (power to laptop): [README → Wiring](../../README.md#wiring), generated from [`docs/wiring.yaml`](../../docs/wiring.yaml). Summary:
+Pin-by-pin tables for every connection (power to laptop): [WIRING.md](../../WIRING.md), generated from [`docs/wiring.yaml`](../../docs/wiring.yaml). Summary:
 
 SKR Pico pins from the maker pin diagram and grblHAL board map [C12][R85]:
 

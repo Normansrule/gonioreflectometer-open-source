@@ -47,14 +47,20 @@
 <section id="trainer">
  <h2>Trainer</h2>
  <p class="sub">Drag to orbit, wheel or two fingers to zoom, arrow keys orbit, + and − zoom. Eight lessons, each adds one idea.</p>
- <div class="grid">
+ <div class="seg xr-lessons" role="radiogroup" aria-label="Lesson" id="xr-lessons" data-ui></div>
+ <div class="grid xr-work">
   <div class="stage" id="xr-stage">
    <canvas id="xr-gl" tabindex="0" role="img" aria-label="3D view of the gonioreflectometer with its axis arcs, the light ray from the lamp to the sample, the mirror direction and the BRDF lobe; the angles are given beside it"></canvas>
    <p class="nogl" id="xr-nogl" hidden>This browser has no WebGL, so the 3D view is off.</p>
   </div>
   <div class="card controls" data-ui>
-   <div class="seg xr-lessons" role="radiogroup" aria-label="Lesson" id="xr-lessons"></div>
    <p class="xr-lesson"><b id="xr-lesson-title"></b><span id="xr-lesson-text"></span></p>
+   <div class="checks">
+    <label class="check"><input type="checkbox" id="xr-play"> Play the lesson</label>
+    <label class="check"><input type="checkbox" id="xr-ghost" checked> Show the machine</label>
+    <label class="check"><input type="checkbox" id="xr-data" checked> Show run data on the lobe</label>
+   </div>
+   <div class="xr-panel" data-for="0 1 2 3 4">
    <label>M4 light arm <input id="xr-m4" type="range"><output></output></label>
    <label>M3 table <input id="xr-m3" type="range"><output></output></label>
    <label>M2 tilt <input id="xr-m2" type="range"><output></output></label>
@@ -62,11 +68,6 @@
    <label>Roughness <input id="xr-rough" type="range" min="0.05" max="1" step="0.01"><output></output></label>
    <label>Metallic <input id="xr-metal" type="range" min="0" max="1" step="0.01"><output></output></label>
    <label>Base colour <input id="xr-base" type="range" min="0.05" max="1" step="0.01"><output></output></label>
-   <div class="checks">
-    <label class="check"><input type="checkbox" id="xr-play"> Play the lesson</label>
-    <label class="check"><input type="checkbox" id="xr-ghost" checked> Show the machine</label>
-    <label class="check"><input type="checkbox" id="xr-data" checked> Show run data on the lobe</label>
-   </div>
    <div class="xr-data">
     <p class="small" id="xr-data-note">No run data loaded.</p>
     <div class="buttons">
@@ -80,6 +81,55 @@
     <div><dt>Camera off the mirror direction</dt><dd id="xr-off">–</dd></div>
     <div><dt>BRDF at the camera</dt><dd id="xr-f">–</dd></div>
    </dl>
+   </div>
+   <div class="xr-panel" data-for="5" hidden>
+     <h3>Gallery</h3>
+     <div class="xr-mats" id="xr-mats" role="group" aria-label="Material"></div>
+     <p class="small">A game engine's standard material takes three numbers per surface: base colour, roughness and metallic.
+      The machine measures how a real surface reflects, and the fit returns those three numbers.</p>
+     <h3 id="xr-mat-name">–</h3>
+     <p id="xr-mat-games"></p>
+     <dl class="xr-read">
+      <div><dt>Base colour (linear red, green, blue)</dt><dd id="xr-mat-base">–</dd></div>
+      <div><dt>Base colour (sRGB, for a colour picker)</dt><dd id="xr-mat-srgb">–</dd></div>
+      <div><dt>Roughness</dt><dd id="xr-mat-rough">–</dd></div>
+      <div><dt>Metallic</dt><dd id="xr-mat-metal">–</dd></div>
+      <div><dt>Unity smoothness (1 − roughness)</dt><dd id="xr-mat-smooth">–</dd></div>
+     </dl>
+     <p class="small" id="xr-mat-src"></p>
+     <div class="seg xr-engines" role="group" aria-label="Engine" id="xr-mat-engines"></div>
+     <pre class="xr-log" id="xr-mat-code" tabindex="0" aria-label="Lines that set this material in the chosen engine"></pre>
+     <div class="buttons"><button class="btn" type="button" id="xr-mat-copy">Copy</button></div>
+     <p class="status small" id="xr-mat-status" role="status"></p>
+   </div>
+   <div class="xr-panel" data-for="6" hidden>
+     <h3>Dress a model</h3>
+     <p class="small">Lesson 7 puts a model in front of the balls. Give each part a material; the model is lit by the machine's lamp, like the balls.
+      In a headset: pinch at a part and it takes the next material; pinch anywhere else for the next lesson.</p>
+     <div class="seg xr-engines" role="group" aria-label="Model" id="xr-prop-models"></div>
+     <p class="small" id="xr-prop-about"></p>
+     <div class="xr-prop-parts" id="xr-prop-parts"></div>
+     <label>Turn <input id="xr-prop-yaw" type="range" min="0" max="359" step="1" value="0"><output>0°</output></label>
+     <div class="buttons"><button class="btn" type="button" id="xr-prop-reset">Back to the default materials</button></div>
+     <pre class="xr-log" id="xr-prop-out" tabindex="0" aria-label="The material of each part, as numbers"></pre>
+     <p class="small">The car and the robot are simple shapes made for this page, not game assets, and their windows are opaque.
+      <code>opengonio xr export</code> writes both as <code>props/car.glb</code> and <code>props/robot.glb</code>, one material slot per part,
+      for Unity, Unreal, Godot or Blender.</p>
+   </div>
+   <div class="xr-panel" data-for="7" hidden>
+     <h3>Hold it</h3>
+     <p class="small">Lesson 8 shows a scanned object at its real size. In a headset, pinch at it and keep the pinch: it follows your hand and stays
+      where you let go. In Augmented Reality it takes the room's main light where the headset reports one. Here, turn and tilt it.</p>
+     <div class="buttons"><label class="btn">Load your scan (.glb)<input type="file" id="xr-hold-file" accept=".glb,model/gltf-binary" class="sr-only"></label>
+      <button class="btn" type="button" id="xr-hold-rest">Put it back</button></div>
+     <label>Turn <input id="xr-hold-turn" type="range" min="0" max="359" step="1" value="0"><output>0°</output></label>
+     <label>Tilt <input id="xr-hold-tilt" type="range" min="-90" max="90" step="1" value="0"><output>0°</output></label>
+     <label>Material <select id="xr-hold-mat"></select></label>
+     <p class="status small" id="xr-hold-status" role="status">Open lesson 8 to load the mug.</p>
+     <p class="small">Your own object: <code>opengonio scan texture</code> gives its shape and colour, <code>opengonio fit</code> its gloss, and
+      <code>opengonio replica &lt;scan&gt; --fit &lt;run&gt; --out &lt;folder&gt;</code> joins them into <code>replica.glb</code> with a report of what limits how real it looks.
+      The mug shown first comes from a simulated scan, not a measurement.</p>
+   </div>
    <p class="status" id="xr-status" role="status">Loading…</p>
   </div>
  </div>
@@ -92,60 +142,15 @@
  <h2>Materials for games</h2>
  <p class="sub">Lesson 6 puts one ball per material beside the machine, in the page and in the headset. Choose one: it goes on the
   sample, its lobe is drawn, and the lines below set the same material in a game engine. The last ball is a run's fit:
-  load your own <code>fit.json</code> (written by <code>opengonio fit</code>) under Trainer to put a measured surface there.</p>
- <div class="grid">
-  <div class="card" data-ui>
-   <h3>Gallery</h3>
-   <div class="xr-mats" id="xr-mats" role="group" aria-label="Material"></div>
-   <p class="small">A game engine's standard material takes three numbers per surface: base colour, roughness and metallic.
-    The machine measures how a real surface reflects, and the fit returns those three numbers.</p>
-  </div>
-  <div class="card" data-ui>
-   <h3 id="xr-mat-name">–</h3>
-   <p id="xr-mat-games"></p>
-   <dl class="xr-read">
-    <div><dt>Base colour (linear red, green, blue)</dt><dd id="xr-mat-base">–</dd></div>
-    <div><dt>Base colour (sRGB, for a colour picker)</dt><dd id="xr-mat-srgb">–</dd></div>
-    <div><dt>Roughness</dt><dd id="xr-mat-rough">–</dd></div>
-    <div><dt>Metallic</dt><dd id="xr-mat-metal">–</dd></div>
-    <div><dt>Unity smoothness (1 − roughness)</dt><dd id="xr-mat-smooth">–</dd></div>
-   </dl>
-   <p class="small" id="xr-mat-src"></p>
-   <div class="seg xr-engines" role="group" aria-label="Engine" id="xr-mat-engines"></div>
-   <pre class="xr-log" id="xr-mat-code" tabindex="0" aria-label="Lines that set this material in the chosen engine"></pre>
-   <div class="buttons"><button class="btn" type="button" id="xr-mat-copy">Copy</button></div>
-   <p class="status small" id="xr-mat-status" role="status"></p>
-  </div>
-  <div class="card" data-ui>
-   <h3>Hold it</h3>
-   <p class="small">Lesson 8 shows a scanned object at its real size. In a headset, pinch at it and keep the pinch: it follows your hand and stays
-    where you let go. In Augmented Reality it takes the room's main light where the headset reports one. Here, turn and tilt it.</p>
-   <div class="buttons"><label class="btn">Load your scan (.glb)<input type="file" id="xr-hold-file" accept=".glb,model/gltf-binary" class="sr-only"></label>
-    <button class="btn" type="button" id="xr-hold-rest">Put it back</button></div>
-   <label>Turn <input id="xr-hold-turn" type="range" min="0" max="359" step="1" value="0"><output>0°</output></label>
-   <label>Tilt <input id="xr-hold-tilt" type="range" min="-90" max="90" step="1" value="0"><output>0°</output></label>
-   <label>Material <select id="xr-hold-mat"></select></label>
-   <p class="status small" id="xr-hold-status" role="status">Open lesson 8 to load the mug.</p>
-   <p class="small">Your own object: <code>opengonio scan texture</code> gives its shape and colour, <code>opengonio fit</code> its gloss, and
-    <code>opengonio replica &lt;scan&gt; --fit &lt;run&gt; --out &lt;folder&gt;</code> joins them into <code>replica.glb</code> with a report of what limits how real it looks.
-    The mug shown first comes from a simulated scan, not a measurement.</p>
-  </div>
-  <div class="card" data-ui>
-   <h3>Dress a model</h3>
-   <p class="small">Lesson 7 puts a model in front of the balls. Give each part a material; the model is lit by the machine's lamp, like the balls.
-    In a headset: pinch at a part and it takes the next material; pinch anywhere else for the next lesson.</p>
-   <div class="seg xr-engines" role="group" aria-label="Model" id="xr-prop-models"></div>
-   <p class="small" id="xr-prop-about"></p>
-   <div class="xr-prop-parts" id="xr-prop-parts"></div>
-   <label>Turn <input id="xr-prop-yaw" type="range" min="0" max="359" step="1" value="0"><output>0°</output></label>
-   <div class="buttons"><button class="btn" type="button" id="xr-prop-reset">Back to the default materials</button></div>
-   <pre class="xr-log" id="xr-prop-out" tabindex="0" aria-label="The material of each part, as numbers"></pre>
-   <p class="small">The car and the robot are simple shapes made for this page, not game assets, and their windows are opaque.
-    <code>opengonio xr export</code> writes both as <code>props/car.glb</code> and <code>props/robot.glb</code>, one material slot per part,
-    for Unity, Unreal, Godot or Blender.</p>
-  </div>
+  load your own <code>fit.json</code> (written by <code>opengonio fit</code>) under Trainer to put a measured surface there.
+  Lesson 7 dresses a car or a robot with these materials; lesson 8 puts a scanned object in your hand. Each lesson's controls
+  appear beside the 3D view when you choose it.</p>
+  <div class="buttons">
+  <button class="btn" type="button" data-lesson="5">Open lesson 6: the gallery</button>
+  <button class="btn" type="button" data-lesson="6">Open lesson 7: dress a model</button>
+  <button class="btn" type="button" data-lesson="7">Open lesson 8: hold it</button>
  </div>
- <p class="note">Base colours of the metals and of concrete and charcoal are the measured values Epic Games publishes for
+<p class="note">Base colours of the metals and of concrete and charcoal are the measured values Epic Games publishes for
   Unreal Engine. Their roughness here is an example value, not a measurement: roughness is what this machine measures.
   The engine lines are written from each engine's documentation and have not been run in the engines. The balls are lit
   by the machine's lamp and a plain two-tone surrounding; the <a href="render.html">Render page</a> has the fuller lighting.</p>

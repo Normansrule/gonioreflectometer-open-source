@@ -703,6 +703,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
     function setLesson(i) { s.lesson = (i + LESSONS.length) % LESSONS.length; s.sweep = s.lesson === 4 && !s.play ? s.pose.M4 : R.ranges.M4[1];
       document.querySelectorAll("#xr-lessons button").forEach((b, j) => b.setAttribute("aria-checked", String(j === s.lesson)));
       $("xr-lesson-title").textContent = (s.lesson + 1) + ". " + LESSONS[s.lesson].title; $("xr-lesson-text").textContent = LESSONS[s.lesson].text;
+      document.querySelectorAll(".xr-panel").forEach(p => { p.hidden = !p.getAttribute("data-for").split(" ").includes(String(s.lesson)); });   // only this lesson's controls
       if (s.lesson >= 5 && gallery().length) { useMaterial(s, s.gallery || 0); shownMat = -1; if (!s.play) { s.pose = Object.assign({}, GALLERY_POSE); syncSliders(); } }
       if (s.lesson === 6 && !s.prop) useProp(s, 0);
       if (s.lesson === 7 && !s.held) loadMug(); }      // the marked ball's material goes on the sample
@@ -797,6 +798,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       $("xr-hold-mat").addEventListener("change", () => { if (s.held) { s.held.use = $("xr-hold-mat").value; if (s.lesson !== 7) setLesson(7); } });
       $("xr-hold-rest").addEventListener("click", () => { if (!s.held) return; s.held.grab = null; s.held.turn = 0; s.held.tilt = 0; s.held.pose = s.held.rest.slice(); showHeld(""); });
     }
+    document.querySelectorAll("button[data-lesson]").forEach(b => b.addEventListener("click", () => { setLesson(+b.dataset.lesson); $("xr-lessons").scrollIntoView({ block: "start" }); }));
     $("xr-fit").disabled = !(s.data && s.data.fit);
     $("xr-fit").addEventListener("click", () => { if (s.data && s.data.fit) setMat(s.data.fit); });
     $("xr-file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return;

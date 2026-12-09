@@ -92,7 +92,7 @@
     if (still) sec.classList.add("still");
     let sizedW = 0;                                   // fix the height in px once: phone URL bars must not shift the story
     function size() { if (still || innerWidth === sizedW) return; sizedW = innerWidth;
-      sec.style.height = Math.round(innerHeight * (innerWidth > 900 ? 6.2 : 5.6)) + "px"; }
+      sec.style.height = Math.round(innerHeight * (innerWidth > 900 ? 4.6 : 4.2)) + "px"; }
     size(); addEventListener("resize", size);
     const B = [0, 0.2, 0.36, 0.52, 0.68, 0.84, 1];                       // chapter starts, as a fraction of the scroll
     const AX = [null, ["M4", [100, 55, 170, 100]], ["M3", [40, 15, 62, 40]], ["M2", [0, 35, -30, 0]], ["M1", [0, 150, 0]], null];
@@ -354,6 +354,14 @@
     list.innerHTML = SITE.stages.map(s => `<li data-id="${s.id}"><h3><a href="${REPO}/tree/main/phases/${s.folder}">${s.title}</a></h3>` +
       `<p>${s.goal}</p><p class="meta">Stage ${+s.id} · ${s.steps} steps · ${s.hours} h${s.cost ? " · " + usd(s.cost) : ""}</p></li>`).join("");
     const items = [...list.children];
+    const STAGES_SHOWN = 8, more = $("stages-more");               // stages 00–07 end with the first material; the rest fold
+    if (more && items.length > STAGES_SHOWN) {
+      const fold = on => { items.slice(STAGES_SHOWN).forEach(li => { li.hidden = on; });
+        more.setAttribute("aria-expanded", String(!on)); more.textContent = on ? `Show all ${items.length} stages` : "Show fewer stages"; };
+      more.hidden = false; fold(true);
+      more.addEventListener("click", () => { const open = more.getAttribute("aria-expanded") === "true"; fold(open);
+        if (open) items[STAGES_SHOWN - 1].scrollIntoView({ block: "center" }); });
+    }
     function set(li) {
       items.forEach(x => x.classList.toggle("on", x === li));
       const s = SITE.stages.find(x => x.id === li.dataset.id), src = pic(s.id);

@@ -46,7 +46,7 @@ IDEAS = {
               "soldering, drilling, sawing or crimping. Parts come from Digi-Key, Amazon or Adafruit."),
     "truth": ("Edit one file, everything follows",
               "A few hand-edited files (parts lists, wiring, build steps, CAD) are the sources of truth. Tools regenerate "
-              "the README tables, diagrams, build book, website and paper from them; `make check` proves they agree."),
+              "the parts and wiring tables, diagrams, build book, website and paper from them; `make check` proves they agree."),
 }
 
 # ---- where a file's own first line is too short to explain it
@@ -77,12 +77,12 @@ OVERRIDES = {
 
 # ---- who reads what, who writes what (CLAUDE.md, "Sources of truth")
 FLOWS = [
-    ("file:tools/bom_readme.py", "reads_from", "config:phases/01-power/bom.csv", "parts lists → README tables"),
-    ("file:tools/bom_readme.py", "writes_to", "document:README.md", ""),
+    ("file:tools/bom_readme.py", "reads_from", "config:phases/01-power/bom.csv", "parts lists → BOM.md tables"),
+    ("file:tools/bom_readme.py", "writes_to", "document:BOM.md", ""),
     ("file:tools/bom_check.py", "validates", "config:phases/01-power/bom.csv", "stores, prices, budget cap"),
     ("file:tools/wiring.py", "reads_from", "config:docs/wiring.yaml", ""),
     ("file:tools/wiring.py", "writes_to", "document:docs/wiring.html", "diagrams and the wiring data"),
-    ("file:tools/wiring.py", "writes_to", "document:README.md", "Wiring section"),
+    ("file:tools/wiring.py", "writes_to", "document:WIRING.md", ""),
     ("file:tools/build_book.py", "reads_from", "config:docs/assembly.yaml", ""),
     ("file:tools/build_book.py", "writes_to", "document:docs/build.html", ""),
     ("file:tools/roadmap.py", "reads_from", "config:.github/phases.yml", "steps → stage checklists"),
@@ -285,7 +285,7 @@ def main() -> None:
             rows = max(0, sum(1 for _ in bom.open(encoding="utf-8")) - 1)
             bid = f"config:phases/{folder}/bom.csv"
             node(bid, "config", f"Parts, stage {folder[:2]}", f"{rows} parts for stage {folder[:2]}: store, price, "
-                 "the spec each part must meet. A source of truth for the README tables and the budget.",
+                 "the spec each part must meet. A source of truth for BOM.md and the budget.",
                  ["parts list"], "stages", rel(bom))
             edge(nid, bid, "contains", "its parts list", 0.8)
     stage_ids = [f"module:phases/{s['folder']}" for s in ph["stages"]]
@@ -339,8 +339,8 @@ def main() -> None:
     for path, name, text in (
         (".github/phases.yml", "Build steps", "Every stage, milestone and step with its checks: the source of the stage "
          "checklists and the progress on the website."),
-        ("docs/wiring.yaml", "Wiring", "Every wire, pin by pin. The source of the wiring guide, the diagrams, the README "
-         "Wiring section and both bench walkthroughs."),
+        ("docs/wiring.yaml", "Wiring", "Every wire, pin by pin. The source of the wiring guide, the diagrams, WIRING.md "
+         "and both bench walkthroughs."),
         ("docs/assembly.yaml", "Assembly steps", "The order parts go together: the source of the build book."),
         ("software/config/machine.yaml", "Machine description", "Axes, limits, homing, lights and camera as data; the "
          "software reads it and the stages switch axes on as they are built."),
@@ -364,7 +364,9 @@ def main() -> None:
         summary = OVERRIDES.get(rel(p)) or first_line(re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", lines[0]) if lines else "")
         node(f"document:{rel(p)}", "document", f"Wiki: {p.stem.replace('-', ' ')}", summary, ["wiki"], "docs", rel(p))
     for path, name, text in (
-        ("README.md", "README", "Start here: what the machine is, the parts lists, the build table and the quick commands."),
+        ("README.md", "README", "Start here: what the machine is, where to click, the status, the cost, the build table and the quick commands."),
+        ("BOM.md", "Parts tables", "Every bought part, printed part and tool with picture, price, buy link and 3D files; written from the stage parts lists."),
+        ("WIRING.md", "Wiring tables", "Every connection, pin by pin, in ten groups with a diagram each; written from docs/wiring.yaml."),
         ("REFERENCES.md", "References", "Every paper, datasheet and product page the design relies on; the source of the "
          "paper's bibliography."),
         ("paper/opengonio.tex", "Research paper", "The design written up for journal submission, with figures and "

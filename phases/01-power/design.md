@@ -28,7 +28,7 @@ about 1.3 A (peak draw, `power_budget.md`): it opens only in a fault, and the e-
 
 ## Netlist and build (no solder)
 
-Pin by pin, with every terminal: [README → Wiring](../../README.md#wiring) (groups 1–2, 6) and the step-by-step
+Pin by pin, with every terminal: [WIRING.md](../../WIRING.md) (groups 1–2, 6) and the step-by-step
 [wiring guide](../../docs/wiring.html).
 
 | Net | Members | Joined by |

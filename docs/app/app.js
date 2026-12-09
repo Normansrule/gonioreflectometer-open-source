@@ -81,7 +81,9 @@
     const on = S.mode !== "disconnected", running = S.job && S.job.status === "running";
     $("connect").hidden = on; $("controls").hidden = !on; $("exhibit").hidden = !on; $("runs").hidden = !on;
     $("sensors").hidden = !on; $("devices").hidden = !on;
-    $("disconnect").hidden = !on;
+    $("disconnect").hidden = !on; $("tabbar").hidden = !on;
+    if (on) document.body.dataset.tab = tab; else delete document.body.dataset.tab;       // phones: one section at a time (app.css)
+    guide(on, running);
     document.body.classList.toggle("busy", !!running);
     renderDevices();
     if (!on) { setConn("open", "Not connected"); fillMaterials(); return; }
@@ -91,6 +93,34 @@
     renderAxes(running); renderLights(running); renderPose(); renderAngles(); renderRun(running); renderSensors(running); renderTrust(running);
     trackJob();
   }
+
+  /* ---------- what to do next: Connect, Home, Capture, Result ---------- */
+  let tab = "move";
+  function showTab(name) { tab = name; document.body.dataset.tab = name;
+    $("tabbar").querySelectorAll("button").forEach(b => b.setAttribute("aria-current", String(b.dataset.tab === name))); }
+  $("tabbar").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { showTab(b.dataset.tab); window.scrollTo(0, 0); } });
+  function reveal(id, name) { showTab(name); const el = $(id); el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); el.focus({ preventScroll: true }); }
+  let nextDo = null, since = null;
+  $("next-go").addEventListener("click", () => { if (nextDo) nextDo(); });
+  function guide(on, running) {
+    $("guide").hidden = false;
+    const axes = on ? Object.values(S.axes).filter(a => a.installed) : [], homed = axes.length > 0 && axes.every(a => a.homed);
+    if (!on) since = null; else if (since === null) since = Date.now() / 1000 - 2;          // a run from before this connection is not "your result"
+    const ran = on && S.job && S.job.status === "finished" && S.job.started >= since;
+    const at = !on ? "connect" : !homed ? "home" : !ran ? "capture" : "result", order = ["connect", "home", "capture", "result"];
+    $("steps").querySelectorAll("li").forEach(li => { const k = order.indexOf(li.dataset.step), here = li.dataset.step === at;
+      li.classList.toggle("done", k < order.indexOf(at)); if (here) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+    let text, label = "";
+    if (at === "connect") text = "Start here: choose the simulated machine to try everything, or this machine over USB.";
+    else if (running) text = `Capturing: ${S.job.done} of ${S.job.total} shots. STOP ends it at once.`;
+    else if (at === "home") { text = "Next: home the axes. Each one moves to its switch, so the app knows where it is. Keep hands clear."; label = "Home all"; nextDo = () => $("home").click(); }
+    else if (at === "capture") { text = "Next: choose a plan and run it. The app moves to every pose itself; there is nothing to set first."; label = "Go to Capture"; nextDo = () => reveal("run", "capture"); }
+    else { text = "Done: the curve and its verdict are under Result. Run another plan, or open an earlier run."; label = "See the result"; nextDo = () => reveal("result", "capture"); }
+    if ($("next").textContent !== text) $("next").textContent = text;                    // a status region: say it once, not every poll
+    $("next-go").hidden = !label || !!running; if (label) $("next-go").textContent = label;
+  }
+  try { $("more").open = localStorage.getItem("opengonio-more") === "1"; } catch (e) { /* private window: closed */ }
+  $("more").addEventListener("toggle", () => { try { localStorage.setItem("opengonio-more", $("more").open ? "1" : "0"); } catch (e) { /* not kept */ } });
 
   /* ---------- devices: what the app talks to, from the server (simulated / connected / not built) ---------- */
   const STATUS = { simulated: ["sim", "Simulated"], connected: ["ok", "Connected"], standby: ["open", "Standby"], offline: ["open", "Offline"],

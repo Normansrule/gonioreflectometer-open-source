@@ -1,0 +1,40 @@
+name: The software or the website does something wrong
+description: The opengonio commands, the control app, the simulator, or a page of the website.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "A flaw that could let someone move the machine, switch the lamp or read another person's data is not for a public issue: see the security policy in the chooser."
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The exact command, or the page and what you clicked.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw, and what you expected
+      description: Paste the message. For a run, attach its manifest.json if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: machine
+    attributes:
+      label: Machine
+      options:
+        - Simulated (--sim, or the app on the website)
+        - A built machine
+        - Not relevant
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, Python version (python --version), browser if it is a page.
+      placeholder: Windows 11, Python 3.12, Chrome
+    validations:
+      required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security flaw (not a public issue)
+    url: https://github.com/Normansrule/gonioreflectometer-open-source/security/policy
+    about: How to report a flaw privately.
+  - name: Wiki and glossary
+    url: https://github.com/Normansrule/gonioreflectometer-open-source/wiki
+    about: How it works, every command, every term in one line.
+  - name: Try it without hardware
+    url: https://normansrule.github.io/gonioreflectometer-open-source/app/
+    about: The control app on the simulated machine, in the browser.

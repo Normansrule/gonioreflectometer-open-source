@@ -73,3 +73,21 @@ def test_menu_targets_are_big_enough_and_the_menu_works_without_script():
     assert "overflow: visible" in rule(".bar nav.sn, .top nav.sn")                     # the page bars clip their nav: the menus must not be clipped
     js = (ROOT / "docs/og/nav.js").read_text(encoding="utf-8")
     assert "Escape" in js and "<details" not in js                          # script only closes menus; opening is plain HTML
+
+
+def test_the_first_page_offers_three_ways_in_and_one_of_them_is_the_main_one():
+    text = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+    acts = re.search(r'<div class="acts">(.*?)</div>', text, re.S).group(1)
+    assert re.findall(r'href="([^"]+)"', acts) == ["app/", "build.html", "light.html"]            # try it, build it, understand it
+    assert acts.count("btn-light") == 1 and acts.index("btn-light") < acts.index("build.html")    # one amber button: the first
+    paths = re.search(r'<section class="paths"[^>]*>(.*?)</section>', text, re.S)
+    assert paths and re.findall(r'<a class="path" href="([^"]+)"', paths.group(1)) == ["app/", "build.html", "light.html"]
+    assert text.index('class="hero"') < paths.start() < text.index('id="story"' if 'id="story"' in text else "<footer")
+    assert all((ROOT / "docs" / h).exists() for h in ("app/index.html", "build.html", "light.html"))
+
+
+def test_project_map_has_a_way_back_to_the_site():
+    """The map is a third-party page without the site header: one fixed link leads home."""
+    html = (ROOT / "docs" / "explore" / "index.html").read_text(encoding="utf-8") if "ROOT" in globals() else \
+        (__import__("pathlib").Path(__file__).resolve().parents[2] / "docs" / "explore" / "index.html").read_text(encoding="utf-8")
+    assert '<a class="og-back" href="../">' in html and "OpenGonio" in html.split('class="og-back"')[1][:80]

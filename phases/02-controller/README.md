@@ -191,7 +191,7 @@ C4 (PING part) in `test.csv`.
 
 ### M09.2 Wire the keypads
 
-**Time** 30 min · **Needs** 2 × CTL-05 keypads · CTL-07 jumpers · 1 × WAGO 221-413 (PWR-20) · README → Wiring → 6
+**Time** 30 min · **Needs** 2 × CTL-05 keypads · CTL-07 jumpers · 1 × WAGO 221-413 (PWR-20) · WIRING.md → 6
 
 #### Do
 

@@ -453,7 +453,7 @@ milestones:
     - PWR-15 18 AWG (1.5 m of each colour)
     - TLS-04 stripper
     - TLS-02 flat screwdriver
-    - README → Wiring → 1, 2 (or `docs/wiring.html`)
+    - WIRING.md → 1, 2 (or `docs/wiring.html`)
     do:
     - Adapter **unplugged** from the wall, round plug in the jack. E-stop pressed.
     - 'Cut list (measure your own route along the deck edge first): red 10 cm (jack → NC 1) and one run NC 2 → tray (≈ 1 m); black one run jack → tray (≈ 1 m). Keep the rest: 10 cm offcuts for M08.3 and
@@ -472,7 +472,7 @@ milestones:
     - 'Wire pulls out: strip longer (11 mm in lever connectors), twist, re-close the lever.'
     - 'Lid will not close: a wire crosses the rim, or too much wire is inside. Route both through the cable hole and leave about a hand''s width inside.'
     - 'Knockout will not open by hand: do not drill or cut. Check whether it is a threaded plug that unscrews; if not, note the box model in the stage results.'
-    record: Tick each row of README → Wiring → 1. Tick the boxes; `make done id=M05.2`.
+    record: Tick each row of WIRING.md → 1. Tick the boxes; `make done id=M05.2`.
   - id: M05.3
     title: Checks with power off
     time: 10 min
@@ -712,7 +712,7 @@ milestones:
     - 2 × CTL-05 keypads
     - CTL-07 jumpers
     - 1 × WAGO 221-413 (PWR-20)
-    - README → Wiring → 6
+    - WIRING.md → 6
     do:
     - 'Keypad A: male jumper ends into its tail; keys 1–4 → header J1-4 (GPIO 4) HOME, J1-5 (5) START, J1-6 (6) STOP, J1-7 (7) LIGHT.'
     - 'Keypad B: key 1 → J1-8 (GPIO 15) NEXT; key 2 → J1-9 (GPIO 16) PAUSE.'
@@ -1455,7 +1455,8 @@ milestones:
     do:
     - '`opengonio twin params`: note the ASSUMED lines.'
     - Weigh the bought parts that ride on moving axes (tilt motor, spin motor, lamp head). Put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`.
-    - 'App → Position → Physics twin → *Simulate the whole plan* for the in-plane plan: note the verdict, the motion time and the peak torque. (Command line: `opengonio twin plan --plan inplane`.)'
+    - 'App → *More tools* (bottom of the page; the *More* tab on a phone) → Physics twin → *Simulate the whole plan* for the in-plane plan: note the verdict, the motion time and the peak torque. (Command
+      line: `opengonio twin plan --plan inplane`.)'
     - 'Capture the same plan on the machine: `opengonio capture inplane --step 10 --out data/twin_check`. The run''s record stores how long each move took (`move_s`).'
     - '`opengonio twin compare data/twin_check` (or open the run in the app: the line under the curve).'
     - Set the twin's lost-step prediction for that plan against the events found in M19.2.
@@ -1873,7 +1874,7 @@ milestones:
     - 'Spare 5-pack cable: cut off the 6-pin (motor-end) plug, strip 11 mm of each of its 4 wires, twist the strands. At the 4-pin XH plug, note which wire colour sits in pins 1 + 4 (board labels 2B, 2A:
       one driver coil) and 2 + 3 (1B, 1A: the other), from the SKR Pico schematic.'
     - '3 × WAGO 221-412 + 1 × 221-415 (one motor lead and one cable wire in each): pair 1''s two leads to the wires of plug pins 1 and 4; pair 2''s two leads to the wires of pins 2 and 3. Tug-test each;
-      tape the four connectors together. Check: meter at the plug, 1–4 and 2–3 read a few ohms, 1–2 open. Table: README → Wiring → 3.'
+      tape the four connectors together. Check: meter at the plug, 1–4 and 2–3 read a few ohms, 1–2 open. Table: WIRING.md → 3.'
     - E-stop pressed. XH plug into the SKR Pico E socket (route the cable along the yoke arm with slack for ±90° tilt and ±180° table).
     - Flag on the platter rim (2 × M2 × 8), endstop on the cradle.
     - 'Endstop lead into E0-STOP (3-pin: signal, GND, 5 V, as M10.2): grblHAL uses it as the A limit.'
@@ -1971,7 +1972,7 @@ milestones:
     - SPC-02 cable
     do:
     - 'SPC-02 cable: SDA (blue) → ESP32-S3 J3-4 (GPIO 1), SCL (yellow) → J3-5 (GPIO 2), VIN (red) → 3V3 lever connector (fed from J1-2), GND (black) → sensor GND lever connector (fed from J3-22) (same bus
-      as the OLED: README → Wiring → 8).'
+      as the OLED: WIRING.md → 8).'
     - '`opengonio hub install`; `python -m serial.tools.miniterm /dev/ttyACM1 115200` (the hub''s port); type `SPEC?`.'
     verify:
     - Reply `SPEC` + 10 numbers; covering the tube drops all to < 5 % of uncovered.
@@ -2588,7 +2589,7 @@ milestones:
     - STA-06 jumpers
     do:
     - 'OLED SDA → ESP32-S3 J3-4 (GPIO 1), SCL → J3-5 (GPIO 2), VIN → 3V3 lever connector (fed from J1-2), GND → sensor GND lever connector (fed from J3-22). With the AS7341 fitted: plug the OLED into the
-      sensor''s second STEMMA QT socket instead (README → Wiring → 8).'
+      sensor''s second STEMMA QT socket instead (WIRING.md → 8).'
     - '`opengonio hub install`'
     verify:
     - Screen shows `OpenGonio ready` and the button names.
@@ -2608,7 +2609,7 @@ milestones:
     - Print `STA-10a_screen_stand` and `STA-10b_screen_bezel`. Before printing, lay the module on the bezel drawing (50 mm window, 4 mm at each short end) and check the display sits inside the window.
     - 'Module into the stand''s pocket, display outward, cable socket through the window behind it; bezel on, 4 × M2 × 8 snug (it presses only the two short ends: stop when the module no longer moves).'
     - Stand onto its 4 deck pilots on the NW tile beside the controller tray (M2 × 12), face toward the laptop side; cable out of the open back to the hub.
-    - 'Wire it with the hub add-ons walkthrough (docs/addons.html, README → Wiring → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS
+    - 'Wire it with the hub add-ons walkthrough (docs/addons.html, WIRING.md → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS
       J3-10.'
     - '`opengonio hub send "SCREEN ON"` (the hub restarts), then `opengonio hub send "SHOW Bench test|line two"`.'
     verify:
@@ -2648,7 +2649,7 @@ milestones:
     - 'Set the output **before anything is on it**: nothing on the buck output, adapter in, meter (DC volts) on the output terminals; turn the trim screw until it reads 5.1 V (it can start near 24 V: many
       turns). Unplug the adapter.'
     - A powered USB hub on the Pi's OTG port (STA-04) carries the camera(s) and the SKR Pico's USB-C cable.
-    - 'Wire buck output, UART and hub power per README → Wiring → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi
+    - 'Wire buck output, UART and hub power per WIRING.md → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi
       pin 6 → hub J3-1 (GND), Pi pin 4 (5V) → hub J1-21 (5V); never with the hub''s USB in the laptop at the same time.'
     - 'Adapter in: the Pi boots. Meter on the buck output terminals: 5.05–5.15 V (the Verify line).'
     verify:

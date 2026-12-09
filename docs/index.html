@@ -53,8 +53,9 @@
   <h1 id="h1"><span class="sr-only">OpenGonio, </span><span class="ln"><span>A printable</span></span> <span class="ln"><span>gonioreflectometer</span></span></h1>
   <p class="lead">A lamp circles a flat sample while a fixed camera watches, to measure how it reflects light at every angle.</p>
   <div class="acts">
-   <a class="btn btn-light" href="https://github.com/Normansrule/Gonioreflectometer-Open-Source#build">Get the build</a>
-   <a class="btn" href="lab.html">Open the lab</a>
+   <a class="btn btn-light" href="app/">Try the app</a>
+   <a class="btn" href="build.html">Build one</a>
+   <a class="btn" href="light.html">See how it works</a>
   </div>
   <p class="state small"><span class="patch open" aria-hidden="true"></span>Design stage: no machine has been built or measured yet.</p>
  </div>
@@ -81,6 +82,13 @@
  <a class="next" href="#machine"><span aria-hidden="true">↓</span> Scroll to build the machine</a>
 </section>
 
+<section class="paths" aria-labelledby="h-paths">
+ <h2 id="h-paths" class="sr-only">Where to start</h2>
+ <a class="path" href="app/"><span class="k">Try it</span><b>The control app, in your browser</b><span>A simulated machine: connect, home, run a measurement and read the curve. Nothing to install.</span></a>
+ <a class="path" href="build.html"><span class="k">Build it</span><b>The build book</b><span>Every part, every print and every step, from an empty desk to the first measurement.</span></a>
+ <a class="path" href="light.html"><span class="k">Understand it</span><b>How light reflects</b><span>One beam from the lamp to a number, in slow motion, with each equation as it is used.</span></a>
+</section>
+
 <section class="story" id="machine" aria-labelledby="h-story">
  <div class="story-pin">
   <canvas id="storyc" aria-hidden="true"></canvas>
@@ -98,6 +106,7 @@
   <nav class="story-index" aria-label="Chapters">
    <button type="button" data-ch="0">Build</button><button type="button" data-ch="1">M4</button><button type="button" data-ch="2">M3</button>
    <button type="button" data-ch="3">M2</button><button type="button" data-ch="4">M1</button><button type="button" data-ch="5">Camera</button>
+   <a class="story-skip" href="#drive">Skip</a>
   </nav>
   <dl class="rig-angles story-angles" aria-hidden="true"><div><dt>θi</dt><dd id="st-ti">–</dd></div><div><dt>θr</dt><dd id="st-tr">–</dd></div></dl>
   <p class="rig-loading" id="st-loading">Loading the CAD model…</p>
@@ -258,26 +267,23 @@
    <div class="frames" id="frames"></div>
    <p class="frame-cap"><span><b id="fcap-t">Plan</b> in the machine simulator</span><span id="fcap-n">00</span></p>
   </div>
-  <ol class="stage-list" id="stage-list"></ol>
+  <div>
+   <ol class="stage-list" id="stage-list"></ol>
+   <button type="button" class="btn" id="stages-more" aria-expanded="false" aria-controls="stage-list" hidden>Show all stages</button>
+  </div>
  </div>
 </section>
 
 <section class="band wrap" id="questions" aria-labelledby="h-q">
  <h2 id="h-q" class="reveal">Questions people ask</h2>
- <dl class="qa">
-  <div class="reveal"><dt>What is a BRDF, in one breath?</dt>
-   <dd><p>Light lands on a surface from one direction; the bidirectional reflectance distribution function (BRDF) says how much of it leaves toward each other direction. A mirror sends it all one way, chalk spreads it evenly, and most real materials sit in between.</p></dd></div>
-  <div class="reveal"><dt>Why is every part black?</dt>
-   <dd><p>Anything bright near the sample reflects onto it and into the camera. Matte black ABS keeps the machine out of its own measurements, the way a photographer's studio is painted black.</p></dd></div>
-  <div class="reveal"><dt>How accurate will it be?</dt>
-   <dd><p>Not known yet, and the site won't pretend otherwise. Axis repeatability of 0.1° is modeled from the motor step size; measurement uncertainty has not been characterized because no machine exists.</p></dd></div>
-  <div class="reveal"><dt>What do I get at the end of a run?</dt>
-   <dd><p>A reflectance curve as a CSV (comma-separated values) file, with the angles of every photo, and a fitted material (base colour, roughness, metallic) for glTF, Blender, Unity and Unreal. Stages 11 to 13 add 3D scans with colour.</p></dd></div>
-  <div class="reveal"><dt>Can I try it without building anything?</dt>
-   <dd><p>Yes. The software runs against a simulated machine: <code>make sim</code> runs every check, and <code>opengonio app --sim mirror</code> opens the control app on a simulated mirror, and the <a href="app/">web version</a> runs it in this browser. Desktop app for Windows, macOS and Linux: <a href="https://github.com/Normansrule/gonioreflectometer-open-source/releases/latest">latest release</a>. The <a href="lab.html">lab</a> runs in this browser.</p></dd></div>
-  <div class="reveal"><dt>Does it need a laptop?</dt>
-   <dd><p>Not necessarily. It runs from a laptop over USB-C (Universal Serial Bus Type-C), or standalone from a Raspberry Pi Zero 2 W with a keypad and a small screen (stage 15).</p></dd></div>
- </dl>
+ <div class="qa reveal">
+  <details open><summary>What is a BRDF, in one breath?</summary><div class="qa-a"><p>Light lands on a surface from one direction; the bidirectional reflectance distribution function (BRDF) says how much of it leaves toward each other direction. A mirror sends it all one way, chalk spreads it evenly, and most real materials sit in between.</p></div></details>
+  <details><summary>Why is every part black?</summary><div class="qa-a"><p>Anything bright near the sample reflects onto it and into the camera. Matte black ABS keeps the machine out of its own measurements, the way a photographer's studio is painted black.</p></div></details>
+  <details><summary>How accurate will it be?</summary><div class="qa-a"><p>Not known yet, and the site won't pretend otherwise. Axis repeatability of 0.1° is modeled from the motor step size; measurement uncertainty has not been characterized because no machine exists.</p></div></details>
+  <details><summary>What do I get at the end of a run?</summary><div class="qa-a"><p>A reflectance curve as a CSV (comma-separated values) file, with the angles of every photo, and a fitted material (base colour, roughness, metallic) for glTF, Blender, Unity and Unreal. Stages 11 to 13 add 3D scans with colour.</p></div></details>
+  <details><summary>Can I try it without building anything?</summary><div class="qa-a"><p>Yes. The software runs against a simulated machine: <code>make sim</code> runs every check, and <code>opengonio app --sim mirror</code> opens the control app on a simulated mirror, and the <a href="app/">web version</a> runs it in this browser. Desktop app for Windows, macOS and Linux: <a href="https://github.com/Normansrule/gonioreflectometer-open-source/releases/latest">latest release</a>. The <a href="lab.html">lab</a> runs in this browser.</p></div></details>
+  <details><summary>Does it need a laptop?</summary><div class="qa-a"><p>Not necessarily. It runs from a laptop over USB-C (Universal Serial Bus Type-C), or standalone from a Raspberry Pi Zero 2 W with a keypad and a small screen (stage 15).</p></div></details>
+ </div>
 </section>
 </main>
 
@@ -287,8 +293,9 @@
 <!-- /sitefoot -->
  <div class="cols">
   <div><h3>Build one</h3><ul>
-   <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source#build">Build table and parts</a></li>
-   <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/PARTS.md">Parts and budget</a></li>
+   <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source#build">Build table</a></li>
+   <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/BOM.md">Parts, with pictures and buy links</a></li>
+   <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/PARTS.md">Your parts list and budget</a></li>
    <li><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/tree/main/phases">Stage checklists</a></li>
    <li><a href="explore/">Project map, with a plain-words tour</a></li>
    <li><a href="power.html">Power wiring, drawn on the bench</a></li>

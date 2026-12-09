@@ -106,7 +106,7 @@ Tick the boxes; `make done id=M05.1`.
 
 ### M05.2 Main wiring
 
-**Time** 30 min · **Needs** PWR-20 lever connectors (2 × 221-413) · PWR-15 18 AWG (1.5 m of each colour) · TLS-04 stripper · TLS-02 flat screwdriver · README → Wiring → 1, 2 (or `docs/wiring.html`)
+**Time** 30 min · **Needs** PWR-20 lever connectors (2 × 221-413) · PWR-15 18 AWG (1.5 m of each colour) · TLS-04 stripper · TLS-02 flat screwdriver · WIRING.md → 1, 2 (or `docs/wiring.html`)
 
 #### Do
 
@@ -132,7 +132,7 @@ Tick the boxes; `make done id=M05.1`.
 
 #### Record
 
-Tick each row of README → Wiring → 1. Tick the boxes; `make done id=M05.2`.
+Tick each row of WIRING.md → 1. Tick the boxes; `make done id=M05.2`.
 
 ### M05.3 Checks with power off
 

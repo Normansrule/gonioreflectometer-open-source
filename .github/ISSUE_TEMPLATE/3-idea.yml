@@ -1,0 +1,15 @@
+name: An idea or a question
+description: Something to add or change, or something the pages do not answer.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, or what is the question?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What are you trying to do?
+      description: The goal behind it; there may already be a way.

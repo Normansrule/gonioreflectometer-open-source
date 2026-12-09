@@ -1,6 +1,6 @@
 # Hardware
 
-Every electrical connection, pin by pin (power, SKR Pico, ESP32-S3 header, lamp, USB; step by step in the [wiring guide]({{REPO}}/docs/wiring.html)): [README → Wiring]({{REPO}}/README.md#wiring).
+Every electrical connection, pin by pin (power, SKR Pico, ESP32-S3 header, lamp, USB; step by step in the [wiring guide]({{REPO}}/docs/wiring.html)): [WIRING.md]({{REPO}}/WIRING.md).
 
 | Subsystem | Parts | Stage |
 |---|---|---|
@@ -17,6 +17,6 @@ Every electrical connection, pin by pin (power, SKR Pico, ESP32-S3 header, lamp,
 - **Printed parts:** black ABS (acrylonitrile butadiene styrene) on an enclosed printer; ≈ 2.7 kg, half of it the deck.
 - **Circuit board (future):** a carrier board that replaces the modules and jumpers: [pcb/]({{REPO}}/pcb/README.md).
 - **Optical homing** on every axis; one over-travel switch in the e-stop loop (light arm, at 17°; the other ends rely on soft limits and the e-stop).
-- **Cost:** see the [bill of materials]({{REPO}}/README.md#electronics) (pictures, buy links, STEP/STL downloads).
+- **Cost:** see the [bill of materials]({{REPO}}/BOM.md#electronics) (pictures, buy links, STEP/STL downloads).
 
 Open-hardware practice [@H28; @H31]: [Appendix E](Appendix-E-Hardware.md).

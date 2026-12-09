@@ -1,5 +1,6 @@
 """Control app (opengonio app): the JSON API on the simulated machine, end to end over HTTP."""
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -552,3 +553,38 @@ def test_the_page_offers_the_adaptive_plan_and_shows_its_passes():
     assert "j.note" in js                                                 # which pass is running
     assert "full_grid_shots" in js                                        # the saving against a regular grid, after the run
     assert "first pass" in js                                             # the twin cannot know the later passes
+
+
+# ---- layout: what to do next, fewer panels at first, tabs on a phone ---------------------------------------------
+
+def test_the_page_says_what_to_do_next_in_four_steps():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    m = re.search(r'<ol class="steps" id="steps"[^>]*>(.*?)</ol>', html, re.S)
+    assert m and re.findall(r'data-step="(\w+)"', m.group(1)) == ["connect", "home", "capture", "result"]
+    assert html.index('id="steps"') < html.index('<main')                        # above the panels, under the header
+    assert 'id="next"' in html and 'id="next-go"' in html                         # one sentence and one button for the step you are on
+    assert "function guide(" in js and "aria-current" in js
+
+
+def test_tools_a_first_run_does_not_need_are_folded_away_and_stay_as_left():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    more = re.search(r'<details class="more" id="more">(.*?)</details>\s*</section>', html, re.S)
+    assert more, "Position trust, Physics twin, Spectral sensor and Session belong in one fold"
+    for h in ("Position trust", "Physics twin", "Spectral sensor", "Session"):
+        assert f">{h}</h2>" in more.group(1), h
+    assert ">Run quality</h2>" not in more.group(1)                               # that one reads a run: it stays in sight
+    assert "<summary" in more.group(1) and "opengonio-more" in js                 # open or closed is remembered
+
+
+def test_a_phone_gets_tabs_and_the_stop_button_stays_in_the_header():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    css = " ".join((STATIC / "app.css").read_text(encoding="utf-8").split())
+    m = re.search(r'<nav class="tabbar" id="tabbar" aria-label="Sections"[^>]*>(.*?)</nav>', html, re.S)
+    assert m and re.findall(r'data-tab="(\w+)"', m.group(1)) == ["move", "view", "capture", "more"]
+    assert html.index('id="stop"') < html.index('id="tabbar"')
+    assert ".tabbar { display: none" in css                                       # wide screens: every panel at once, no tabs
+    narrow = css[css.index("@media (max-width: 760px)"):]
+    assert ".tabbar { display: grid" in narrow and 'body[data-tab="move"] .app > section:not(#controls)' in narrow
+    assert "min-height: 56px" in narrow                                           # thumb-sized

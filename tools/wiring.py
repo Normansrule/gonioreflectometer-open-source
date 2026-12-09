@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wiring tables and diagram from docs/wiring.yaml (the source of truth for every connection).
 
-    python tools/wiring.py            # README "Wiring" block, docs/assets/wiring.svg, docs/assets/wiring/wiring-NN.svg,
+    python tools/wiring.py            # WIRING.md block, docs/assets/wiring.svg, docs/assets/wiring/wiring-NN.svg,
                                       # docs/wiring-guide.js (the step-by-step guide page docs/wiring.html)
     python tools/wiring.py --check    # pins vs firmware/hub/main.py, SKR Pico map, machine.yaml; header pins used twice
 
@@ -21,7 +21,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "docs" / "wiring.yaml"
-README = ROOT / "README.md"
+README = ROOT / "WIRING.md"
 SVG = ROOT / "docs" / "assets" / "wiring.svg"
 HUB_FW = ROOT / "firmware" / "hub" / "main.py"
 MACHINE = ROOT / "software" / "config" / "machine.yaml"
@@ -194,7 +194,7 @@ def anchor(title: str) -> str:
 def write_readme(block: str) -> None:
     t = README.read_text(encoding="utf-8")
     if START not in t:
-        raise SystemExit(f"README.md has no {START} marker")
+        raise SystemExit(f"WIRING.md has no {START} marker")
     head, rest = t.split(START, 1)
     README.write_text(f"{head}{START}\n{block}\n{END}{rest.split(END, 1)[1]}", encoding="utf-8")
 
@@ -692,7 +692,7 @@ def main(argv=None) -> int:
     write_group_svgs(w)
     write_guide(w)
     n = sum(len(g["rows"]) for g in w["groups"])
-    print(f"README.md wiring: {n} connections in {len(w['groups'])} groups; docs/assets/wiring.svg")
+    print(f"WIRING.md: {n} connections in {len(w['groups'])} groups; docs/assets/wiring.svg")
     return 0
 
 

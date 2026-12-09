@@ -1,6 +1,6 @@
 # Carrier board (future option)
 
-Status: **reference specification, not designed yet.** Nets follow the module build: BTT SKR Pico V1.0 + ESP32-S3-DevKitC-1, pin by pin in [README → Wiring](../README.md#wiring) (source `docs/wiring.yaml`). The machine is built today from modules, jumper wires and screw terminals (no soldering). This page fixes what a printed circuit board (PCB) version must do, so it can be designed later without changing the machine, the firmware or the wiring at the motors.
+Status: **reference specification, not designed yet.** Nets follow the module build: BTT SKR Pico V1.0 + ESP32-S3-DevKitC-1, pin by pin in [WIRING.md](../WIRING.md) (source `docs/wiring.yaml`). The machine is built today from modules, jumper wires and screw terminals (no soldering). This page fixes what a printed circuit board (PCB) version must do, so it can be designed later without changing the machine, the firmware or the wiring at the motors.
 
 ## Purpose
 

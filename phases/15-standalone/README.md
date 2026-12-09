@@ -32,7 +32,7 @@ Commit.
 
 #### Do
 
-1. OLED SDA → ESP32-S3 J3-4 (GPIO 1), SCL → J3-5 (GPIO 2), VIN → 3V3 lever connector (fed from J1-2), GND → sensor GND lever connector (fed from J3-22). With the AS7341 fitted: plug the OLED into the sensor's second STEMMA QT socket instead (README → Wiring → 8).
+1. OLED SDA → ESP32-S3 J3-4 (GPIO 1), SCL → J3-5 (GPIO 2), VIN → 3V3 lever connector (fed from J1-2), GND → sensor GND lever connector (fed from J3-22). With the AS7341 fitted: plug the OLED into the sensor's second STEMMA QT socket instead (WIRING.md → 8).
 2. `opengonio hub install`
 
 #### Verify
@@ -56,7 +56,7 @@ Tick the boxes; `make done id=M40.2`.
 1. Print `STA-10a_screen_stand` and `STA-10b_screen_bezel`. Before printing, lay the module on the bezel drawing (50 mm window, 4 mm at each short end) and check the display sits inside the window.
 2. Module into the stand's pocket, display outward, cable socket through the window behind it; bezel on, 4 × M2 × 8 snug (it presses only the two short ends: stop when the module no longer moves).
 3. Stand onto its 4 deck pilots on the NW tile beside the controller tray (M2 × 12), face toward the laptop side; cable out of the open back to the hub.
-4. Wire it with the hub add-ons walkthrough (docs/addons.html, README → Wiring → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS J3-10.
+4. Wire it with the hub add-ons walkthrough (docs/addons.html, WIRING.md → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS J3-10.
 5. `opengonio hub send "SCREEN ON"` (the hub restarts), then `opengonio hub send "SHOW Bench test|line two"`.
 
 #### Verify
@@ -101,7 +101,7 @@ Tick the boxes; `make done id=M41.1`.
 1. Buck input: adapter unplugged first. A thin red / black pair under the jack's `+` / `−` screws beside the wires already there (before the e-stop, so the Pi stays on when the motors stop).
 2. Set the output **before anything is on it**: nothing on the buck output, adapter in, meter (DC volts) on the output terminals; turn the trim screw until it reads 5.1 V (it can start near 24 V: many turns). Unplug the adapter.
 3. A powered USB hub on the Pi's OTG port (STA-04) carries the camera(s) and the SKR Pico's USB-C cable.
-4. Wire buck output, UART and hub power per README → Wiring → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi pin 6 → hub J3-1 (GND), Pi pin 4 (5V) → hub J1-21 (5V); never with the hub's USB in the laptop at the same time.
+4. Wire buck output, UART and hub power per WIRING.md → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi pin 6 → hub J3-1 (GND), Pi pin 4 (5V) → hub J1-21 (5V); never with the hub's USB in the laptop at the same time.
 5. Adapter in: the Pi boots. Meter on the buck output terminals: 5.05–5.15 V (the Verify line).
 
 #### Verify

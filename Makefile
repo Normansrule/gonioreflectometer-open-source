@@ -13,7 +13,7 @@ setup:           ## once: .venv with the software, tests and tools
 	.venv/bin/pip install -q -e "./software[dev]" pyyaml numpy openpyxl pillow opencv-python-headless mujoco pyserial esptool mpremote
 	@echo "done. optional for 3D parts: .venv/bin/pip install cadquery numpy-stl matplotlib"
 
-build:           ## regenerate checklists, README tables, figures, budgets, 3D index (+ apply PARTS.md decisions)
+build:           ## regenerate checklists, README + BOM.md + WIRING.md tables, figures, budgets, 3D index (+ apply PARTS.md decisions)
 	$(PY) tools/part_images.py > /dev/null
 	$(PY) tools/parts_doc.py
 	$(PY) tools/roadmap.py

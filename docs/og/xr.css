@@ -39,3 +39,11 @@
 .xr-prop-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-2) var(--s-3); margin: var(--s-2) 0; }
 .xr-prop-parts label { display: grid; gap: 2px; font-size: var(--step-small); color: var(--ink-2); }
 .xr-prop-parts select { min-height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: var(--ground-3); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 var(--s-2); }
+
+/* lesson tabs across the top of the view; each lesson's controls in the card beside it */
+#trainer > .xr-lessons { margin-bottom: var(--s-3); }
+.xr-panel { display: grid; gap: var(--s-3); }
+.xr-panel[hidden] { display: none; }
+.xr-panel h3 { margin: var(--s-2) 0 0; }
+.xr-work { align-items: start; }
+@media (min-width: 900px) { .xr-work > .stage { position: sticky; top: calc(var(--bar-h, 60px) + 52px); } }

@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 from .calibration import DEFAULT_CAL, from_dark, from_mirror, from_white, load_calibration
@@ -188,17 +189,46 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
+# `opengonio --help` lists the commands under these headings, in this order (software/tests/test_cli_help.py).
+GROUPS = [
+    ("Start here", ["sim-demo", "app", "doctor", "init"]),
+    ("Set up the boards", ["bringup", "controller", "hub", "send"]),
+    ("Move and look", ["home", "status", "move", "light", "frame", "check-pose", "sleep", "wake", "panel"]),
+    ("Measure", ["plan", "capture", "verify", "curve", "fit", "calibrate", "repeat", "slip"]),
+    ("3D, rendering, AR and VR", ["scan", "render", "replica", "xr", "twin"]),
+    ("Standalone station", ["station", "pull"]),
+]
+
+
+def _menu(helps: dict[str, str]) -> str:
+    lines = ["Measure how a surface reflects light, on the machine or on a simulated one.",
+             "No hardware? Try:  opengonio --sim mirror sim-demo   then   opengonio app --sim mirror",
+             "Help for one command:  opengonio COMMAND --help"]
+    width = max(len(n) for n in helps) + 2
+    for title, names in GROUPS:
+        lines += ["", f"{title}:"]
+        lines += [textwrap.fill(helps.get(n, ""), 100, initial_indent=f"  {n:<{width}}", subsequent_indent=" " * (width + 2)) for n in names]
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Every command and option the program takes (also read by the test that checks the manual's commands)."""
-    ap = argparse.ArgumentParser(prog="opengonio")
-    ap.add_argument("--config")
-    ap.add_argument("--dry-run", action="store_true")
+    ap = argparse.ArgumentParser(prog="opengonio", formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--config", help="machine.yaml to use instead of the default one")
+    ap.add_argument("--dry-run", action="store_true", help="print what would be sent; nothing moves")
     ap.add_argument("--cal", default=str(DEFAULT_CAL), help="calibration file (default config/calibration.yaml)")
     ap.add_argument("--sim", metavar="MATERIAL", help="simulated machine: mirror, ptfe, matte, paper, plastic")
     ap.add_argument("--sim-error", action="append", metavar="AXIS=DEG", help="hidden zero error of the simulated machine (repeatable)")
     ap.add_argument("--sim-drift", type=float, default=0.0, metavar="PCT", help="simulated lamp dimming per shot")
     ap.add_argument("--sim-gamma", type=float, default=1.0, metavar="G", help="simulated camera response (2.2 = sRGB-like)")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
+    helps: dict[str, str] = {}
+    _add_parser = sub.add_parser
+
+    def add_parser(name, help="", **kw):     # the help line goes to the grouped menu and to the command's own --help
+        helps[name] = help
+        return _add_parser(name, description=help or None, **kw)
+    sub.add_parser = add_parser
     tw = sub.add_parser("twin", help="physics twin: simulate moves with the machine's masses and stepper drives (needs MuJoCo; no hardware)")
     tw.add_argument("action", choices=["params", "move", "plan", "compare"])
     tw.add_argument("target", nargs="*", help="move: axis=degrees ... ; compare: a run folder")
@@ -220,10 +250,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="which software this project uses is installed (OpenCV, pyserial, COLMAP, LaTeX): versions and gaps")
     it = sub.add_parser("init", help="copy the default machine.yaml to ~/.config/opengonio/ (installed package)")
     it.add_argument("--force", action="store_true", help="replace an existing user machine.yaml (old one kept as .bak)")
-    cp = sub.add_parser("check-pose"); cp.add_argument("pose", nargs="+")
-    pl = sub.add_parser("plan"); pl.add_argument("kind", choices=["inplane", "mirror", "isotropic", "spin"])
+    cp = sub.add_parser("check-pose", help="is a pose reachable and safe: its angles and the lamp arm's clearance (nothing moves)"); cp.add_argument("pose", nargs="+")
+    pl = sub.add_parser("plan", help="list a plan's poses and how long it takes (nothing moves)"); pl.add_argument("kind", choices=["inplane", "mirror", "isotropic", "spin"])
     pl.add_argument("--step", type=float, default=10.0); pl.add_argument("--theta", type=float, default=30.0)
-    sub.add_parser("home"); sub.add_parser("status"); sub.add_parser("sleep"); sub.add_parser("wake")
+    sub.add_parser("home", help="drive every axis to its home switch")
+    sub.add_parser("status", help="where the controller says each axis is")
+    sub.add_parser("sleep", help="lamps off and motors released (home again before measuring)")
+    sub.add_parser("wake", help="leave sleep (grblHAL does it by a reset: home again)")
     rp = sub.add_parser("replica", help="a scanned object for AR / VR: the scan's shape and colour with the fit's gloss, "
                                         "and a report of what limits how real it looks (no hardware)")
     rp.add_argument("scan", help="scan folder holding textured.glb (from `opengonio scan texture`)")
@@ -236,13 +269,13 @@ def build_parser() -> argparse.ArgumentParser:
     fr.add_argument("--box", type=int, default=15, metavar="PX", help="half-width of the tolerance square in the centre crop (15 px = 0.5 mm at 350 mm)")
     fr.add_argument("--exposure-ms", type=float, help="for this picture only (default: camera.exposure_ms); a mirror needs far less than a white tile")
     fr.add_argument("--overwrite", action="store_true")
-    mv = sub.add_parser("move"); mv.add_argument("pose", nargs="+")
-    li = sub.add_parser("light"); li.add_argument("state", choices=["on", "off"]); li.add_argument("--name", default="white")
-    sub.add_parser("panel")
-    se = sub.add_parser("send", help="raw controller lines"); se.add_argument("lines", nargs="+")
+    mv = sub.add_parser("move", help="home, then move to a pose, e.g. M4=60 M3=30"); mv.add_argument("pose", nargs="+")
+    li = sub.add_parser("light", help="lamp on or off"); li.add_argument("state", choices=["on", "off"]); li.add_argument("--name", default="white")
+    sub.add_parser("panel", help="run from the keypad: HOME START STOP LIGHT NEXT PAUSE")
+    se = sub.add_parser("send", help="send raw lines to the motor controller"); se.add_argument("lines", nargs="+")
     sub.add_parser("station", help="standalone mode (no laptop)")
     pu = sub.add_parser("pull", help="copy job folders from the station"); pu.add_argument("host"); pu.add_argument("--dest", default="data")
-    ve = sub.add_parser("verify", help="check a job folder"); ve.add_argument("dirs", nargs="+")
+    ve = sub.add_parser("verify", help="check a run folder: missing, corrupt, saturated or dark photos, unsafe poses -> PASS, WARN or FAIL"); ve.add_argument("dirs", nargs="+")
     ca = sub.add_parser("capture", help="move through a plan, image (+ spectral) at every pose")
     ca.add_argument("plan", choices=["mirror", "inplane", "dark", "white", "warmup", "linearity", "isotropic",
                                      "anisotropic", "spin", "adaptive"])
@@ -313,6 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--out", default="scan_out")
     sc.add_argument("--exposure-ms", type=float, default=20.0)
     sc.add_argument("--overwrite", action="store_true", help="--out already holds a scan: move it aside")
+    ap.description = _menu(helps)
     return ap
 
 

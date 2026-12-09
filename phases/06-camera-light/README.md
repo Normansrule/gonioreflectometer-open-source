@@ -273,7 +273,7 @@ Both JSON reports in phases/06-camera-light/design.md → Results; commit.
 
 1. `opengonio twin params`: note the ASSUMED lines.
 2. Weigh the bought parts that ride on moving axes (tilt motor, spin motor, lamp head). Put the grams in `MEASURED_G` in `tools/twin_model.py`; `make cad`.
-3. App → Position → Physics twin → *Simulate the whole plan* for the in-plane plan: note the verdict, the motion time and the peak torque. (Command line: `opengonio twin plan --plan inplane`.)
+3. App → *More tools* (bottom of the page; the *More* tab on a phone) → Physics twin → *Simulate the whole plan* for the in-plane plan: note the verdict, the motion time and the peak torque. (Command line: `opengonio twin plan --plan inplane`.)
 4. Capture the same plan on the machine: `opengonio capture inplane --step 10 --out data/twin_check`. The run's record stores how long each move took (`move_s`).
 5. `opengonio twin compare data/twin_check` (or open the run in the app: the line under the curve).
 6. Set the twin's lost-step prediction for that plan against the events found in M19.2.

@@ -84,7 +84,7 @@
    "id": "concept:truth",
    "type": "concept",
    "name": "Edit one file, everything follows",
-   "summary": "A few hand-edited files (parts lists, wiring, build steps, CAD) are the sources of truth. Tools regenerate the README tables, diagrams, build book, website and paper from them; `make check` proves they agree.",
+   "summary": "A few hand-edited files (parts lists, wiring, build steps, CAD) are the sources of truth. Tools regenerate the parts and wiring tables, diagrams, build book, website and paper from them; `make check` proves they agree.",
    "tags": [
     "start here"
    ],
@@ -106,7 +106,7 @@
    "id": "config:phases/00-plan/bom.csv",
    "type": "config",
    "name": "Parts, stage 00",
-   "summary": "12 parts for stage 00: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "12 parts for stage 00: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -129,7 +129,7 @@
    "id": "config:phases/01-power/bom.csv",
    "type": "config",
    "name": "Parts, stage 01",
-   "summary": "6 parts for stage 01: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "6 parts for stage 01: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -152,7 +152,7 @@
    "id": "config:phases/02-controller/bom.csv",
    "type": "config",
    "name": "Parts, stage 02",
-   "summary": "10 parts for stage 02: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "10 parts for stage 02: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -175,7 +175,7 @@
    "id": "config:phases/03-frame/bom.csv",
    "type": "config",
    "name": "Parts, stage 03",
-   "summary": "6 parts for stage 03: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "6 parts for stage 03: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -198,7 +198,7 @@
    "id": "config:phases/04-light-arm/bom.csv",
    "type": "config",
    "name": "Parts, stage 04",
-   "summary": "8 parts for stage 04: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "8 parts for stage 04: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -221,7 +221,7 @@
    "id": "config:phases/05-table/bom.csv",
    "type": "config",
    "name": "Parts, stage 05",
-   "summary": "7 parts for stage 05: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "7 parts for stage 05: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -244,7 +244,7 @@
    "id": "config:phases/06-camera-light/bom.csv",
    "type": "config",
    "name": "Parts, stage 06",
-   "summary": "9 parts for stage 06: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "9 parts for stage 06: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -267,7 +267,7 @@
    "id": "config:phases/07-calibrate/bom.csv",
    "type": "config",
    "name": "Parts, stage 07",
-   "summary": "12 parts for stage 07: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "12 parts for stage 07: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -290,7 +290,7 @@
    "id": "config:phases/08-tilt/bom.csv",
    "type": "config",
    "name": "Parts, stage 08",
-   "summary": "7 parts for stage 08: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "7 parts for stage 08: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -313,7 +313,7 @@
    "id": "config:phases/09-spin/bom.csv",
    "type": "config",
    "name": "Parts, stage 09",
-   "summary": "4 parts for stage 09: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "4 parts for stage 09: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -336,7 +336,7 @@
    "id": "config:phases/10-color/bom.csv",
    "type": "config",
    "name": "Parts, stage 10",
-   "summary": "9 parts for stage 10: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "9 parts for stage 10: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -359,7 +359,7 @@
    "id": "config:phases/11-scan-capture/bom.csv",
    "type": "config",
    "name": "Parts, stage 11",
-   "summary": "5 parts for stage 11: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "5 parts for stage 11: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -418,7 +418,7 @@
    "id": "config:phases/15-standalone/bom.csv",
    "type": "config",
    "name": "Parts, stage 15",
-   "summary": "10 parts for stage 15: store, price, the spec each part must meet. A source of truth for the README tables and the budget.",
+   "summary": "10 parts for stage 15: store, price, the spec each part must meet. A source of truth for BOM.md and the budget.",
    "tags": [
     "parts list"
    ],
@@ -1515,7 +1515,7 @@
    "id": "file:tools/bom_readme.py",
    "type": "file",
    "name": "bom_readme.py",
-   "summary": "README parts tables from phases/*/bom.csv: Electronics, Mechanical, Printed parts, Tools + optional kits. Each bought part: picture, qty, price, buy link (Digi-Key / Amazon / Adafruit) and its 3D model (STEP, STL); each printed part: picture and STEP / STL downloads.",
+   "summary": "BOM.md parts tables from phases/*/bom.csv: Electronics, Mechanical, Printed parts, Tools + optional kits. Each bought part: picture, qty, price, buy link (Digi-Key / Amazon / Adafruit) and its 3D model (STEP, STL); each printed part: picture and STEP / STL downloads.",
    "tags": [
     "tool"
    ],
@@ -1889,7 +1889,7 @@
    "id": "config:docs/wiring.yaml",
    "type": "config",
    "name": "Wiring",
-   "summary": "Every wire, pin by pin. The source of the wiring guide, the diagrams, the README Wiring section and both bench walkthroughs.",
+   "summary": "Every wire, pin by pin. The source of the wiring guide, the diagrams, WIRING.md and both bench walkthroughs.",
    "tags": [
     "source of truth"
    ],
@@ -2150,6 +2150,17 @@
    "filePath": "wiki/src/Extend.md"
   },
   {
+   "id": "document:wiki/src/Glossary.md",
+   "type": "document",
+   "name": "Wiki: Glossary",
+   "summary": "The words this project uses, in one line each. Longer explanations: How it works, Theory.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Glossary.md"
+  },
+  {
    "id": "document:wiki/src/Hardware.md",
    "type": "document",
    "name": "Wiki: Hardware",
@@ -2307,12 +2318,34 @@
    "id": "document:README.md",
    "type": "document",
    "name": "README",
-   "summary": "Start here: what the machine is, the parts lists, the build table and the quick commands.",
+   "summary": "Start here: what the machine is, where to click, the status, the cost, the build table and the quick commands.",
    "tags": [
     "docs"
    ],
    "complexity": "simple",
    "filePath": "README.md"
+  },
+  {
+   "id": "document:BOM.md",
+   "type": "document",
+   "name": "Parts tables",
+   "summary": "Every bought part, printed part and tool with picture, price, buy link and 3D files; written from the stage parts lists.",
+   "tags": [
+    "docs"
+   ],
+   "complexity": "simple",
+   "filePath": "BOM.md"
+  },
+  {
+   "id": "document:WIRING.md",
+   "type": "document",
+   "name": "Wiring tables",
+   "summary": "Every connection, pin by pin, in ten groups with a diagram each; written from docs/wiring.yaml.",
+   "tags": [
+    "docs"
+   ],
+   "complexity": "simple",
+   "filePath": "WIRING.md"
   },
   {
    "id": "document:REFERENCES.md",
@@ -5186,12 +5219,12 @@
    "target": "config:phases/01-power/bom.csv",
    "type": "reads_from",
    "direction": "forward",
-   "description": "parts lists → README tables",
+   "description": "parts lists → BOM.md tables",
    "weight": 0.8
   },
   {
    "source": "file:tools/bom_readme.py",
-   "target": "document:README.md",
+   "target": "document:BOM.md",
    "type": "writes_to",
    "direction": "forward",
    "description": "",
@@ -5223,10 +5256,10 @@
   },
   {
    "source": "file:tools/wiring.py",
-   "target": "document:README.md",
+   "target": "document:WIRING.md",
    "type": "writes_to",
    "direction": "forward",
-   "description": "Wiring section",
+   "description": "",
    "weight": 0.8
   },
   {
@@ -5587,6 +5620,7 @@
     "document:wiki/src/Commands.md",
     "document:wiki/src/Derivations.md",
     "document:wiki/src/Extend.md",
+    "document:wiki/src/Glossary.md",
     "document:wiki/src/Hardware.md",
     "document:wiki/src/Home.md",
     "document:wiki/src/How-it-works.md",
@@ -5602,6 +5636,8 @@
     "document:wiki/src/Tools-and-joins.md",
     "document:wiki/src/XR-training.md",
     "document:README.md",
+    "document:BOM.md",
+    "document:WIRING.md",
     "document:REFERENCES.md",
     "document:paper/opengonio.tex",
     "document:DESIGN.md"

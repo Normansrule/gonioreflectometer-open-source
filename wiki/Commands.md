@@ -2,6 +2,8 @@
 
 # Commands
 
+`opengonio --help` lists every command in six groups (start here, set up the boards, move and look, measure, 3D and rendering, standalone station), one line each. A command followed by `--help`, for example `opengonio capture --help`, gives that command's options.
+
 ### Try without hardware
 
 ```bash
@@ -89,6 +91,16 @@ opengonio app --lan                             # + phones and tablets on this W
 bash scripts/pages.sh                           # once: the website on GitHub Pages (asks before making the repo public)
 python software/packaging/build.py              # desktop app for this computer -> dist/OpenGonio-<os>.zip (GitHub builds all three)
 ```
+
+Layout of the app's page:
+
+| Where | What |
+|---|---|
+| Under the header | Four steps (Connect, Home, Capture, Result), one sentence saying what to do next, and one button that does it |
+| Three columns | Axes and light; the pose and the camera; Capture with its result, material and run quality |
+| *More tools*, at the bottom | Position trust, physics twin, spectral sensor, session log: closed until opened, and remembered |
+| Phone (760 px and narrower) | One section at a time, chosen on the bar at the bottom: Move, View, Capture, More. STOP stays in the header |
+
 
 Each run in the app's list downloads as a zip (↓). The [web version](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/app/index.html) runs the same Python in the browser (Pyodide) on the simulated machine. The optional status screen on the hub shows the machine's state without any app: `SCREEN ON` on the hub's serial port ([hub add-ons](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/addons.html)).
 
