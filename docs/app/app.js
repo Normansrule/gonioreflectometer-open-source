@@ -785,7 +785,7 @@
     $("pass-next-h").hidden = $("pass-next").hidden = $("pass-next-note").hidden = !next.length;
     $("pass-next-rows").innerHTML = next.map(d => `<tr><td>${deg(d.theta_i)}</td><td>${deg(d.theta_r)}</td><td>${deg(d.delta_phi)}</td></tr>`).join("");
     $("pass-next-note").textContent = `The first ${next.length} of ${(p.next_directions || []).length} directions where the five networks disagree most; angles from the surface normal. The active plan chooses such directions itself.`;
-    const rests = [sim.trim(), sc.relative ? "No white reference: shapes and ratios hold, levels do not." : "",
+    const rests = [sim.trim(), f && f.near ? `The finish is close to ${f.near}: another fit of the same run could give either.` : "", sc.relative ? "No white reference: shapes and ratios hold, levels do not." : "",
       "The finish is a rule on the networks' output; the design's classifiers are not trained (they need the MERL tables)."];
     $("pass-rests").textContent = rests.filter(Boolean).join(" ");
     $("pass-note").textContent = "";

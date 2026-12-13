@@ -98,6 +98,8 @@ def make(run, cfg=None) -> dict:
     if cover["enough"]:
         finish = feat["finish"]
         text = describe.sentence(finish["class"], colours["name"] if colours else None, None, metallic)
+        if finish["near"]:
+            text += f" Finish close to {finish['near']}: another fit of the same run could give either."
     else:
         finish = None
         text = ("No description: this run looks at one small part of the hemisphere (" + ", ".join(

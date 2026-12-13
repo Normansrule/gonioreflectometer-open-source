@@ -113,7 +113,10 @@ def test_fixed_formulas_tell_a_shiny_surface_from_a_matte_one(pool):
     every = [n for n, _ in pool]
     s, m = (features.summary(ensemble.fit_ensemble(*scan(surface, every)), scan(surface, every)[0]) for surface in (SHINY, MATTE))
     assert s["top1_share"] > 5 * m["top1_share"] and s["peak_per_sr"] > 10 * m["peak_per_sr"]
-    assert 0.5 < s["highlight_width_deg"] < 6.0 and m["highlight_width_deg"] is None   # nothing stands out of a matte surface
+    # The width is asked for under its raw name: whether it also counts as resolved sits on a bound for this run
+    # (first shot off the mirror direction at 1.004 degrees, so resolved from 2.008; the networks give 2.0 to 2.2).
+    assert 0.5 < s["highlight_width_raw_deg"] < 6.0 and m["highlight_width_raw_deg"] is None   # nothing stands out of a matte surface
+    assert s["highlight_width_deg"] == (s["highlight_width_raw_deg"] if s["highlight_resolved"] else None)
     assert features.LEVELS.index(s["finish"]["class"]) > features.LEVELS.index(m["finish"]["class"])
     assert s["finish"]["from"].startswith("rule") and abs(sum(s["lobes"].values()) - 1) < 1e-9
     assert [features.finish(x)["class"] for x in (0.005, 0.02, 0.05, 0.2, 0.45, 0.8)] == list(features.LEVELS)
@@ -282,7 +285,10 @@ def test_a_run_without_a_white_reference_keeps_shapes_and_drops_levels(tmp_path,
     p = passport.make(d)
     cal = passport.make(run_folder(tmp_path, "calibrated", SATIN, pool, every=2))
     assert p["scan"]["relative"] is True and p["pbr"] is None and "calibrate white" in p["pbr_missing"]
-    assert p["coverage"]["enough"] and p["finish"]["class"] == cal["finish"]["class"]
+    # This surface sits on the satin / semi-gloss bound (share 0.09 to 0.13 against 0.11), so the two runs may land one
+    # step apart; each then names the other step as near. What must hold: the level is not lost with the white reference.
+    assert p["coverage"]["enough"] and abs(p["finish"]["level"] - cal["finish"]["level"]) <= 1
+    assert p["finish"]["class"] in ("satin", "semi-gloss") and p["finish"]["near"] in ("satin", "semi-gloss")
     assert abs(p["features"]["top1_share"] - cal["features"]["top1_share"]) < 0.05 and p["features"]["peak_per_sr"] is None
     assert "relative" in passport.diff(d, tmp_path / "calibrated")["note"]
 
@@ -347,7 +353,9 @@ def test_the_highlight_width_is_a_half_width_that_follows_the_surface(pool):
     for surface, true in ((SHINY, 2.3), (SATIN, 7.7)):
         a, f = scan(surface, nodes)
         s = features.summary(ensemble.fit_ensemble(a, f, scale=ensemble.working_scale(f)), a)
-        assert s["highlight_width_deg"] == pytest.approx(true, rel=0.3) and s["highlight_resolved"] is True, surface
+        assert s["highlight_width_raw_deg"] == pytest.approx(true, rel=0.3), surface
+        assert s["highlight_width_deg"] == (s["highlight_width_raw_deg"] if s["highlight_resolved"] else None)
+        assert s["highlight_resolved"] is True or surface is SHINY           # 2.1 to 2.2 degrees against a bound of 2.008
     a, f = scan(MATTE, nodes[::3])
     s = features.summary(ensemble.fit_ensemble(a, f, scale=ensemble.working_scale(f)), a)
     assert s["highlight_width_deg"] is None and s["highlight_resolved"] is None
@@ -407,3 +415,23 @@ def test_the_card_takes_nothing_from_a_passport_file_on_trust(tmp_path, pool):
     good = copy.deepcopy(p)
     good["colors"]["base_srgb"] = "#1E3FA8"
     assert '<span class="swatch" style="background:#1E3FA8">' in card.card_html(good)
+
+
+def test_a_finish_close_to_a_bound_names_the_step_on_the_other_side():
+    """The same run fitted on another computer gives a slightly different share: training amplifies rounding.
+    Measured (simulated satin surface, every second direction, inputs changed by one part in 10^12, eight fits):
+    share 0.089 to 0.129 around the bound 0.11. So within NEAR_BOUND of a bound the finish names its neighbour."""
+    assert features.NEAR_BOUND == 0.2
+    assert features.finish(0.115)["class"] == "semi-gloss" and features.finish(0.115)["near"] == "satin"
+    assert features.finish(0.10)["class"] == "satin" and features.finish(0.10)["near"] == "semi-gloss"
+    assert features.finish(0.2)["near"] is None and features.finish(0.06)["near"] is None
+    assert features.finish(0.001)["near"] is None and features.finish(0.9)["near"] is None
+    for share in (0.089, 0.129):                                             # both ends of the measured spread say so
+        assert {features.finish(share)["class"], features.finish(share)["near"]} == {"satin", "semi-gloss"}
+
+
+def test_the_card_and_the_sentence_say_when_the_finish_is_on_a_bound(tmp_path, pool):
+    p = passport.make(run_folder(tmp_path, "edge", SATIN, pool, every=2))
+    near = p["finish"]["near"]
+    assert near in ("satin", "semi-gloss") and f"close to {near}" in p["description"]
+    assert f"close to {near}" in (tmp_path / "edge" / "passport" / "card.html").read_text(encoding="utf-8")

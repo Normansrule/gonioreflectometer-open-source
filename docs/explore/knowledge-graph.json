@@ -2162,6 +2162,17 @@
    "filePath": "docs/controller.html"
   },
   {
+   "id": "document:docs/derivation.html",
+   "type": "document",
+   "name": "OpenGonio: the whole neural-network calculation on one page",
+   "summary": "Every equation of a small neural network from the inputs to the weight update, derived step by step, then worked with numbers for several rounds of forward pass and backward pass in a row. One page, printable.",
+   "tags": [
+    "website"
+   ],
+   "complexity": "simple",
+   "filePath": "docs/derivation.html"
+  },
+  {
    "id": "document:docs/index.html",
    "type": "document",
    "name": "OpenGonio",
@@ -6419,6 +6430,7 @@
     "document:docs/addons.html",
     "document:docs/build.html",
     "document:docs/controller.html",
+    "document:docs/derivation.html",
     "document:docs/index.html",
     "document:docs/inside.html",
     "document:docs/lab.html",
@@ -6570,7 +6582,8 @@
     "file:software/src/opengonio/passport/planner.py",
     "file:software/src/opengonio/plans/active.py",
     "file:software/src/opengonio/passport/passport.py",
-    "document:docs/network.html"
+    "document:docs/network.html",
+    "document:docs/derivation.html"
    ]
   },
   {

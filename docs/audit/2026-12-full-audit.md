@@ -456,5 +456,16 @@ No cycles. `passport` depends on `fit`, `plans` and `gantry`; nothing depends on
 
 Tests: 626 before round 26, 695 after.
 
+### Round 27 (2026-12-13)
+
+| Part | What changed | Check |
+|---|---|---|
+| Two tests failed on the owner's computer (Python 3.12.13) and passed here | Cause: training amplifies rounding, and both tests asserted an exact class on a value that sits on a decision bound (share 0.089 to 0.129 against 0.11; width 2.01° to 2.18° against 2.008°; inputs changed by one part in 10^12, eight fits). The tests now assert what holds on any computer; a finish within 20 % of a bound names its neighbour (`finish.near`, sentence, card, app) | `software/tests/test_passport.py` (28 tests); wiki Material passport, Limits |
+| Website | `derivation.html`: 18 numbered equations with their derivation, then 2 to 4 rounds in a row with every number, a table of 200 rounds, one step with two samples; prints as a PDF | `software/tests/test_derivation_page.py` (10 tests: every round equals the Python network); axe: 0 violations, light and dark; looked at in Chrome at 1280 and 393 px and as a print |
+
+Tests: 710 after round 27.
+
+Not fixed: the spread itself. The passport's numbers still differ between computers by the amounts above; only the finish says so.
+
 Not built: training of stages 3 to 5 (R8); a QR code on the card; an audio file; a passport library. Not run: any hardware; Safari, Firefox, a screen reader (R12); the web demo with the new work (R19); the RGL reader against the authors' loader (R13).
 

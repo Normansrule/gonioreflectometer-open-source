@@ -4,7 +4,7 @@
 
 Small neural networks, written from scratch with NumPy, turn a run of the machine into a “material passport”: a reflectance model with its uncertainty, a finish level, rendering parameters, one sentence in plain words, the next directions to measure, and the change since an earlier scan. Status: design and simulation; nothing here has been measured on a machine.
 
-The website page [Neural network, step by step](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/network.html) shows the same mathematics by hand: one sample forward, the error back, the weights moved, with every number.
+The website page [Neural network, step by step](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/network.html) shows the same mathematics by hand: one sample forward, the error back, the weights moved, with every number. [The whole calculation on one page](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/derivation.html) has all 18 equations with their derivation, then three rounds in a row with every number; it prints as a PDF.
 
 ## What is built
 
@@ -135,6 +135,7 @@ Simulated surfaces, three noise seeds each (degrees; not measurements):
 - A highlight narrower than the candidate spacing (7.5°) is under-read, and its width is not given unless the run’s shots can carry it (Highlight width, above). `passport.json` reports the rows within 5° of the mirror direction.
 - Without a white reference the finish still holds (the networks work at one level for every run: the middle value is brought to 0.2), but no level, roughness or glTF file is given.
 - The finish bounds are design values, not tuned on measured samples; no gloss units, no haze.
+- The same run does not give exactly the same passport on every computer. Training amplifies rounding: with the inputs of a simulated run changed by one part in 10^12 (eight fits each), the top-1 % share of a satin surface from every second direction ranged from 0.089 to 0.129 (bound between satin and semi-gloss: 0.11), of a shiny surface from 0.192 to 0.240, its peak from 22 to 32 per steradian and its highlight width from 2.01° to 2.18°. So a share within 20 % of a bound is marked: `finish.near` names the step on the other side, and the sentence and the card say “close to”. Found when two tests passed on one computer and failed on another (2026-12-12).
 - Surfaces that look different when turned under the light are out of scope: the three angles assume they do not.
 - Translucent and retroreflective surfaces are not detected.
 

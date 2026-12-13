@@ -60,7 +60,8 @@ def card_html(p: dict) -> str:
         out.append('<p class="flag">Simulated machine: not a measurement. No real surface was looked at.</p>')
     if fin:
         level, steps = int(fin["level"]), fin.get("scale") or features.LEVELS
-        out.append(f'<div class="finish"><strong>{escape(fin["class"])}</strong><span>finish, step {level + 1} of {len(steps)}</span></div>')
+        near = f'; close to {escape(str(fin["near"]))}, another fit could give either' if fin.get("near") else ""
+        out.append(f'<div class="finish"><strong>{escape(fin["class"])}</strong><span>finish, step {level + 1} of {len(steps)}{near}</span></div>')
         on = ' class="on"'
         out.append('<ol class="scale" aria-label="Finish scale, dull to mirror">'
                    + "".join(f"<li{on if k == level else ''}>{escape(n)}</li>" for k, n in enumerate(steps)) + "</ol>")

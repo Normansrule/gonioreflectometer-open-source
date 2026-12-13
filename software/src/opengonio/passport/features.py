@@ -24,6 +24,7 @@ RANGE_DEG = 75.0                               # the plans' largest angle from t
 FULL_BOUNDS = (0.10, 0.25, 0.50, 0.85, 0.97)   # top-1 % share at which the next level starts, whole hemisphere (the design's values)
 BOUNDS = (0.014, 0.026, 0.11, 0.374, 0.575)    # the same bounds within RANGE_DEG
 CUTS_DEG = (15.0, 30.0, 45.0)                  # difference angles at which the highlight is cut (lamp to camera: twice these)
+NEAR_BOUND = 0.2                               # a share within this fraction of a bound: another fit of the same run can land on the other side
 STANDS_OUT = 1.25                              # a highlight: at least this many times the cut's floor at the mirror direction
 NEAR_DEG, NEAR_ROWS = 5.0, 8                   # a width is called resolved only with this many shots this near the mirror direction
 
@@ -56,7 +57,10 @@ def top1_share(values) -> float:
 
 def finish(share: float) -> dict:
     level = int(np.searchsorted(BOUNDS, share, side="right"))
-    return {"class": LEVELS[level], "level": level, "scale": list(LEVELS),
+    gaps = [abs(share / b - 1.0) for b in BOUNDS]
+    k = int(np.argmin(gaps))                                     # the closest bound: between LEVELS[k] and LEVELS[k + 1]
+    near = LEVELS[k + 1 if level == k else k] if gaps[k] <= NEAR_BOUND and level in (k, k + 1) else None
+    return {"class": LEVELS[level], "level": level, "near": near, "scale": list(LEVELS),
             "from": "rule on the top-1 % share within 75 degrees (bounds are design values, not yet tuned on data; "
                     "reads low when the run has few shots near the mirror direction)"}
 
