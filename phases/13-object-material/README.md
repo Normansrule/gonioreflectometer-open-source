@@ -76,7 +76,8 @@ The scanned object looks real. · 0/2 steps done · ~45 min hands-on · ~1 wk
 2. Put measured values in: `opengonio scan texture --out scan_car --fit data/swatch` (the swatch of M24; or your own run folder that holds `fit.json`, the one closest to the car's surface). It bakes again, a few minutes.
 3. `texture.json` → `material` now names the fit the two values came from.
 4. Gloss that differs from place to place: `opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10`. `texture.json` → `gloss` gives `measured_pct` (the share of the surface whose highlight the photos caught), the lowest and highest roughness found, and `held_out_error` with and without the highlights. `roughness.png` is red where a value was measured.
-5. Open https://gltf.report and drop `scan_car/textured.glb` on the page.
+5. More of the surface in that map: scan again into a new folder with `opengonio scan run --background --out scan_car2 --gloss`, then `opengonio scan run --out scan_car2` (216 photos each instead of 144: two extra rings put highlights on the top and the widest part), and repeat the hull and texture commands on `scan_car2`. First run `opengonio scan plan --gloss --sight`: it checks against the CAD model that no part stands between camera, lamp and object, and must end without an error. Then open one photo of each extra ring (`img_0144.jpg`, `img_0180.jpg`): the object must be in full view and lit. Simulated only so far.
+6. Open https://gltf.report and drop `scan_car/textured.glb` on the page.
 
 #### Verify
 

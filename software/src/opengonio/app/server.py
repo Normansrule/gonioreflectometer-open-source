@@ -13,15 +13,18 @@ static/ and talks to these endpoints:
     POST /api/disconnect | /api/home | /api/stop
     POST /api/check {pose}              angles and keep-out check without moving
     POST /api/move {pose} | /api/light {name, on}
-    POST /api/run {plan, theta, step}   capture -> verify -> curve, in the background (plan adaptive: step is the
-                                        finest spacing; passes at 30, 15, 7.5 deg where the values change)
+    POST /api/run {plan, theta, step, budget}   capture -> verify -> curve, in the background (plan adaptive: step is
+                                        the finest spacing; passes at 30, 15, 7.5 deg where the values change. plan
+                                        active: budget is the most shots; five small networks choose them)
     POST /api/twin {pose}               physics twin: simulate one move (no hardware touched)
-    POST /api/twin/plan {plan, theta, step} | /api/twin/plan/stop   simulate a whole plan in the background
+    POST /api/twin/plan {plan, theta, step, budget} | /api/twin/plan/stop   simulate a whole plan in the background
     GET  /api/twin/plan                 its progress, then verdict, summary and keyframes for playback
     GET  /api/twin/compare?run=NAME     a run's recorded move times against the twin (refused for simulated runs)
     POST /api/spectral                  one AS7341 reading (simulator only for now: the app doesn't open the hub yet)
     GET  /api/frame.png                 one camera frame (the simulated camera is 64 x 48 px)
     GET  /api/runs | /api/curve?run=NAME | /api/download?run=NAME (the run folder as a zip)
+    GET  /api/passport?run=NAME         the run's material passport, or whether one can be made and why not
+    POST /api/passport {run}            make it (seconds; holds no machine lock): finish, description, next directions
     GET  /api/pairing                   this computer only: the address and QR code phones pair with (--lan)
 
 Phones and tablets (`opengonio app --lan`): the server listens on the Wi-Fi address too and prints a pairing address
@@ -60,8 +63,10 @@ from ..plans import hemisphere, inplane
 
 STATIC = Path(__file__).parent / "static"
 MATERIALS = ("mirror", "ptfe", "matte", "paper", "plastic")
-PLANS = ("mirror", "inplane", "isotropic", "adaptive")
+PLANS = ("mirror", "inplane", "isotropic", "adaptive", "active")
 ADAPTIVE_START = 30.0                                    # spacing of the adaptive plan's first pass (deg)
+ACTIVE_BUDGET = 96                                       # shots of an active run when none is given
+ACTIVE_MOST = 256                                        # the most the app starts: about 15 rounds of training
 SPECTRAL_CHANNELS = ("F1 415", "F2 445", "F3 480", "F4 515", "F5 555", "F6 590", "F7 630", "F8 680", "Clear", "NIR")   # AS7341, nm
 
 
@@ -79,7 +84,7 @@ class Job:
     result: dict | None = None
     error: str | None = None
     started: float = field(default_factory=time.time)
-    note: str | None = None            # adaptive: which pass is running
+    note: str | None = None            # adaptive, active: which pass is running
 
 
 class App:
@@ -91,6 +96,7 @@ class App:
         self.data = Path(data_dir)
         self.cal_path = cal_path
         self.lock = threading.RLock()
+        self.passport_lock = threading.Lock()              # one passport at a time; never held with self.lock
         self.g: Gantry | None = None
         self.cam = None
         self.mode = "disconnected"         # disconnected | sim | hardware
@@ -267,10 +273,10 @@ class App:
         j = self.twin_job
         return {"state": "idle", "done": 0, "of": 0} if j is None else dict(j)
 
-    def twin_plan(self, kind: str, theta: float = 30.0, step: float = 10.0) -> dict:
+    def twin_plan(self, kind: str, theta: float = 30.0, step: float = 10.0, budget: int = ACTIVE_BUDGET) -> dict:
         """Physics twin: simulate every move of a capture plan, in the background. Touches no hardware; needs no
         connection. Poll twin_plan_state(); the result has the verdict, the summary and keyframes for playback."""
-        plan = self.plan(kind, float(theta), float(step))                # same plans and limits as a capture
+        plan = self.plan(kind, float(theta), float(step), self._budget(budget))   # same plans and limits as a capture
         try:
             tw = self._twin_model()
         except RuntimeError as e:
@@ -320,9 +326,9 @@ class App:
         """A finished run's recorded move times against the twin's prediction (refused for simulated runs)."""
         from ..twin import compare_with_run
         d = self._run_dir(name)
-        if not (d / "manifest.json").is_file():             # adaptive: the moves are recorded pass by pass
+        if not (d / "manifest.json").is_file():             # adaptive, active: the moves are recorded pass by pass
             return {"available": True, "run": name, "comparable": False,
-                    "reason": "an adaptive run is several runs, each with its own record of moves, in pass0, pass1 and so on"}
+                    "reason": "this run is several passes, each with its own record of moves, in pass0, pass1 and so on"}
         man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
         try:
             tw = self._twin_model()
@@ -342,14 +348,21 @@ class App:
 
     # ---- capture --------------------------------------------------------------------------------------------
     LIMITS = {"mirror": ("theta", 10.0, 80.0), "inplane": ("step", 5.0, 40.0), "isotropic": ("step", 10.0, 45.0),
-              "adaptive": ("step", 7.5, ADAPTIVE_START)}
+              "adaptive": ("step", 7.5, ADAPTIVE_START), "active": ("budget", 48.0, float(ACTIVE_MOST))}
 
-    def plan(self, kind: str, theta: float, step: float) -> list[dict]:
+    @staticmethod
+    def _budget(value) -> int:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            raise ValueError(f"budget must be a whole number of shots, not {value!r}") from None
+
+    def plan(self, kind: str, theta: float, step: float, budget: float = ACTIVE_BUDGET) -> list[dict]:
         if kind in self.LIMITS:
             name, lo, hi = self.LIMITS[kind]
-            v = theta if name == "theta" else step
+            v = {"theta": theta, "step": step, "budget": budget}[name]
             if not lo <= v <= hi:
-                raise ValueError(f"{kind}: {name} must be between {lo:g} and {hi:g} degrees")
+                raise ValueError(f"{kind}: {name} must be between {lo:g} and {hi:g} " + ("shots" if name == "budget" else "degrees"))
         if kind == "mirror":
             return inplane.mirror_sweep(theta, span=3.0, step=0.2)
         if kind == "inplane":
@@ -363,22 +376,31 @@ class App:
                 raise Refused("adaptive needs the tilt axis (stage 08)")
             from ..plans import adaptive
             return [pose for _, pose in adaptive.poses_for(self.cfg, adaptive.grid(ADAPTIVE_START))]
+        if kind == "active":                               # the 32 fixed directions only: the networks choose the rest
+            if "M2" not in self.cfg.active_axes:
+                raise Refused("active needs the tilt axis (stage 08)")
+            from ..passport import planner
+            return [pose for _, pose in planner.seed_plan(planner.candidates(self.cfg))]
         raise Refused(f"unknown plan {kind!r}: choose one of {', '.join(PLANS)}")
 
-    def run(self, kind: str, theta: float = 30.0, step: float = 10.0) -> Job:
+    def run(self, kind: str, theta: float = 30.0, step: float = 10.0, budget: int = ACTIVE_BUDGET) -> Job:
+        budget = self._budget(budget)
         with self.lock:
             self._busy_refuse()
             g = self._gantry()
             missing = [k for k in g.axes if k not in g.homed]
             if missing:
                 raise Refused(f"home first: {', '.join(missing)} not homed")
-            plan = self.plan(kind, float(theta), float(step))
-            name = time.strftime("%Y%m%d-%H%M%S") + f"_{kind}" + (f"_{theta:g}" if kind == "mirror" else f"_{step:g}")
+            plan = self.plan(kind, float(theta), float(step), budget)
+            value = theta if kind == "mirror" else budget if kind == "active" else step
+            name = time.strftime("%Y%m%d-%H%M%S") + f"_{kind}_{value:g}"
             self.job = Job(name, kind, total=len(plan) + 2)        # + reference shots before and after
             self.stop_flag.clear()
             if kind == "adaptive":
                 self.job.note = f"pass 1: {len(plan)} shots every {ADAPTIVE_START:g}°"
-        threading.Thread(target=self._run, args=(self.job, plan, float(step)), daemon=True).start()
+            if kind == "active":
+                self.job.note = f"round 1: {len(plan)} fixed directions"
+        threading.Thread(target=self._run, args=(self.job, plan, float(budget if kind == "active" else step)), daemon=True).start()
         return self.job
 
     def _run(self, job: Job, plan: list[dict], step: float = 0.0) -> None:
@@ -405,8 +427,9 @@ class App:
                 cal = load_calibration(self.cal_path)
                 cam = self._camera()
                 sim = self.mode == "sim"
-                if job.plan == "adaptive":
-                    job.result = self._run_adaptive(job, Counting(cam), cal, sim, step)
+                if job.plan in ("adaptive", "active"):
+                    several = self._run_adaptive if job.plan == "adaptive" else self._run_active
+                    job.result = several(job, Counting(cam), cal, sim, step)
                     job.status = "finished"
                     return
                 out = run_plan(self.g, Counting(cam), plan, self.data / job.name, write_png if sim else save_image, job.name,
@@ -431,7 +454,6 @@ class App:
         lock held. The verdict is the worst of the passes' `verify`."""
         from ..imageio import save_image, write_png
         from ..plans import adaptive
-        from ..verify import verify
 
         def on_pass(k: int, step: float, shots: int) -> None:
             if k:
@@ -443,32 +465,57 @@ class App:
                                 exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)),
                                 sleep=(lambda s: None) if sim else time.sleep, on_pass=on_pass,
                                 stopped=lambda: "STOP pressed in the app" if self.stop_flag.is_set() else None)
+        job.note = None
+        return {**self._passes_verdict(out, info, cal), "passes": [{"step": p["step"], "shots": p["shots"]} for p in info["passes"]],
+                "full_grid_step": info["full_grid_step"], "full_grid_shots": info["full_grid_shots"]}
+
+    def _run_active(self, job: Job, cam, cal, sim: bool, budget: float) -> dict:
+        """The active rounds (plans/active.py) as one job: 32 fixed directions, then 16 at a time where five small
+        networks, trained on the shots so far, disagree most. Called with the lock held."""
+        from ..imageio import save_image, write_png
+        from ..plans import active
+
+        def on_pass(k: int, _round: int, shots: int) -> None:
+            if k:
+                job.total += shots + 2
+                job.note = f"round {k + 1}: {shots} directions the networks chose"
+        out = self.data / job.name
+        info = active.capture(self.cfg, self.g, cam, out, write_png if sim else save_image, cal, budget=int(budget),
+                              warmup_s=0.0 if sim else None, simulated=sim, exposure_ms=float(self.cfg.camera.get("exposure_ms", 20)),
+                              sleep=(lambda s: None) if sim else time.sleep, on_pass=on_pass,
+                              stopped=lambda: "STOP pressed in the app" if self.stop_flag.is_set() else None)
+        job.note = None
+        return {**self._passes_verdict(out, info, cal), "budget": int(budget), "stopped_by": info["stopped_by"],
+                "rounds": [{"shots": p["shots"], "mean_spread": p["mean_spread"]} for p in info["passes"]]}
+
+    def _passes_verdict(self, out: Path, info: dict, cal) -> dict:
+        """What a run of several passes reports: the worst `verify` of its passes, their problems and notes."""
+        from ..verify import verify
         reps = [verify(out / p["folder"], self.cfg, cal=cal) for p in info["passes"]]
         order = {"PASS": 0, "WARN": 1, "FAIL": 2}
         tag = lambda key: [f"pass {k + 1}: {t}" for k, r in enumerate(reps) for t in (r.get(key) or [])]   # noqa: E731
         drifts = [r["lamp_drift_pct"] for r in reps if r.get("lamp_drift_pct") is not None]
-        job.note = None
         with open(out / "curve.csv", newline="", encoding="utf-8") as f:
             absolute = any(r.get("brdf_per_sr") for r in csv.DictReader(f))
         notes = tag("notes")
         if not absolute:
-            notes = [n for n in notes if "white reference" not in n]       # said once below, not once per pass                                   # the raw signal falls with angle on any surface: more shots than needed
+            notes = [n for n in notes if "white reference" not in n]       # said once below, not once per pass
             notes.insert(0, "no white reference: the passes were decided from the raw signal, not the BRDF, so even a matte "
                             "surface gets extra poses. Run `opengonio capture white`, then `opengonio calibrate white <folder>`, first")
         return {"result": max((r.get("result") for r in reps), key=lambda v: order.get(v, 3)), "problems": tag("problems"),
                 "notes": notes, "absolute": absolute, "mirror_peak_error_deg": None, "lamp_drift_pct": max(drifts, key=abs) if drifts else None,
-                "shots": info["shots"], "passes": [{"step": p["step"], "shots": p["shots"]} for p in info["passes"]],
-                "no_value": info["no_value"], "full_grid_step": info["full_grid_step"], "full_grid_shots": info["full_grid_shots"]}
+                "shots": info["shots"], "no_value": info["no_value"]}
 
     @staticmethod
     def _manifest(d: Path) -> dict | None:
-        """What the app needs of a run's record: manifest.json, or for an adaptive run (passes in sub-folders, no
-        manifest of its own) the same keys from adaptive.json and the first pass."""
+        """What the app needs of a run's record: manifest.json, or for an adaptive or active run (passes in
+        sub-folders, no manifest of its own) the same keys from adaptive.json or active.json and the first pass."""
         try:
             if (d / "manifest.json").is_file():
                 return json.loads((d / "manifest.json").read_text(encoding="utf-8"))
-            if (d / "adaptive.json").is_file():
-                info = json.loads((d / "adaptive.json").read_text(encoding="utf-8"))
+            several = next((d / n for n in ("adaptive.json", "active.json") if (d / n).is_file()), None)
+            if several:
+                info = json.loads(several.read_text(encoding="utf-8"))
                 first = d / "pass0" / "manifest.json"
                 cam = json.loads(first.read_text(encoding="utf-8")).get("camera") if first.is_file() else None
                 if not cam and info.get("simulated"):
@@ -589,6 +636,39 @@ class App:
             self._busy_refuse()
             fit_run(d)
         return self.run_material(name)
+
+    def run_passport(self, name: str) -> dict:
+        """The run's material passport (passport/passport.py) if it has one; if not, whether one can be made and why not."""
+        from ..passport import ensemble
+        d = self._run_dir(name)
+        device = str((self._manifest(d).get("camera") or {}).get("device", ""))
+        out = {"run": name, "simulated": device.startswith("sim:"), "passport": None, "rows": 0, "can_make": False, "why": None}
+        try:
+            out["rows"] = int(len(ensemble.read_rows(d)[0]))
+            out["can_make"] = True
+        except (OSError, ValueError) as exc:
+            out["rows"], out["why"] = getattr(exc, "rows", 0), str(exc)
+        f = d / "passport" / "passport.json"
+        if f.is_file():
+            try:
+                out["passport"] = json.loads(f.read_text(encoding="utf-8"))
+            except ValueError:
+                out["why"] = "the saved passport cannot be read; make it again"
+        return out
+
+    def make_passport(self, name: str) -> dict:
+        """Train the five small networks on the run and write its passport. Seconds of arithmetic that touch no
+        hardware: the machine lock stays free, so a move, a light and STOP answer meanwhile. One at a time."""
+        from ..passport import passport
+        d = self._run_dir(name)
+        self._busy_refuse()                                 # a running capture is still writing its rows
+        if not self.passport_lock.acquire(blocking=False):
+            raise Refused("a passport is already being made: wait for it")
+        try:
+            passport.make(d, self.cfg)
+        finally:
+            self.passport_lock.release()
+        return self.run_passport(name)
 
     def glb(self, name: str, shape: str = "ball") -> bytes:
         """The run's material on a shader ball or sphere as .glb (Blender, Unity, Unreal, three.js)."""
@@ -839,6 +919,7 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/runs": lambda: {"runs": a.runs()},
             "/api/curve": lambda: a.curve(parse_qs(query).get("run", [""])[0]),
             "/api/material": lambda: a.run_material(parse_qs(query).get("run", [""])[0]),
+            "/api/passport": lambda: a.run_passport(parse_qs(query).get("run", [""])[0]),
             "/api/twin/plan": a.twin_plan_state,
             "/api/twin/compare": lambda: a.twin_compare(parse_qs(query).get("run", [""])[0]),
         }
@@ -851,14 +932,15 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/move": lambda: a.move(b["pose"]),
             "/api/check": lambda: a.check(b.get("pose", {})),
             "/api/twin": lambda: a.twin(b.get("pose", {})),
-            "/api/twin/plan": lambda: a.twin_plan(b.get("plan", "mirror"), b.get("theta", 30), b.get("step", 10)),
+            "/api/twin/plan": lambda: a.twin_plan(b.get("plan", "mirror"), b.get("theta", 30), b.get("step", 10), b.get("budget", ACTIVE_BUDGET)),
             "/api/twin/plan/stop": a.twin_plan_stop,
             "/api/light": lambda: a.light(b["name"], b["on"]),
             "/api/spectral": a.spectral,
             "/api/reference": lambda: a.reference(b.get("axis")),
             "/api/simslip": lambda: a.set_sim_slip(b.get("creep_pct", 0), b.get("lost_deg", 0)),
             "/api/fit": lambda: a.fit_material(b["run"]),
-            "/api/run": lambda: {"job": a.run(b.get("plan", "mirror"), b.get("theta", 30), b.get("step", 10)).__dict__},
+            "/api/passport": lambda: a.make_passport(b["run"]),
+            "/api/run": lambda: {"job": a.run(b.get("plan", "mirror"), b.get("theta", 30), b.get("step", 10), b.get("budget", ACTIVE_BUDGET)).__dict__},
         }
     fn = routes.get(path)
     if fn is None:

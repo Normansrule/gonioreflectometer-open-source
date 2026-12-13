@@ -43,6 +43,37 @@ The fit is Lambert + GGX with metallic-roughness parameters (Walter et al., 2007
 
 The visual hull’s boundary voxels become triangles, then λ/μ smoothing removes the voxel steps without shrinking (Taubin, 1995). It is still the visual hull: cavities come out filled (the demo mug: hull 43 cm³ against 17 cm³ real).
 
+## Learned correction (`fit.json` → `correction`)
+
+Some surfaces do not follow Lambert + GGX: a haze around the highlight, velvet-like brightening toward grazing views, rough matte layers. `opengonio fit` now also learns a correction and keeps it only if it helps on rows it never saw.
+
+| Part     | What it is                                                                                                                                                                                                                                                                                                                                                       |
+|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Form     | measured ≈ model × factor. The factor is the exponential of a ridge regression on 12 smooth terms of two angles: the half angle (normal to the half-way direction of lamp and camera) and the difference angle (lamp to that direction). A factor cannot make reflectance negative                                                                               |
+| Training | 4 of every 5 rows of the curve, the same split as `holdout`. The stiffness of the regression is chosen by cross-validation inside those rows                                                                                                                                                                                                                     |
+| Verdict  | The other rows score it. `used: true` only if their error falls to 0.8 of the model’s or lower, with 40 or more training rows. Otherwise `used: false` with the reason and both errors                                                                                                                                                                           |
+| Use      | Three places multiply the lamp light by the factor and leave sky light alone: `opengonio render`, the website’s Render page (open the `fit.json` or the `.glb`) and the AR and VR trainer (load the `fit.json`: the fit’s ball, a model dressed in it, a held object wearing it). The `.glb` carries it under `extras`. Game engines draw the three numbers only |
+| Bounds   | factor held between 0.25 and 4; outside the measured angles the edge value is held                                                                                                                                                                                                                                                                               |
+
+Simulated check (11 synthetic surfaces, 3 noise draws of 2 % each, 142 rows; not a measurement):
+
+| Surface                                                                      | Kept    | Error on unseen rows, % of peak (model → corrected) |
+|------------------------------------------------------------------------------|---------|-----------------------------------------------------|
+| Rough matte layer under a weak gloss                                         | 3 of 3  | 2.3 to 2.6 → 0.4 to 0.9                             |
+| Brighter toward grazing views                                                | 3 of 3  | 1.9 to 2.1 → 0.9 to 1.0                             |
+| Highlight of another shape (Beckmann-like)                                   | 3 of 3  | 7.3 to 7.8 → 3.7 to 4.4                             |
+| Tight highlight with a wide haze                                             | 3 of 3  | 2.6 to 3.1 → 1.1 to 1.8                             |
+| The same, weaker haze                                                        | 2 of 3  | 0.8 to 1.5 → 0.6 to 1.2                             |
+| Four materials the model draws exactly, two with another surface reflectance | 0 of 18 | unchanged within 0.05                               |
+
+Limits of the correction:
+
+- A highlight narrower than the view step (5°) has a handful of rows on its peak. The verdict then depends on the noise; one more draw rejected the haze case above. `opengonio capture adaptive` puts more rows there.
+- Isotropic: brushed metal and fabric need the angle about the normal, which is not a term.
+- It does not reach a game engine: Unity, Unreal, Godot and Blender read the three numbers and ignore `extras`.
+- In the browser the factor’s arithmetic is tested against `fit.py`; the drawing was checked in headless Chrome only (shaders compile, the picture changes). Not checked in a headset.
+- Simulation-checked only. Not run on a curve from the machine.
+
 ## Limits
 
 - Grey: one camera channel. A colour tint is typed by hand (`--color R G B`).

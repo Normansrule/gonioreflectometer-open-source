@@ -82,10 +82,10 @@ check:           ## milestones, parts lists, budget, references, links, machine 
 test:            ## software tests
 	$(PY) -m pytest -q software
 
-paper:           ## paper/build/opengonio.pdf (LaTeX + biber; skipped if latexmk is missing)
+paper:           ## paper/build/opengonio.pdf (LaTeX + biber; skipped if latexmk, biber or the paper's LaTeX packages are missing)
 	$(PY) tools/refs_bib.py > /dev/null
 	$(PY) tools/paper_assets.py
-	@if command -v latexmk > /dev/null && command -v biber > /dev/null; then \
+	@if command -v latexmk > /dev/null && command -v biber > /dev/null && kpsewhich elsarticle.cls > /dev/null 2>&1 && kpsewhich biblatex.sty > /dev/null 2>&1; then \
 	  cd paper && SOURCE_DATE_EPOCH=$$(git log -1 --format=%ct -- . ':!build' ':!generated' ':!figures' ':!references.bib' ../REFERENCES.md ../tools 2>/dev/null || echo 0) FORCE_SOURCE_DATE=1 latexmk -g -r latexmkrc -interaction=nonstopmode -halt-on-error -quiet opengonio.tex > build.log 2>&1 \
 	  && echo "paper/build/opengonio.pdf" || (tail -30 build.log; exit 1); \
 	else echo "paper: skipped (sudo apt install latexmk biber texlive-publishers texlive-bibtex-extra texlive-latex-extra)"; fi

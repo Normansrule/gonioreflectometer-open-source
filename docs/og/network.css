@@ -1,0 +1,78 @@
+/* network.html: the network picture, the matrices and the step panel. Tokens: og.css (DESIGN.md). */
+.nn-top { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: end; margin-bottom: var(--s-4); }
+.nn-top label { display: grid; gap: var(--s-1); font-size: var(--step-small); color: var(--ink-2); }
+.nn-top select, .nn-top input, .nn-ctl select { font: inherit; font-size: max(16px, var(--step-body)); min-height: 44px; padding: 0 var(--s-3); background: var(--ground); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: var(--radius); }
+.nn-top input { width: 7ch; }
+.nn-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-4); align-items: start; }
+.nn-graph-card { position: sticky; top: 72px; }
+.nn-scroll { overflow-x: auto; }
+#nn-graph { width: 100%; height: auto; display: block; }
+#nn-graph line.pos { stroke: var(--patch-green); }
+#nn-graph line.neg { stroke: var(--patch-red); }
+#nn-graph .dim { opacity: 0.18; }
+#nn-graph .node circle { fill: var(--ground); stroke: var(--ink-2); stroke-width: 1.5; }
+#nn-graph .node.err circle { stroke: var(--light); stroke-width: 3; }
+#nn-graph .bias rect { fill: var(--ground-3); stroke: var(--ink-3); }
+#nn-graph text { fill: var(--ink); font: 600 16px var(--font-text); text-anchor: middle; font-variant-numeric: tabular-nums; }
+#nn-graph text.lab, #nn-graph text.head { fill: var(--ink-2); font-weight: 400; font-size: 15px; }
+#nn-graph text.tiny { fill: var(--ink-2); font-weight: 400; font-size: 12px; }
+.nn-bar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-top: var(--s-4); }
+.nn-steps { display: flex; flex-wrap: wrap; gap: var(--s-1); flex: 1; justify-content: center; }
+.nn-steps button { min-width: 32px; min-height: 32px; border-radius: var(--radius); border: 1px solid var(--rule); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--step-small); cursor: pointer; }
+.nn-steps button[aria-current] { background: var(--light); color: var(--light-ink); border-color: var(--light); font-weight: 600; }
+.nn-panel h3 { margin: 0 0 var(--s-4); font-size: var(--step-lead); font-weight: 600; line-height: 1.25; }
+.nn-panel p { margin: 0 0 var(--s-4); max-width: 68ch; }
+.nn-f { font-family: var(--font-display); font-size: var(--step-lead); padding: var(--s-3) var(--s-4); background: var(--ground); border-radius: var(--radius); overflow-x: auto; }
+.nn-small, .nn-cap { font-size: var(--step-small); color: var(--ink-2); }
+.nn-cap { margin: 0 0 var(--s-1) !important; }
+.nn-eq, .nn-row { display: flex; flex-wrap: wrap; padding-bottom: 2px; gap: var(--s-3); align-items: center; margin: 0 0 var(--s-4); overflow-x: auto; }
+.nn-row { align-items: start; gap: var(--s-5); }
+.nn-eq .op { color: var(--ink-2); white-space: nowrap; }
+.nn-m { width: auto; flex: none; border-collapse: collapse; border-left: 2px solid var(--ink-2); border-right: 2px solid var(--ink-2); border-radius: 6px; font-variant-numeric: tabular-nums; font-size: var(--step-small); }
+.nn-m td { padding: 2px var(--s-2); text-align: right; white-space: nowrap; border: 0; }
+.nn-m td.b { background: var(--ground-3); }
+.nn-t { width: auto; border-collapse: collapse; margin: 0 0 var(--s-4); font-size: var(--step-small); font-variant-numeric: tabular-nums; }
+.nn-t caption { text-align: left; color: var(--ink-2); padding-bottom: var(--s-1); }
+.nn-t th, .nn-t td { padding: var(--s-1) var(--s-3) var(--s-1) 0; text-align: left; border-bottom: 1px solid var(--rule); font-weight: 400; }
+.nn-t thead th { color: var(--ink-2); }
+.nn-lines { margin: 0 0 var(--s-2); padding-left: var(--s-5); font-size: var(--step-small); font-variant-numeric: tabular-nums; overflow-x: auto; }
+.nn-lines li { padding: 3px 0; line-height: 1.5; }
+.nn-list { margin: 0 0 var(--s-4); padding-left: var(--s-5); max-width: 68ch; }
+.nn-list li { margin-bottom: var(--s-2); }
+.nn-plot { width: 220px; max-width: 100%; flex: none; }
+.nn-chart { width: 100%; height: auto; }
+.nn-plot .ax, .nn-chart .ax { stroke: var(--rule); fill: none; }
+.nn-plot .cv, .nn-chart .tr, .nn-chart .va { stroke: var(--ink); stroke-width: 2; fill: none; }
+.nn-chart .va { stroke-dasharray: 6 4; stroke: var(--light); }
+.nn-plot circle, .nn-chart circle { fill: var(--light); }
+.nn-plot text, .nn-chart text { fill: var(--ink-2); font: 12px var(--font-text); }
+.nn-ctl { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+.nn-ctl label { display: grid; gap: var(--s-1); font-size: var(--step-small); color: var(--ink-2); }
+.pp-table { border-collapse: collapse; width: 100%; font-size: var(--step-small); }
+.pp-table th, .pp-table td { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-4) var(--s-2) 0; border-bottom: 1px solid var(--rule); }
+.pp-table thead th { color: var(--ink-2); font-weight: 400; }
+.pp-flow { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0 0 var(--s-5); }
+.pp-flow li { background: var(--ground-2); border-radius: var(--radius); padding: var(--s-3) var(--s-4); flex: 1 1 150px; font-size: var(--step-small); }
+.pp-flow b { display: block; font-size: var(--step-body); }
+.pp-code { background: var(--ground-2); border-radius: var(--radius); padding: var(--s-4); overflow-x: auto; font-size: var(--step-small); }
+@media (max-width: 900px) {
+  .nn-wrap { grid-template-columns: minmax(0, 1fr); }
+  .nn-graph-card { position: static; }
+}
+@media (max-width: 600px) {
+  #nn-graph { min-width: 520px; }      /* a phone scrolls the picture sideways; numbers stay readable */
+}
+@media print {
+  .nn-top, .nn-bar { display: none; }
+}
+
+/* first screen: from a run to a passport, four steps down a line */
+.pipe { list-style: none; margin: 0 0 var(--s-5); padding: 0; counter-reset: pipe; display: grid; gap: 0; max-width: 34rem; }
+.pipe li { counter-increment: pipe; position: relative; padding: 0 0 var(--s-4) calc(28px + var(--s-4)); color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
+.pipe li::before { content: counter(pipe); position: absolute; left: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center;
+                   border-radius: 50%; background: var(--ground-3); color: var(--ink); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pipe li::after { content: ""; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--ground-4); }
+.pipe li:last-child { padding-bottom: 0; } .pipe li:last-child::after { display: none; }
+.pipe li:last-child::before { background: var(--light); color: var(--light-ink); }
+.pipe b { display: block; color: var(--ink); font-weight: 600; }

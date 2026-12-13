@@ -162,7 +162,10 @@ input[type=range]:disabled { cursor: not-allowed; }
 .frame .btn { min-height: 34px; padding: 0 var(--s-4); }
 
 /* ---------- capture ---------- */
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ground); border-radius: var(--radius); padding: 3px; gap: 3px; }
+.seg { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--ground); border-radius: var(--radius); padding: 3px; gap: 3px; }
+.seg button { grid-column: span 2; }                                /* three to a row; a last row of two or one fills it */
+.seg button:nth-child(3n+1):nth-last-child(2), .seg button:nth-child(3n+2):last-child { grid-column: span 3; }
+.seg button:nth-child(3n+1):last-child { grid-column: span 6; }
 .seg button { min-height: 36px; border: 0; border-radius: 1px; background: transparent; color: var(--ink-2); font-size: var(--step-small);
               cursor: pointer; transition: background-color var(--t-ui) ease, color var(--t-ui) ease, transform var(--t-press) var(--ease-out); }
 .seg button[aria-checked="true"] { background: var(--ground-3); color: var(--ink); box-shadow: inset 0 -2px 0 var(--light-mark); }
@@ -173,12 +176,11 @@ input[type=range]:disabled { cursor: not-allowed; }
 .progress .fill { height: 100%; width: 100%; background: var(--light-mark); transform-origin: left; transform: scaleX(0);
                   transition: transform 260ms var(--ease-out); }
 .progress p { margin-top: var(--s-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.result h2 { font-size: var(--step-small); font-weight: 500; color: var(--ink-2); overflow-wrap: anywhere; }
 .verdict { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--step-small); font-weight: 600;
            padding: 4px var(--s-3); border-radius: 999px; background: var(--ground); }
 #curve { width: 100%; display: block; }
 .notes { margin: 0; padding-left: 1.1em; display: grid; gap: var(--s-1); }
-.runlist { list-style: none; margin: 0; padding: 0; display: grid; }
+.runlist { list-style: none; margin: 0; padding: 0; display: grid; max-height: 17.5rem; overflow-y: auto; overscroll-behavior: contain; }
 .runlist button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-2) 0; background: none; border: 0;
                   border-top: 1px solid var(--hair); color: var(--ink); font-size: var(--step-small); text-align: left; cursor: pointer; }
 .runlist button span:first-child { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -194,6 +196,46 @@ dialog.pair::backdrop { background: rgb(0 0 0 / 0.55); }
 dialog.pair h2 { margin-top: 0; }
 dialog.pair .qr { display: block; width: 100%; max-width: 280px; margin: var(--s-3) auto; image-rendering: pixelated; }
 dialog.pair code { overflow-wrap: anywhere; }
+
+/* ---------- result band: what the shown run produced. Its own row, so the three columns above stay even ---------- */
+.results { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-4); }   /* a card alone on its row takes the row */
+.results > .group { flex: 1 1 300px; min-width: 0; }
+.results-head { flex: 1 1 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2) var(--s-4);
+                background: var(--panel); border-radius: var(--radius); padding: var(--s-4) var(--s-5); }
+.results-head h2:focus-visible { outline-offset: 6px; }
+.results-run { font-size: var(--step-small); color: var(--ink-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.results-run:empty, .results-head .verdict:empty { display: none; }
+.results-head .verdict { margin-left: auto; }
+.results-empty { flex: 1 1 18rem; }
+.results h3 { font-size: var(--step-body); font-weight: 600; letter-spacing: -0.005em; }
+.results h4 { font-size: var(--step-small); font-weight: 600; margin: var(--s-2) 0 0; }
+.results .mat-stage { max-width: 30rem; }
+
+/* ---------- passport: what five small networks, trained on the run, say about the surface ---------- */
+.passport { container-type: inline-size; }
+.pass-body { display: grid; gap: var(--s-4); }
+.pass-part { display: grid; gap: var(--s-3); align-content: start; min-width: 0; }
+@container (min-width: 620px) {                                      /* alone on a wide row: two halves side by side */
+  .pass-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-6); }
+  .pass-part h4 { margin-top: 0; }
+  .pass-btns .btn { flex: 0 1 11rem; }
+}
+.pass-finish { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.pass-finish strong { font-family: var(--font-display); font-weight: 400; font-size: 2rem; line-height: 1.05; letter-spacing: -0.01em; text-transform: capitalize; }
+.pass-scale { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.pass-scale li { height: 6px; border-radius: 1px; background: var(--ground-4); }
+.pass-scale li.under { background: var(--ink-3); }                  /* the steps below the one this surface is on */
+.pass-scale li.on { background: var(--light-mark); }
+.pass-ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--ink-2); margin-top: calc(-1 * var(--s-2)); }
+.pass-text { font-size: 1.1875rem; line-height: 1.4; text-wrap: pretty; }
+.pass-next { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pass-next th { font-weight: 500; color: var(--ink-2); text-align: right; padding: 0 0 var(--s-1); }
+.pass-next td { text-align: right; padding: 3px 0; border-top: 1px solid var(--hair); color: var(--ink); }
+.pass-next th:first-child, .pass-next td:first-child { text-align: left; }
+.pass-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.pass-btns .btn { flex: 1 1 8.5rem; min-height: 40px; padding: 0 var(--s-3); }
+.pass-btns .btn[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--light-mark); color: var(--ink); }
+.print-only { display: none; }
 
 /* ---------- sensors, run quality, session ---------- */
 .sensors { grid-column: 1 / -1; }
@@ -304,19 +346,25 @@ dialog.pair code { overflow-wrap: anywhere; }
 @media (max-width: 1240px) {
   .more-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   .app { grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); }
-  .runs { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .runs { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .runs > :first-child { grid-row: span 2; }                                  /* capture beside run quality over the run list */
   .sensors { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   .devices, .dev-table ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   /* a phone shows one section at a time; the bar at the bottom chooses it. STOP stays in the header */
-  .tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  .tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     background: var(--ground-2); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .tabbar[hidden] { display: none; }
   .tabbar button { min-height: 56px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--step-small); cursor: pointer; }
   .tabbar button[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 3px 0 var(--light-mark); }
   body[data-tab="move"] .app > section:not(#controls), body[data-tab="view"] .app > section:not(#exhibit),
-  body[data-tab="capture"] .app > section:not(#runs), body[data-tab="more"] .app > section:not(#sensors) { display: none; }
+  body[data-tab="capture"] .app > section:not(#runs), body[data-tab="result"] .app > section:not(#results),
+  body[data-tab="more"] .app > section:not(#sensors) { display: none; }
+  .tabbar button[data-new="1"]::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%;
+    background: var(--light-mark); vertical-align: 1px; }                       /* a result the Result tab has not shown yet */
+  .runlist { max-height: none; }                                               /* the page scrolls; no list inside a list */
+  .runs { grid-template-columns: minmax(0, 1fr); } .runs > :first-child { grid-row: auto; }
   body[data-tab] { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .guide { margin: var(--s-3) var(--s-3) 0; padding: var(--s-3); gap: var(--s-2) var(--s-3); }
   .steps li { padding: 0 var(--s-2) 0 0; } .steps li:not([aria-current="step"]) { font-size: 0; gap: 0; padding: 0; } .steps li:not([aria-current="step"]) .n { font-size: 0.75rem; }
@@ -391,3 +439,31 @@ dialog.pair code { overflow-wrap: anywhere; }
 #twin-strip rect.ok { fill: var(--ink-3); } #twin-strip rect.warn { fill: var(--light-mark); } #twin-strip rect.bad { fill: var(--patch-red); }
 #twin-strip .lim { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 4; }
 #twin-strip .cursor { stroke: var(--ink); stroke-width: 1.5; }
+
+/* ---- first-run tour ---- */
+.tour-offer { flex: 1 1 100%; margin: 0; font-size: var(--step-small); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.tour-on { outline: 3px solid var(--light-text); outline-offset: 4px; border-radius: var(--radius); }
+dialog.tour { position: fixed; inset: auto var(--s-5) var(--s-5) auto; margin: 0; width: min(92vw, 24rem); border: 1px solid var(--rule); border-radius: var(--radius);
+              background: var(--ground-2); color: var(--ink); padding: var(--s-5); }
+dialog.tour::backdrop { background: rgb(0 0 0 / 0.18); }      /* light: the panel being described stays readable behind it */
+dialog.tour h2 { margin: 0 0 var(--s-2); }
+dialog.tour h2:focus { outline: none; }
+dialog.tour p { margin: 0 0 var(--s-3); }
+.tour-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.tour-btns #tour-close { margin-left: auto; }
+@media (max-width: 760px) { dialog.tour { inset: auto var(--s-3) calc(var(--s-3) + 64px) var(--s-3); width: auto; } }   /* above the tab bar */
+
+/* ---------- print: the passport card alone, dark ink on white paper, whatever theme is on screen ---------- */
+@media print {
+  body > :not(main), .app > :not(#results), #results > :not(#run-pass), .pass-btns, #pass-kind { display: none !important; }
+  html, body, .app, #results, #run-pass { background: #fff !important; color: #14120f !important; }
+  body { padding: 0 !important; }
+  .app, #results { display: block; padding: 0; }
+  #run-pass { --ink: #14120f; --ink-2: #3a362f; --ink-3: #5a554c; --panel: #fff; --hair: #9a948a; --ground-4: #c9c5bd; --light-mark: #14120f;
+              padding: 0; max-width: 36rem; }
+  #run-pass .print-only { display: block; font-size: 0.8125rem; }
+  #run-pass .tiles { border: 1px solid var(--hair); }
+  .pass-next tr, .tiles div { break-inside: avoid; }
+  .pass-scale li { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@page { margin: 14mm; }

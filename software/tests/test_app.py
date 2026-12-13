@@ -582,9 +582,10 @@ def test_a_phone_gets_tabs_and_the_stop_button_stays_in_the_header():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     css = " ".join((STATIC / "app.css").read_text(encoding="utf-8").split())
     m = re.search(r'<nav class="tabbar" id="tabbar" aria-label="Sections"[^>]*>(.*?)</nav>', html, re.S)
-    assert m and re.findall(r'data-tab="(\w+)"', m.group(1)) == ["move", "view", "capture", "more"]
+    assert m and re.findall(r'data-tab="(\w+)"', m.group(1)) == ["move", "view", "capture", "result", "more"]
     assert html.index('id="stop"') < html.index('id="tabbar"')
     assert ".tabbar { display: none" in css                                       # wide screens: every panel at once, no tabs
     narrow = css[css.index("@media (max-width: 760px)"):]
     assert ".tabbar { display: grid" in narrow and 'body[data-tab="move"] .app > section:not(#controls)' in narrow
+    assert 'body[data-tab="result"] .app > section:not(#results)' in narrow       # the result band is a tab of its own
     assert "min-height: 56px" in narrow                                           # thumb-sized

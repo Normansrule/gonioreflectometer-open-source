@@ -26,3 +26,6 @@ data/sim/
 paper/build/*
 !paper/build/*.pdf
 paper/build.log
+# published BRDF files (step M48.1): research and academic use, not ours to redistribute
+data/merl/
+data/rgl/

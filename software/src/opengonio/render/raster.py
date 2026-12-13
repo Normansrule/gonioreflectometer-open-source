@@ -127,6 +127,16 @@ def render(mesh: Mesh, mat: Material, size: tuple[int, int] = (320, 320), cam_az
     base = np.asarray(mat.base_color, float)
     nl = np.clip(np.einsum("ij,ij->i", n, l), 0, None)
     lamp = ggx_world(n, l, v, base, mat.roughness, mat.metallic) * (lamp_irradiance * nl)[:, None]
+    if mat.correction:                                                        # learned on the machine's lamp: lamp term only
+        from ..fit import correction_factor
+        lz, vz = np.einsum("ij,ij->i", n, l), np.einsum("ij,ij->i", n, v)
+        lv = np.einsum("ij,ij->i", l, v)                                      # the factor needs angles only: build
+        local = lambda z, x: np.stack([x, np.zeros_like(z), z], -1)           # noqa: E731  lamp and view in a frame
+        sl = np.sqrt(np.clip(1 - lz * lz, 0, None))                           # whose +Z is the normal
+        vx = np.where(sl > 1e-6, (lv - lz * vz) / np.maximum(sl, 1e-6), 0.0)
+        wl = local(lz, sl)
+        wv = np.stack([vx, np.sqrt(np.clip(1 - vz * vz - vx * vx, 0, None)), vz], -1)
+        lamp = lamp * correction_factor(mat.correction, wl, wv)[:, None]
     nov = np.clip(np.einsum("ij,ij->i", n, v), 1e-4, 1)
     r = 2 * nov[:, None] * n - v
     f0 = 0.04 * (1 - mat.metallic) + base * mat.metallic

@@ -244,10 +244,11 @@ window.SITE = {
     "Adaptive sampling",
     "Space carving",
     "Compare with MERL / RGL data",
-    "Battery power"
+    "Battery power",
+    "Material passport"
    ],
-   "steps": 7,
-   "hours": 11.2,
+   "steps": 10,
+   "hours": 14.2,
    "cost": 0.0
   },
   {
@@ -269,8 +270,8 @@ window.SITE = {
  ],
  "plan_usd": 504.11,
  "cap_usd": 630.0,
- "steps": 163,
- "hours": 218.5,
+ "steps": 166,
+ "hours": 221.5,
  "parts": 86,
  "envelope_mm": [
   1015,
@@ -304,12 +305,12 @@ window.SITE = {
    "evidence": "blocked: driver circuit unsafe as designed, do not power"
   },
   {
-   "claim": "3D scan: visual hull",
-   "evidence": "simulated"
+   "claim": "3D scan: visual hull; photometric stereo",
+   "evidence": "simulated; photometric stereo needs the blocked LED bank"
   },
   {
-   "claim": "3D scan: photometric stereo",
-   "evidence": "simulated; needs the blocked LED bank"
+   "claim": "Material passport: finish, one sentence and the next shots, from five small neural networks",
+   "evidence": "simulated; the networks miss the design's accuracy goals and its material classifiers are not trained ([wiki](wiki/Material-passport.md))"
   },
   {
    "claim": "24 V wall adapter, 3 A: 1.3 A peak draw",

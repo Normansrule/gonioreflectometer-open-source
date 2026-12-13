@@ -120,31 +120,32 @@ def run(cfg: Machine, measure: Callable[[list[tuple[Node, dict[str, float]]]], l
     return {"values": values, "poses": poses, "passes": passes, "no_value": no_value, "shots": sum(p["shots"] for p in passes)}
 
 
-def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, finest: float = 7.5, ratio: float = 0.2,
-            spectral=None, warmup_s: float | None = None, exposure_ms: float | None = None, overwrite: bool = False,
-            simulated: bool = False, max_theta: float = 75.0, sleep=None, stopped=None, on_pass=None) -> dict:
-    """Run the adaptive passes on the machine. Each pass is an ordinary run (out/pass0, out/pass1 ...: its own lamp
-    warm-up, reference shots and `verify`); out/curve.csv holds every pass for `opengonio fit`, out/adaptive.json
-    what was done. The value compared is the BRDF in 1/sr, or the linear signal when there is no white reference.
-    `sleep` and `stopped` go to every pass (station.run_plan); on_pass(index, step, shots) is called before each pass.
-    A run that ends early still gets its adaptive.json (status aborted or error, the passes started), then re-raises."""
+def capture_passes(cfg: Machine, g, cam, out: Path, save, cal, drive, plan: str, base: dict, label,
+                   spectral=None, warmup_s: float | None = None, exposure_ms: float | None = None, overwrite: bool = False,
+                   sleep=None, stopped=None, on_pass=None) -> tuple[dict, list[str], list[dict]]:
+    """A plan that decides its shots as it goes (adaptive.py, active.py), run on the machine.
+
+    drive(measure) is the plan's own loop; measure(items) runs one pass and returns one value per (node, pose) item.
+    Each pass is an ordinary run (out/pass0, out/pass1 ...: its own lamp warm-up, reference shots and `verify`);
+    out/curve.csv holds every pass for `opengonio fit`. The value is the BRDF in 1/sr, or the linear signal when
+    there is no white reference. label(k) names pass k in the record (a spacing, a round). A run that ends early
+    gets out/<plan>.json (status aborted or error, the passes started), then the error is raised again.
+    Returns (what drive returned, the pass folders, what was started)."""
     from ..runrecord import make_run_dir, write_json_atomic
     from ..station import run_plan
     from ..verify import curve
-    from .hemisphere import isotropic
     out = make_run_dir(out, overwrite=overwrite)
     folders, head, merged, started = [], None, [], []
     extra = {k: v for k, v in (("sleep", sleep), ("stopped", stopped)) if v is not None}
-    base = {"plan": "adaptive", "start": start, "finest": finest, "ratio": ratio, "simulated": simulated}
 
     def measure(items):
         nonlocal head
         name = f"pass{len(folders)}"
-        step = start / 2 ** len(folders)
-        started.append({"step": step, "shots": len(items), "folder": name})
+        tag = label(len(folders))
+        started.append({**tag, "shots": len(items), "folder": name})
         if on_pass:
-            on_pass(len(folders), step, len(items))
-        d = run_plan(g, cam, [pose for _, pose in items], out / name, save, f"adaptive_{name}", spectral=spectral,
+            on_pass(len(folders), next(iter(tag.values())), len(items))
+        d = run_plan(g, cam, [pose for _, pose in items], out / name, save, f"{plan}_{name}", spectral=spectral,
                      light="white", cal=cal, reference=True, warmup_s=warmup_s, exposure_ms=exposure_ms, **extra)
         curve(d, cfg, cal=cal)
         folders.append(name)
@@ -162,12 +163,12 @@ def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, fin
                 merged.append(r)
         return got
     try:
-        res = run(cfg, measure, start=start, finest=finest, ratio=ratio, max_theta=max_theta)
+        res = drive(measure)
     except BaseException as exc:
         from ..gantry.hub import SafetyInterrupt
         halted = isinstance(exc, (SafetyInterrupt, KeyboardInterrupt)) or bool(stopped and stopped())   # STOP can land mid-move
-        write_json_atomic(out / "adaptive.json", {**base, "status": "aborted" if halted else "error",
-                                                  "error": str(exc), "passes": started, "shots": len(merged)})
+        write_json_atomic(out / f"{plan}.json", {**base, "status": "aborted" if halted else "error",
+                                                 "error": str(exc), "passes": started, "shots": len(merged)})
         raise
     with open(out / "curve.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -177,6 +178,21 @@ def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, fin
             w.writerow([*r[:i], n, *r[i + 1:]])
     if (out / folders[0] / "curve.json").is_file():                      # provenance of the values: the first pass's
         shutil.copyfile(out / folders[0] / "curve.json", out / "curve.json")
+    return res, folders, started
+
+
+def capture(cfg: Machine, g, cam, out: Path, save, cal, start: float = 30.0, finest: float = 7.5, ratio: float = 0.2,
+            spectral=None, warmup_s: float | None = None, exposure_ms: float | None = None, overwrite: bool = False,
+            simulated: bool = False, max_theta: float = 75.0, sleep=None, stopped=None, on_pass=None) -> dict:
+    """Run the adaptive passes on the machine (capture_passes above); out/adaptive.json records what was done.
+    `sleep` and `stopped` go to every pass (station.run_plan); on_pass(index, step, shots) is called before each pass."""
+    from ..runrecord import write_json_atomic
+    from .hemisphere import isotropic
+    out = Path(out)
+    base = {"plan": "adaptive", "start": start, "finest": finest, "ratio": ratio, "simulated": simulated}
+    res, folders, _ = capture_passes(cfg, g, cam, out, save, cal, lambda measure: run(cfg, measure, start=start, finest=finest, ratio=ratio, max_theta=max_theta),
+                                     "adaptive", base, lambda k: {"step": start / 2 ** k}, spectral=spectral, warmup_s=warmup_s,
+                                     exposure_ms=exposure_ms, overwrite=overwrite, sleep=sleep, stopped=stopped, on_pass=on_pass)
     info = {**base, "status": "finished",
             "passes": [{"step": p["step"], "shots": p["shots"], "folder": f} for p, f in zip(res["passes"], folders)],
             "shots": res["shots"], "no_value": len(res["no_value"]),

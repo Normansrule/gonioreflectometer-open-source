@@ -69,7 +69,7 @@ code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 
 .stage.touched .hint { opacity: 0; }
 .render-note { position: absolute; left: 42%; right: var(--margin); bottom: var(--s-5); font-size: 0.8125rem; color: var(--ink-2); pointer-events: none; text-align: center; text-wrap: balance; }
 .next { position: absolute; left: var(--margin); bottom: var(--s-5); z-index: 2; font-size: var(--step-small); color: var(--ink-2); text-decoration: none;
-        display: inline-flex; gap: var(--s-2); align-items: center; }
+        display: inline-flex; gap: var(--s-2); align-items: center; min-height: 24px; }
 .next span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) { .next span { animation: nudge 2.4s var(--ease-in-out) infinite; } }
 @keyframes nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(4px); } }
@@ -260,6 +260,20 @@ figcaption { margin-top: var(--s-3); font-size: var(--step-small); color: var(--
 .p-t { grid-column: span 4; } .p-t .btn { align-self: flex-start; } .p-t > p:last-child { margin-top: auto; }
 @media (max-width: 1000px) { .p-t { grid-column: span 6; } }
 @media (max-width: 640px) { .p-t { grid-column: 1 / -1; } }
+/* a seventh panel would stand alone on its row: it takes the row, words on the left, the six finish steps on the right */
+.p-w { grid-column: 1 / -1; }
+.p-w > p:last-child { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.finish-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.finish-steps li { border-top: 6px solid color-mix(in srgb, var(--light-mark) calc(var(--k) * 18% + 10%), var(--ground-4)); padding-top: var(--s-2);
+                   font-size: 0.8125rem; line-height: 1.25; color: var(--ink-2); }
+.finish-steps li:nth-child(1) { --k: 0; } .finish-steps li:nth-child(2) { --k: 1; } .finish-steps li:nth-child(3) { --k: 2; }
+.finish-steps li:nth-child(4) { --k: 3; } .finish-steps li:nth-child(5) { --k: 4; } .finish-steps li:nth-child(6) { --k: 5; }
+@media (min-width: 900px) {
+  .p-w { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: var(--s-7); align-items: start; }
+  .p-w > * { grid-column: 1; }
+  .p-w > .finish-steps { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+}
+@media (max-width: 600px) { .finish-steps li { font-size: 0.75rem; } }
 .p-a { grid-column: span 7; } .p-b { grid-column: span 5; } .p-c { grid-column: span 4; } .p-d { grid-column: span 8; }
 @media (max-width: 1000px) { .p-a, .p-b, .p-c, .p-d { grid-column: 1 / -1; } }
 .trio { width: 100%; border-collapse: collapse; margin-top: auto; font-variant-numeric: tabular-nums; }

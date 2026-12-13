@@ -107,7 +107,8 @@
     let material = null;
     const mj = doc.materials && doc.materials[0], pbr = mj && mj.pbrMetallicRoughness;
     if (pbr) material = { base: (pbr.baseColorFactor || [1, 1, 1]).slice(0, 3), rough: pbr.roughnessFactor ?? 1, metal: pbr.metallicFactor ?? 1,
-      name: mj.name || "file material", notes: (mj.extras && mj.extras.opengonio && mj.extras.opengonio.notes) || [] };
+      name: mj.name || "file material", notes: (mj.extras && mj.extras.opengonio && mj.extras.opengonio.notes) || [],
+      corr: usedCorr(mj.extras && mj.extras.opengonio && mj.extras.opengonio.correction) };
     const tex = pbr && pbr.baseColorTexture, img = tex && doc.textures && doc.images && doc.images[(doc.textures[tex.index] || {}).source];
     if (img && img.bufferView != null && mesh.uvs) {               // the colour picture (opengonio scan texture, Blender, ...)
       const v = doc.bufferViews[img.bufferView], at = binOff + (v.byteOffset || 0);
@@ -178,7 +179,8 @@
       meshes: [{ name: mesh.name || "mesh", primitives: [{ attributes: { POSITION: 0, NORMAL: 1 }, indices: 2, material: 0, mode: 4 }] }],
       materials: [{ name: mat.name || "opengonio_material", doubleSided: false,
         pbrMetallicRoughness: { baseColorFactor: [...mat.base.map(Number), 1], metallicFactor: +mat.metal, roughnessFactor: +mat.rough },
-        extras: { opengonio: { source: mat.source || "viewer", notes: mat.notes || [], model: "Lambert + GGX, metallic-roughness, F0 dielectric 0.04" } } }],
+        extras: { opengonio: { source: mat.source || "viewer", notes: mat.notes || [], model: "Lambert + GGX, metallic-roughness, F0 dielectric 0.04",
+          ...(usedCorr(mat.corr) ? { correction: mat.corr } : {}) } } }],
       accessors: [{ bufferView: 0, componentType: 5126, count: pos.length / 3, type: "VEC3", min: mn, max: mx },
         { bufferView: 1, componentType: 5126, count: nrm.length / 3, type: "VEC3" }, { bufferView: 2, componentType: 5125, count: idx.length, type: "SCALAR" }],
       bufferViews: views, buffers: [{ byteLength: off }] };
@@ -197,6 +199,41 @@
     let o = 20 + js.length + jpad; dv.setUint32(o, off, true); dv.setUint32(o + 4, 0x004E4942, true); o += 8;
     blobs.forEach((b, k) => out.set(b, o + views[k].byteOffset));
     return out;
+  }
+
+/* The learned correction (opengonio/fit.py: learn_correction, _basis): a factor on the lamp light, from 12 terms of the
+     half angle and the difference angle. One GLSL text for this viewer (WebGL 2) and the trainer (WebGL 1). */
+  const CORR_GLSL = `uniform float uCorr[12]; uniform vec4 uCorrRng; uniform vec2 uCorrClamp; uniform float uCorrOn;
+float corrFactor(vec3 n, vec3 l, vec3 v) {
+  if (uCorrOn < 0.5) return 1.0;
+  vec3 h = normalize(l + v);
+  float th = acos(clamp(dot(n, h), -1.0, 1.0)), td = acos(clamp(dot(l, h), -1.0, 1.0));
+  float u = sqrt(clamp(th, uCorrRng.x, uCorrRng.y) / 1.5707963), w = clamp(td, uCorrRng.z, uCorrRng.w) / 1.5707963;
+  float s = 0.0, pu = 1.0;
+  for (int i = 0; i < 4; i++) { float pw = 1.0; for (int j = 0; j < 3; j++) { s += uCorr[i * 3 + j] * pu * pw; pw *= w; } pu *= u; }
+  return clamp(exp(s), uCorrClamp.x, uCorrClamp.y);
+}
+`;
+  const usedCorr = c => (c && c.used && Array.isArray(c.coef) && c.coef.length === 12 && c.range_deg) ? c : null;
+  /** What the shader needs: { on, coef[12], rng [half lo, half hi, difference lo, difference hi] in radians, clamp }. */
+  function corrUniforms(corr) {
+    const c = usedCorr(corr), r = Math.PI / 180;
+    if (!c) return { on: 0, coef: new Array(12).fill(0), rng: [0, 1, 0, 1], clamp: [1, 1] };
+    return { on: 1, coef: c.coef.map(Number), rng: [...c.range_deg.half_angle, ...c.range_deg.difference_angle].map(x => x * r), clamp: (c.clamp || [0.25, 4]).map(Number) };
+  }
+  /** The same number the shader computes (and fit.py's correction_factor): n, l, v unit vectors. */
+  function correctionFactor(corr, n, l, v) {
+    const q = corrUniforms(corr); if (!q.on) return 1;
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cl = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+    let h = [l[0] + v[0], l[1] + v[1], l[2] + v[2]]; const hn = Math.hypot(...h) || 1e-12; h = h.map(x => x / hn);
+    const th = Math.acos(cl(dot(n, h), -1, 1)), td = Math.acos(cl(dot(l, h), -1, 1));
+    const u = Math.sqrt(cl(th, q.rng[0], q.rng[1]) / (Math.PI / 2)), w = cl(td, q.rng[2], q.rng[3]) / (Math.PI / 2);
+    let sum = 0; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) sum += q.coef[i * 3 + j] * u ** i * w ** j;
+    return cl(Math.exp(sum), q.clamp[0], q.clamp[1]);
+  }
+  function setCorr(gl, loc, corr) {             /* loc: name -> uniform location */
+    const q = corrUniforms(corr); gl.uniform1f(loc("uCorrOn"), q.on);
+    if (q.on) { gl.uniform1fv(loc("uCorr[0]"), new Float32Array(q.coef)); gl.uniform4fv(loc("uCorrRng"), q.rng); gl.uniform2fv(loc("uCorrClamp"), q.clamp); }
   }
 
   function engines(m) {
@@ -225,7 +262,7 @@ const vec3 BOX = vec3(1.0, 0.97, 0.92), SIDE = vec3(-0.5717, -0.7146, 0.4033);  
 vec3 grad(vec3 d) { return mix(vec3(0.10, 0.09, 0.08), vec3(0.32, 0.34, 0.38), clamp(0.5 + 0.5 * d.z, 0.0, 1.0)); }
 vec3 skyRad(vec3 d) { return grad(d) + BOX * (2.4 * smoothstep(0.86, 0.9, d.z) + 1.4 * smoothstep(0.93, 0.96, dot(d, SIDE))); }
 vec3 skyIrr(vec3 n) { return grad(n) + BOX * (0.3 * pow(max(n.z, 0.0), 2.0) + 0.1 * pow(max(dot(n, SIDE), 0.0), 2.0)); }
-vec3 brdf(vec3 n, vec3 l, vec3 v) {                      // fit.py's ggx(), world space
+${CORR_GLSL}vec3 brdf(vec3 n, vec3 l, vec3 v) {                      // fit.py's ggx(), world space
   float ci = dot(n, l), co = dot(n, v);
   if (ci <= 0.0 || co <= 0.0) return vec3(0.0);
   vec3 h = normalize(l + v); float a = max(uRough * uRough, 1e-4), a2 = a * a, ch = dot(n, h);
@@ -251,7 +288,7 @@ void main() {
   vec3 n = normalize(vNrm), v = normalize(uEye - vPos);
   if (dot(n, v) < 0.0) n = normalize(n - 2.0 * dot(n, v) * v);
   float nl = max(dot(n, uL), 0.0), nv = clamp(dot(n, v), 1e-4, 1.0);
-  vec3 lamp = brdf(n, uL, v) * uE * nl * shade();
+  vec3 lamp = brdf(n, uL, v) * corrFactor(n, uL, v) * uE * nl * shade();   // the correction: lamp light only, as raster.py
   vec3 f0 = mix(vec3(0.04), base, uMetal); vec2 ab = envBRDF(uRough, nv); vec3 sp = f0 * ab.x + ab.y;
   vec3 r = 2.0 * nv * n - v;
   vec3 amb = (1.0 - uMetal) * base * skyIrr(n) * (1.0 - sp) + mix(skyRad(r), skyIrr(n), uRough) * sp;
@@ -378,10 +415,12 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, smTex); gl.uniform1i(u.uShadow, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, white); gl.uniform1i(u.uTex, 1);
       if (S.ground) {
+        setCorr(gl, k => u[k], null);
         gl.uniform1i(u.uGround, 1); gl.uniform3fv(u.uBase, [0.18, 0.18, 0.18]); gl.uniform1f(u.uRough, 0.85); gl.uniform1f(u.uMetal, 0);
         gl.depthMask(false); gl.bindVertexArray(ground.vao); gl.drawElements(gl.TRIANGLES, ground.n, gl.UNSIGNED_INT, 0); gl.depthMask(true);
       }
       gl.uniform1i(u.uGround, 0); gl.uniform3fv(u.uBase, mat.base); gl.uniform1f(u.uRough, mat.rough); gl.uniform1f(u.uMetal, mat.metal);
+      setCorr(gl, k => u[k], mat.corr);
       if (tex) gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(geo.vao); gl.drawElements(gl.TRIANGLES, geo.n, gl.UNSIGNED_INT, 0);   // no culling: files from other tools may wind either way
@@ -438,13 +477,13 @@ void main() { vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard; o = v
     }
     return {
       state: S, set, setMesh, setDirs,
-      setMaterial(m) { mat = { ...mat, ...m, base: (m.base || mat.base).map(Number) }; dirty = true; },
+      setMaterial(m) { mat = { ...mat, ...m, base: (m.base || mat.base).map(Number), corr: usedCorr(m.corr) }; dirty = true; },   /* a correction belongs to one fit: never carried over */
       material: () => mat, mesh: () => mesh, picture: () => texInfo,
       png: () => canvas.toDataURL("image/png"),
       destroy() { cancelAnimationFrame(raf); },
     };
   }
 
-  window.OGRender = { create, sphere, shaderBall, parseGLB, parsePLY, glb, engines, computeNormals,
+  window.OGRender = { create, sphere, shaderBall, parseGLB, parsePLY, glb, engines, computeNormals, CORR_GLSL, corrUniforms, correctionFactor, setCorr,
     webgl2: () => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } } };
 })();

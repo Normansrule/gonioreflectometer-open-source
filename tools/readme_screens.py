@@ -2,8 +2,10 @@
 """docs/assets/screens/: README screenshots of the website and the control app, and two looping animations
 (hero.webp: the lamp going round the samples; rig.webp: the four axes in turn).
 
-    python tools/readme_screens.py [--animations]   (needs playwright + Chromium; starts its own servers; nothing is published)
+    python tools/readme_screens.py [--animations | --app]   (needs playwright; starts its own servers; nothing is published)
 
+--animations: only the two looping pictures. --app: only the control app's pictures. It uses Chrome if it is installed
+(google-chrome, chromium), else the browser `playwright install chromium` fetches.
 The app runs on the simulated machine only. Run by hand after a visual change; the images are committed.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
@@ -115,9 +117,11 @@ def site(p, base: str) -> None:
 
 
 def app(p) -> None:
+    """The control app on the simulated machine. app-dark.jpg (README) is the whole page after an active run with its
+    passport made; app-light.jpg (Inside page) and app-phone.jpg are the first screen; app-connect.jpg is the start."""
     with tempfile.TemporaryDirectory() as data:
         port = 8797
-        proc = subprocess.Popen([sys.executable, "-m", "opengonio.cli", "app", "--sim", "mirror", "--no-browser",
+        proc = subprocess.Popen([sys.executable, "-m", "opengonio.cli", "app", "--sim", "plastic", "--no-browser",
                                  "--port", str(port), "--data", data], cwd=ROOT / "software",
                                 env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "software" / "src")})
         try:
@@ -132,16 +136,17 @@ def app(p) -> None:
                                       ("dark", 390, 844, "app-phone.jpg")):
                 pg = p.new_page(viewport={"width": w, "height": h}, color_scheme=theme, device_scale_factor=2 if w < 500 else 1)
                 pg.goto(base + "/"); pg.wait_for_timeout(700)
+                pg.evaluate("localStorage.setItem('opengonio-tour', 'seen')"); pg.reload(); pg.wait_for_timeout(900)   # no tour offer in the picture
                 if name == "app-dark.jpg":
-                    pg.click("#home"); pg.wait_for_timeout(600)
-                    pg.click('[data-light="white"]'); pg.wait_for_timeout(300)
-                    pg.click("#move"); pg.wait_for_timeout(500)
-                    pg.click("#run"); pg.wait_for_timeout(2500)
-                    pg.click('[data-light="white"]'); pg.wait_for_timeout(300)
+                    pg.click("#home"); pg.wait_for_function("() => document.getElementById('run').textContent === 'Run capture'")   # a function: the app's policy forbids evaluating text
+                    pg.click('[data-plan="active"]'); pg.click("#run")
+                    pg.wait_for_function("() => /finished/.test(document.getElementById('progress-text').textContent)", timeout=120000)
+                    pg.click("#pass-make"); pg.wait_for_selector("#pass-body:not([hidden])", timeout=120000)
+                    pg.click('[data-light="white"]'); pg.wait_for_timeout(300)      # a capture leaves the lamp off: on again for the top view
                     pg.fill("#n-M4", "120"); pg.dispatch_event("#n-M4", "change"); pg.click("#specular"); pg.wait_for_timeout(300)
-                    pg.click("#move"); pg.wait_for_timeout(1200); pg.click("#grab"); pg.wait_for_timeout(500)
-                    pg.click("#spec-read"); pg.wait_for_timeout(500)
-                    pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(400)   # the clicks scrolled the console
+                    pg.click("#move"); pg.wait_for_timeout(1200); pg.click("#grab"); pg.wait_for_timeout(800)
+                    tall = pg.evaluate("document.documentElement.scrollHeight")      # one tall window, so the fixed header stays at the top
+                    pg.set_viewport_size({"width": w, "height": int(tall)}); pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(1500)
                 jpg(pg.screenshot(), name, width=w * (2 if w < 500 else 1))
                 pg.close()
             pg = p.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
@@ -156,12 +161,15 @@ def app(p) -> None:
 def main() -> int:
     from playwright.sync_api import sync_playwright
     OUT.mkdir(parents=True, exist_ok=True)
+    import shutil
+    chrome = shutil.which("google-chrome") or shutil.which("chromium")
     with sync_playwright() as p:
-        b = p.chromium.launch(args=ARGS)
-        base = serve_docs()
-        animations(b, base)
-        if "--animations" not in sys.argv:
-            site(b, base)
+        b = p.chromium.launch(executable_path=chrome, args=ARGS) if chrome else p.chromium.launch(args=ARGS)
+        if "--app" not in sys.argv:
+            base = serve_docs()
+            animations(b, base)
+            if "--animations" not in sys.argv:
+                site(b, base)
         if "--animations" not in sys.argv:
             app(b)
         b.close()

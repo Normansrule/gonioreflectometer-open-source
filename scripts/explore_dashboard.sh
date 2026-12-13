@@ -28,6 +28,20 @@ s = re.sub(r'\s*<link\s+href="https://fonts\.googleapis\.com[^>]*/>', "", s, fla
 s = s.replace("<title>Understand Anything</title>", "<title>OpenGonio project map</title>\n    <meta name=\"description\" "
               "content=\"The OpenGonio project as a clickable map: big ideas, build stages, firmware, software, tools and "
               "docs, with a guided tour in plain words. Drawn with Understand-Anything (MIT).\">")
+ADD = """<!-- opengonio additions -->
+    <a class="og-back" href="../">&larr; OpenGonio site</a>
+    <style>
+      .og-back { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2147483000; padding: 8px 14px; min-height: 24px;
+                 font: 13px/1.2 system-ui, sans-serif; color: #f2efe8; background: #1c1b19; border: 1px solid #5a554c; border-radius: 4px; text-decoration: none; }
+      @media (max-width: 760px) { .og-back { left: auto; right: 12px; bottom: auto; top: 66px; transform: none; } }
+      .og-back:hover { border-color: #d4a574; }
+      .og-back:focus-visible { outline: 2px solid #d4a574; outline-offset: 2px; }
+      /* readable sizes: the dashboard's smallest text is 10 px and some of its buttons are 19 px high */
+      [class*="text-[10px]"], [class*="text-[11px]"] { font-size: 12px !important; }
+      button, [role="button"] { min-height: 24px; min-width: 24px; }
+    </style>
+    <!-- /opengonio additions -->"""
+s = s.replace("  </body>", "    " + ADD + "\n  </body>")          # the way home and readable sizes: kept through a rebuild
 open(sys.argv[2], "w", encoding="utf-8").write(s)
 PY
 rm -rf "$WORK"

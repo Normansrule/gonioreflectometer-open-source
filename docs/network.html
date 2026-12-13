@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGonio: the material passport and a neural network you can follow by hand</title>
+<meta name="description" content="How small neural networks turn a gonioreflectometer run into a material passport, and every step of the mathematics with real numbers: inputs, weights, biases, activation functions, hidden layers, output, error, backpropagation, gradient descent and stochastic gradient descent.">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="manifest" href="site.webmanifest" data-offline="sw.js">
+<link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="og/og.css">
+<link rel="stylesheet" href="og/nav.css">
+<script src="og/og.js"></script>
+<script src="og/nav.js" defer></script>
+<link rel="stylesheet" href="og/lab.css">
+<link rel="stylesheet" href="og/network.css">
+<script defer src="og/nn-math.js"></script>
+<script defer src="og/nn-page.js"></script>
+</head>
+<body>
+<a class="skip btn btn-light" href="#main">Skip to the content</a>
+<!-- sitenav -->
+<header class="bar">
+ <a class="mark display" href="./">OpenGonio</a>
+ <nav class="sn" aria-label="Site">
+  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="network.html" aria-current="page">Neural network, step by step</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary>Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div></details>
+  <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
+  <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
+ </nav>
+ <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
+</header>
+<!-- /sitenav -->
+<nav class="onpage" aria-label="On this page"><a href="#learn">The maths, step by step</a><a href="#passport">Material passport</a><a href="#loop">Measuring where it matters</a><a href="#use">Commands</a><a href="#limits">Limits</a></nav>
+<main id="main">
+<section class="intro">
+ <div>
+  <h1 class="display">A neural network you can follow by hand</h1>
+  <p class="lead">The machine measures how a surface reflects light. Small neural networks turn those numbers into a model, a finish, a sentence and a plan for the next shots. This page shows every calculation inside one of them, with real numbers.</p>
+ </div>
+ <div>
+  <ol class="pipe" aria-label="From a run to a passport, in four steps">
+   <li><b>A run</b> Angles of lamp and camera, and how bright the surface looked at each.</li>
+   <li><b>Five small networks</b> Each learns the run from a different draw of its rows.</li>
+   <li><b>A model, and its doubt</b> Their average predicts any direction; where they disagree, the run is thin.</li>
+   <li><b>A passport</b> A finish, one sentence, a card to print, and the shots worth taking next.</li>
+  </ol>
+  <p class="note">Status: design and simulation. Simulated surface, no measurement. The networks are written from scratch (NumPy, no machine-learning library); the parts that need published tables to train are not trained yet.</p>
+ </div>
+</section>
+
+<section id="learn">
+ <h2>The maths, step by step</h2>
+ <p class="sub">One sample travels forward through a small network (3 inputs, 4 and 3 hidden neurons, 1 output), the error travels back, and the weights move. Twelve steps; each shows the formula and then the same formula with this sample's numbers. Nothing is skipped. The networks the software uses are the same, only wider (8 and 6 hidden neurons).</p>
+ <div class="nn-top" data-ui>
+  <label>Activation function <select id="nn-activation"><option value="tanh" selected>tanh</option><option value="sigmoid">sigmoid</option><option value="relu">ReLU</option><option value="leaky_relu">leaky ReLU</option></select></label>
+  <label>Learning rate <input id="nn-rate" type="number" min="0.001" max="1" step="0.01" value="0.1" inputmode="decimal"></label>
+  <button class="btn" type="button" id="nn-sample">Next sample</button>
+  <button class="btn" type="button" id="nn-new">New random weights</button>
+ </div>
+ <div class="nn-wrap">
+  <div class="card nn-graph-card">
+   <div class="scrollx nn-scroll" role="region" aria-label="Picture of the network (scrolls sideways on a narrow screen)"><svg id="nn-graph" viewBox="0 0 700 470" role="img" aria-label="The network: inputs on the left, two hidden layers, one output; lines are weights"></svg></div>
+   <p class="nn-small">Circles: neurons with their current value. Squares marked 1: the constant input of the bias weights. Lines: weights, green positive, red negative, thicker = larger. During the backward pass the circles show the error signal δ.</p>
+   <div class="nn-bar" data-ui>
+    <button class="btn" type="button" id="nn-prev">Back</button>
+    <div class="nn-steps" id="nn-steps" role="group" aria-label="Step"></div>
+    <button class="btn btn-light" type="button" id="nn-next">Next</button>
+   </div>
+   <p class="status" id="nn-status" role="status">Loading the page's script.</p>
+  </div>
+  <div class="card nn-panel" role="region" aria-labelledby="nn-title">
+   <h3 id="nn-title">1 · The question</h3>
+   <div id="nn-body"><p>This walk-through needs JavaScript. The same mathematics is in the wiki page “Material passport”.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="passport">
+ <h2>Material passport</h2>
+ <p class="sub">A run of the machine is a list of direction pairs with a reflectance each. The passport is what a person or a program can use: a model that answers for any direction, how sure it is, a finish level, rendering parameters, one sentence in plain words, and the change since the last scan of the same object.</p>
+ <ol class="pp-flow">
+  <li><b>0 · Encode</b>direction pair → three angles; logarithm of the reflectance</li>
+  <li><b>1 · Five networks</b>their mean is the model, their spread the uncertainty</li>
+  <li><b>2 · Next view</b>measure where the five disagree; repeat</li>
+  <li><b>3 · Lobes</b>each direction: diffuse, transition or highlight</li>
+  <li><b>4 · Material</b>finish, metallic, substance</li>
+  <li><b>5 · Parameters</b>roughness and the like, for rendering</li>
+  <li><b>6 · Sentence</b>today: “Satin surface (colour not measured; substance not classified).” With colour rows and a trained stage 4: “Glossy royal blue plastic, like a phone case.”</li>
+  <li><b>7 · Passport</b>files, export, change over time</li>
+ </ol>
+ <div class="dv-table" role="region" aria-label="What is built (scrolls sideways)"><table class="pp-table">
+  <caption class="sr-only">Stages of the material passport and their state</caption>
+  <thead><tr><th>Stage</th><th>State</th><th>Where the result comes from today</th></tr></thead>
+  <tbody>
+   <tr><th>0, 1 · Encoding and the five networks</th><td>Built, tested</td><td>Networks [3, 8, 6, outputs], tanh, trained on the run with early stopping</td></tr>
+   <tr><th>2 · Next-view planner</th><td>Built; chooses the shots of a capture (the Active plan). Simulated machine only</td><td>Reachable poses of the machine, spread × highlight weight − travel</td></tr>
+   <tr><th>3 · Lobe classifier</th><td>Not trained</td><td>The percentile rule that defines its labels</td></tr>
+   <tr><th>4 · Material classifier</th><td>Not trained</td><td>Finish: a rule on the share of light in the brightest 1 % of directions. Metallic: the model fit. Substance: empty</td></tr>
+   <tr><th>5 · Parameter networks</th><td>Not trained</td><td>The project's existing model fit (roughness, metallic, base)</td></tr>
+   <tr><th>6 · Sentence</th><td>Built</td><td>Fixed rules; 30 named colours</td></tr>
+   <tr><th>7 · Passport</th><td>Partly</td><td>passport.json, description.txt, a printable card, material.gltf with Unity and Unreal values, change between two passports. In the control app: made, read aloud, printed. No audio file, no QR code, no library</td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">Stages 3 to 5 learn from the 100 materials of the MERL database, which each user downloads; the files are not part of this repository. The network code for them (softmax and sigmoid outputs, cross-entropy) is written and checked against finite differences.</p>
+</section>
+
+<section id="loop">
+ <h2>Measuring where it matters</h2>
+ <p class="sub">A fixed grid spends most shots where the surface does nothing. The loop asks the five networks instead: where they disagree, the run has not pinned the answer down, so the next 16 shots go there. One simulated surface (satin plastic), one random seed, scored against the surface itself on a standard grid of directions within 75° of the normal:</p>
+ <div class="dv-table" role="region" aria-label="Simulated loop against a fixed plan (scrolls sideways)"><table class="pp-table">
+  <caption class="sr-only">Agreement with the simulated surface, loop against evenly spread shots</caption>
+  <thead><tr><th>Shots</th><th>Loop: R² of log reflectance</th><th>Evenly spread shots: R²</th></tr></thead>
+  <tbody>
+   <tr><th>32</th><td>0.46</td><td>0.23</td></tr>
+   <tr><th>64</th><td>0.93</td><td>0.25</td></tr>
+   <tr><th>128</th><td>0.92</td><td>0.68</td></tr>
+   <tr><th>192</th><td>0.96</td><td>0.80</td></tr>
+   <tr><th>256</th><td>0.90</td><td>0.77</td></tr>
+  </tbody>
+ </table></div>
+ <ul>
+  <li>R² = 1 would be perfect agreement. The design's goal is 0.99; these runs do not reach it.</li>
+  <li>The loop's first 32 shots already include 12 near the mirror direction; the evenly spread plan has almost none. Part of the gap is that choice, not the loop.</li>
+  <li>The values jump from round to round: a handful of directions carry nearly all of the error.</li>
+  <li>Simulated surface and simulated noise. Reproduce: <code>opengonio passport simulate --surface 0.3 0.45 0 --budget 256</code>.</li>
+ </ul>
+</section>
+
+<section id="use">
+ <h2>Commands</h2>
+ <pre class="pp-code" tabindex="0"><code>opengonio --sim plastic --all-axes capture active --budget 96 --out data/sim/plastic_active   # no hardware: the networks choose the shots
+opengonio passport make data/sim/plastic_active     # five networks on the run -> data/sim/plastic_active/passport/
+opengonio passport diff data/chip-jan data/chip-mar # the same object at two dates: gloss, roughness, finish, colour
+opengonio passport simulate                         # the measuring loop on a simulated surface</code></pre>
+ <p class="sub">The passport folder holds <code>passport.json</code> (every result with what it rests on), <code>card.html</code> (one page to print or save as PDF), <code>description.txt</code> and the five networks as text files a person can read; with a white reference also <code>material.gltf</code> and the values for Unity and Unreal. In the <a href="app/">control app</a>: run the Active plan, then Make passport under Result.</p>
+</section>
+
+<section id="limits">
+ <h2>Limits</h2>
+ <ul>
+  <li>No measurement yet: every number on this page comes from simulated surfaces.</li>
+  <li>The machine's camera gives one channel. Colour names need a run with red, green and blue values.</li>
+  <li>A highlight narrower than the spacing of the candidate directions (7.5°) is under-read; the finish then reads low. The passport reports how many rows lie near the mirror direction.</li>
+  <li>The highlight's width is given only when the run has 8 shots within 5° of the mirror direction and one of them inside half the width. Without that the networks drew a 2.3° highlight as 7° wide, and a 3.3° one as 0.3°.</li>
+  <li>Without a white reference the finish and the sentence still come; levels, roughness and the glTF file do not.</li>
+  <li>The finish bounds and the change limits are design values, not tuned on data.</li>
+  <li>Surfaces that look different when turned under the light (brushed metal) are out of scope: the three angles assume they do not.</li>
+ </ul>
+</section>
+</main>
+<footer class="site-foot">
+ <!-- sitefoot -->
+ <p class="next-row"><a class="next-page" href="inside.html">Next: Inside the project <span aria-hidden="true">→</span></a></p>
+ <nav class="sitemap" aria-label="All pages"><div><b>Learn</b><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="network.html" aria-current="page">Neural network, step by step</a><a href="inside.html">Inside the project</a></div><div><b>Build</b><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div><div><b>Use</b><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div><div><b>Project</b><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></nav>
+<!-- /sitefoot -->
+ <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span><span>Simulation and theory: no measured data.</span></p>
+</footer>
+</body>
+</html>

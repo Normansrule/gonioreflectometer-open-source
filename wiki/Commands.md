@@ -42,17 +42,25 @@ opengonio capture linearity && opengonio calibrate linearity data/linearity  # c
 opengonio capture white     && opengonio calibrate white data/white          # PTFE at 45:0 -> absolute units
 opengonio capture inplane --step 10 --out data/paper && opengonio curve data/paper   # brdf_per_sr column
 opengonio fit data/paper                     # base colour, roughness, metallic -> fit.json (+ Blender/Unreal/Unity values), fit.svg
+opengonio compare data/paper data/merl/material.binary   # the same fit on a published MERL file, read at this run's angles -> published.json, published.svg
+opengonio compare data/paper data/rgl/material_rgb.bsdf    # the same against a file of the RGL material database
+opengonio passport make data/paper                       # five small neural networks on the run: model, uncertainty, finish, sentence, next directions, printable card
+opengonio passport diff data/chip-jan data/chip-mar       # the same object at two dates
+opengonio passport simulate                               # the measuring loop on a simulated surface
 opengonio render data/paper                  # that material on a shader ball -> material.glb + material.png (see Rendering)
 opengonio render data/paper --mesh scan_out/hull_mesh.ply   # on your scanned object -> hull_mesh.glb
 opengonio render demo                        # the whole path on simulated data -> data/render_demo/
 opengonio capture isotropic --step 15        # stage 08: out-of-plane set from BRDF angles (inverse kinematics)
 opengonio capture adaptive --finest 15       # stage 17: 30° grid, then only between neighbours that differ > 20 % (pass0/, pass1/ …, one curve.csv)
+opengonio capture active --budget 96         # stage 17: 32 fixed directions, then 16 at a time where five small networks disagree most (simulated machine only so far)
 opengonio capture spin --theta 30            # stage 09: sample spun 0–180° (brushed metal)
 opengonio scan hull --out scan_cube --voxel 0.5   # stage 12: silhouettes -> hull.ply + object size
 opengonio scan ps --out scan_ball --sphere        # stage 12: photometric stereo -> normals, error on a sphere
 opengonio scan hull --out scan_cube --fill-holes   # dark regions inside the outline are object, not background (the result's silhouette_holes says when that matters)
 opengonio scan hull --out scan_bowl --voxel 1 --refine   # stage 17: the hull, then hollows cut where the surface pattern agrees between photos (matte, patterned objects)
 opengonio scan board --out charuco_board.svg      # stage 11: the ChArUco board (7 x 5, 10 mm squares) as a drawing in mm: print at 100 %, check the 50 mm bar
+opengonio scan plan --gloss                  # the scan's photo count with the two extra rings for the roughness map (216 instead of 144)
+opengonio scan plan --gloss --sight          # + per ring: can camera and lamp reach the object, and which part is in the way (from the CAD model)
 opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10   # + a roughness per texel where the photos show a highlight (roughness.png)
 opengonio scan texture --out scan_car --holdout 10   # stage 13: the photos onto the hull -> albedo.png, textured.glb; every 10th photo kept out as the check
 opengonio calibrate show                     # every value, its date, and what is stale or not measured yet
@@ -85,21 +93,31 @@ opengonio bringup                         # read-only check of both boards
 
 ```bash
 opengonio app --sim mirror                      # browser, simulated machine
-                                                # plans on the page: mirror sweep, in-plane grid, isotropic, adaptive
+                                                # plans on the page: mirror sweep, in-plane grid, isotropic, adaptive, active
 opengonio app --window                          # desktop window (pip install "./software[desktop]")
 opengonio app --lan                             # + phones and tablets on this Wi-Fi: scan the QR code under Phone (pip install "./software[lan]")
 bash scripts/pages.sh                           # once: the website on GitHub Pages (asks before making the repo public)
 python software/packaging/build.py              # desktop app for this computer -> dist/OpenGonio-<os>.zip (GitHub builds all three)
 ```
 
-Layout of the app's page:
+Layout of the app's page (first visit: "Take the tour" walks through it in seven steps; "Tour" in the header starts it again):
 
 | Where | What |
 |---|---|
 | Under the header | Four steps (Connect, Home, Capture, Result), one sentence saying what to do next, and one button that does it |
-| Three columns | Axes and light; the pose and the camera; Capture with its result, material and run quality |
+| Three columns | Axes and light; the pose and the camera; Capture, run quality and the list of earlier runs |
+| *Result*, a band under the columns | The chosen run: its curve with `verify`'s verdict, its material, its passport. A run that leaves the plane of lamp and camera is drawn as points against the half angle |
 | *More tools*, at the bottom | Position trust, physics twin, spectral sensor, session log: closed until opened, and remembered |
-| Phone (760 px and narrower) | One section at a time, chosen on the bar at the bottom: Move, View, Capture, More. STOP stays in the header |
+| Phone (760 px and narrower) | One section at a time, chosen on the bar at the bottom: Move, View, Capture, Result, More. STOP stays in the header. A capture that ends while another section is open marks the Result tab; the page does not move |
+
+Passport card in the app (under *Result*):
+
+| Button | Does |
+|---|---|
+| Make passport | Trains five small networks on the run (here, on two processor cores: about 1 s for 91 rows, 1.7 s for 408); nothing moves, and the machine stays free |
+| Read aloud | The browser's own voice reads the finish and the sentence; nothing is sent anywhere. Not shown where the browser has no voice |
+| Print card | Prints the card alone, dark ink on white. The same card is `passport/card.html` in the run's folder and in its zip |
+| Use active plan | Chooses the active plan under Capture |
 
 
 Each run in the app's list downloads as a zip (↓). The [web version](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/app/index.html) runs the same Python in the browser (Pyodide) on the simulated machine. The optional status screen on the hub shows the machine's state without any app: `SCREEN ON` on the hub's serial port ([hub add-ons](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/docs/addons.html)).
@@ -114,6 +132,8 @@ bash scripts/station.sh aleks@opengonio.local     # once: installs the station o
 opengonio pull aleks@opengonio.local              # later, on the laptop
 opengonio verify data/*                           # PASS / WARN / FAIL per job
 ```
+
+The OLED has room for 21 characters. The station writes one full line per event to its log: `station: start`, `finished`, `aborted` or `error`, each with the job, the reason and the run's folder. Read it with `ssh aleks@opengonio.local journalctl -u opengonio-station -n 30`.
 
 ### Publish and update the GitHub repo (Ubuntu)
 

@@ -82,11 +82,22 @@ Pi drives the SKR Pico over USB and grabs camera frames. · 0/3 steps done · ~1
 
 #### Do
 
-1. Imager: Pi OS Lite 64-bit; hostname `opengonio`; SSH on; your WiFi; your user.
+1. Raspberry Pi Imager → device: Pi Zero 2 W; system: Raspberry Pi OS Lite (64-bit); storage: the microSD.
+2. Before writing, edit the settings: hostname `opengonio`; your user name and a password; your WiFi name and password (2.4 GHz: the Pi Zero 2 W has no 5 GHz); SSH on.
+3. Write the card, put it in the Pi, power the Pi from a USB charger for this step only (the buck comes in M41.2). The first boot takes about 2 min.
+4. Laptop on the same WiFi: `ssh <you>@opengonio.local`.
 
 #### Verify
 
-- [ ] Pi boots; `ssh <you>@opengonio.local` logs in.
+- [ ] `ssh <you>@opengonio.local` logs in.
+- [ ] On the Pi, `date` shows today's date (the Pi has no clock of its own: it takes the time from the network, and job folders are named by it).
+
+#### If a check fails
+
+- `Could not resolve hostname opengonio.local`: wait another minute; then look up the Pi's address in the router's device list and use `ssh <you>@<address>` in every later step.
+- No device appears in the router's list: the WiFi name or password in the Imager settings is wrong, or the network is 5 GHz only. Write the card again.
+- `Permission denied`: the user name or password differs from the Imager settings.
+- `date` is wrong: the Pi has no route to the internet. Runs still work; their folder names carry the wrong time.
 
 #### Record
 
@@ -108,6 +119,13 @@ Tick the boxes; `make done id=M41.1`.
 
 - [ ] Buck output 5.05–5.15 V under the Pi's load.
 
+#### If a check fails
+
+- Meter stays at the input voltage while you turn the trim screw: keep turning the same way, many turns; if it never moves, the buck is faulty: do not connect the Pi.
+- Reading above 5.25 V with the Pi connected: adapter out at once; set the output again with nothing on it.
+- Pi does not boot (no green light): adapter out; check + on pin 2 and − on pin 14 (pins 2 and 14 are on the outer row; pin 1 is the corner marked with a square pad).
+- Reading below 5.0 V under load: the buck's input wires are loose under the jack screws, or the buck cannot give the current: check its rating against STA-03 in BOM.md.
+
 #### Record
 
 Tick the boxes; `make done id=M41.2`.
@@ -118,12 +136,21 @@ Tick the boxes; `make done id=M41.2`.
 
 #### Do
 
-1. `bash scripts/station.sh <you>@opengonio.local`; then `ssh <you>@opengonio.local sudo reboot`.
+1. On the laptop, in the repo folder: `bash scripts/station.sh <you>@opengonio.local`. It copies the last commit of this repo (not uncommitted edits), installs it with its service, and turns the Pi's serial port on.
+2. It ends with `Installed. Reboot once for the UART`: `ssh <you>@opengonio.local sudo reboot`, wait 1 min.
+3. Running it again later updates the station and keeps its own `machine.yaml` and `calibration.yaml` (the previous install stays in `~/opengonio.prev`).
 
 #### Verify
 
-- [ ] `ssh <you>@opengonio.local journalctl -u opengonio-station -n 20` shows `station ready`.
-- [ ] OLED shows the first job name.
+- [ ] `ssh <you>@opengonio.local journalctl -u opengonio-station -n 30` shows `station ready: NEXT chooses a job, START runs it`.
+- [ ] OLED shows `> Mirror check 30` and `ready`.
+
+#### If a check fails
+
+- The log shows an error and the service starting again every 5 s: read the last error line. No controller found: the SKR Pico's USB-C cable is not in the Pi's hub, or the hub has no power. A firmware name that does not match: `controller.firmware` in the station's `~/opengonio/software/config/machine.yaml`.
+- Log is fine, OLED stays as it was: the two UART wires are swapped (Pi pin 8 goes to hub J3-16, Pi pin 10 to hub J3-17), or the reboot after the install was skipped.
+- A camera error in the log: `ssh <you>@opengonio.local v4l2-ctl --list-devices` must list the camera; set `camera.index` in the station's `machine.yaml` to its number.
+- `station.sh` stops at `apt-get`: the Pi has no internet; fix the WiFi (M41.1) and run it again. Nothing measured is lost by re-running.
 
 #### Record
 
@@ -139,11 +166,22 @@ Buttons choose and run a job; images saved on the Pi. · 0/2 steps done · ~30 m
 
 #### Do
 
-1. NEXT until `Mirror check 30`; START.
+1. Mirror on the table, room dark, laptop closed or away. Motion power on (e-stop released).
+2. OLED shows `> Mirror check 30`. If it shows another job, press NEXT until it does.
+3. Press START. The machine homes if it has not yet, the lamp comes on, and the OLED counts down `lamp warm-up` from 60 s.
+4. It then counts the shots (`1/31` … `31/31`) and ends on `done 31 shots` with the lamp off.
 
 #### Verify
 
-- [ ] OLED shows `lamp warm-up`, then counts shots, then `done`.
+- [ ] OLED shows `lamp warm-up`, then counts shots, then `done 31 shots`.
+- [ ] `ssh <you>@opengonio.local journalctl -u opengonio-station -n 30` shows `station: finished Mirror check 30: 31 shots -> ` and the run's folder.
+
+#### If a check fails
+
+- OLED shows an error straight after START and the log line names homing: an axis did not reach its switch. Fix it with the laptop as in M14.1, then press HOME on the keypad (`home failed` there means the same).
+- The job stops and the OLED shows the start of an error (it has room for 21 characters): the whole message is in the log, on the line `station: error Mirror check 30: ...`, with the run's folder.
+- OLED shows `e-stop: motion power` during a job: motion power dropped. The run is recorded as aborted. Restore power, press HOME, then START.
+- Nothing happens on START: the keypad wiring (M09.2) or the hub is off; the log shows no `station: start` line.
 
 #### Record
 
@@ -155,11 +193,20 @@ Tick the boxes; `make done id=M42.1`.
 
 #### Do
 
-1. START a job; STOP midway; START again.
+1. Press START. After the warm-up, when the OLED counts shots, press STOP: the machine stops, the lamp goes off, and the OLED shows `stopped`.
+2. Press START again and let it finish. Nothing resumes: the second press starts a new run in a new folder.
+3. On the laptop: `ssh <you>@opengonio.local 'grep -H -e aborted -e finished ~/opengonio-data/*/manifest.json'`.
 
 #### Verify
 
-- [ ] `~/opengonio-data/` has an aborted folder (`"aborted": "stopped"`) and a finished one (`"finished": true`).
+- [ ] One folder's `manifest.json` has `"aborted": "stopped"` and `"finished": false`; a later one has `"finished": true`.
+- [ ] The lamp was off between the two runs.
+
+#### If a check fails
+
+- The lamp stays on after STOP: e-stop, then find out why before running unattended again (`cleanup_errors` in that run's `manifest.json` holds any error the lamp switch returned).
+- `grep` prints nothing: the station keeps its runs elsewhere; `data_dir` under `station:` in its `~/opengonio/software/config/machine.yaml` names the folder.
+- OLED shows `stop failed`: the controller did not answer the stop. Use the e-stop, then check the SKR Pico's USB cable.
 
 #### Record
 
@@ -175,12 +222,21 @@ Laptop only pulls and checks data. · 0/1 steps done · ~15 min hands-on · ~1 w
 
 #### Do
 
-1. `opengonio pull <you>@opengonio.local`
-2. `opengonio verify data/*`; `opengonio curve data/<mirror job>`
+1. Laptop on the Pi's WiFi, in the repo folder: `opengonio pull <you>@opengonio.local` copies every job folder into `data/` (it uses `rsync` when the laptop has it, otherwise `scp`; folders already copied are skipped by `rsync`).
+2. `opengonio verify data/*` prints one verdict per folder.
+3. `opengonio curve data/<mirror job>` (the folder whose name contains `Mirror_check_30` and whose manifest says finished) writes `curve.csv` and the chart.
 
 #### Verify
 
 - [ ] Mirror job: `"result": "PASS"`, `mirror_peak_error_deg` within ±0.5; chart peak on the orange line.
+- [ ] The aborted folder of M42.2 is reported as not finished, with `aborted: stopped`: that is the right answer for it.
+
+#### If a check fails
+
+- `pull` asks for a password every time: `ssh-copy-id <you>@opengonio.local` once.
+- `pull` copies nothing: the station's `data_dir` in its `machine.yaml` differs from the laptop's; both must say `~/opengonio-data`.
+- A run ended early with `No space left on device` in the log: the SD card is full. `ssh <you>@opengonio.local df -h ~` shows the free space; delete old job folders on the Pi after pulling them.
+- `mirror_peak_error_deg` beyond ±0.5 here but within it from the laptop (M19): check first whether the station's `calibration.yaml` is the laptop's. Copy the laptop's `software/config/calibration.yaml` to `~/opengonio/software/config/` on the Pi and restart: `ssh <you>@opengonio.local sudo systemctl restart opengonio-station`.
 
 #### Record
 

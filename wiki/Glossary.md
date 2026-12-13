@@ -8,13 +8,14 @@ The words this project uses, in one line each. Longer explanations: [How it work
 
 Every claim in this project carries one of these.
 
-| Word               | Meaning                                                                                                                            |
-|--------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| **Simulated**      | Produced by the software running against the simulated machine. Shows the software chain works; says nothing about a real machine. |
-| **Modeled**        | Worked out from the design: the CAD model, a datasheet value or a formula. Not run, not measured.                                  |
-| **Measured**       | Taken from a built machine, with a run folder to back it. Nothing is measured yet.                                                 |
-| **Blocked**        | Must not be built or powered as designed (the colour LED bank).                                                                    |
-| **Held-out error** | Error on photos kept out of a fit, so the fit cannot have memorized them.                                                          |
+| Word                   | Meaning                                                                                                                            |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| **Simulated**          | Produced by the software running against the simulated machine. Shows the software chain works; says nothing about a real machine. |
+| **Modeled**            | Worked out from the design: the CAD model, a datasheet value or a formula. Not run, not measured.                                  |
+| **Measured**           | Taken from a built machine, with a run folder to back it. Nothing is measured yet.                                                 |
+| **Blocked**            | Must not be built or powered as designed (the colour LED bank).                                                                    |
+| **Held-out error**     | Error on photos kept out of a fit, so the fit cannot have memorized them.                                                          |
+| **Learned correction** | A factor fitted to what the three-number material gets wrong, kept only if it lowers the held-out error.                           |
 
 ## Light and materials
 

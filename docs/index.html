@@ -27,7 +27,7 @@
 <header class="top">
  <a class="mark display" href="./" aria-label="OpenGonio home">OpenGonio</a>
  <nav class="sn" aria-label="Site">
-  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./" aria-current="page">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./" aria-current="page">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="network.html">Neural network, step by step</a><a href="inside.html">Inside the project</a></div></details>
   <details name="sn"><summary>Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div></details>
   <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
   <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
@@ -96,7 +96,7 @@
        alt="The full OpenGonio assembly from the CAD model: a square printed deck, the light arm on its ring, the tilting sample table in the middle and the fixed camera on a rail to the right.">
   <h2 id="h-story" class="sr-only">The machine, assembled and moving</h2>
   <ol class="chapters">
-   <li class="chapter"><p class="ch-title"><span id="st-parts">77</span> parts, one point.</p><p class="ch-sub">Printed in black ABS and held with M2 screws, every part aims at the same spot, 150 mm above the deck.</p></li>
+   <li class="chapter"><p class="ch-title"><span id="st-parts">86</span> parts, one point.</p><p class="ch-sub">Printed in black ABS and held with M2 screws, every part aims at the same spot, 150 mm above the deck.</p></li>
    <li class="chapter"><p class="ch-title"><b>M4</b> swings the lamp.</p><p class="ch-sub">A 3000 K lamp rides a 12 inch ring, anywhere from 20° to 324° around the sample.</p></li>
    <li class="chapter"><p class="ch-title"><b>M3</b> turns the table.</p><p class="ch-sub">The sample turns to meet the camera at a new angle.</p></li>
    <li class="chapter"><p class="ch-title"><b>M2</b> tilts the sample.</p><p class="ch-sub">Light and view leave the plane.</p></li>
@@ -140,7 +140,7 @@
   <div class="copy">
    <p class="lead">A gonioreflectometer measures the bidirectional reflectance distribution function (BRDF): for light arriving from one direction, how much of it leaves toward every other direction.</p>
    <p class="measure">Lab instruments that do this cost as much as a car. OpenGonio follows the design of Ansari-Asl et al. (2024) and rebuilds it from 3D-printed black ABS (acrylonitrile butadiene styrene), M2 screws and off-the-shelf modules. One person with a printer and a screwdriver can build it: no soldering, drilling, sawing or crimping, and every part comes from Amazon, Digi-Key or Adafruit.</p>
-   <p class="measure small" id="costline">Planned cost: $569.10, under a hard cap of $630.</p>
+   <p class="measure small" id="costline">Planned cost: $504.11 of parts, under a hard cap of $630.</p>
   </div>
  </div>
 </section>
@@ -148,9 +148,9 @@
 <section class="band wrap numbers" aria-label="The build in numbers">
  <div class="num-row reveal">
   <div><p class="big-num"><span data-count="4">4</span></p><p class="num-label">motorised axes around one point</p></div>
-  <div><p class="big-num"><span id="n-parts" data-count="77">77</span></p><p class="num-label">parts in the CAD model, printed or bought</p></div>
-  <div><p class="big-num"><span id="n-steps" data-count="138">138</span></p><p class="num-label">build steps, each one a checklist (about <span id="n-hours" data-count="95">95</span> hours)</p></div>
-  <div><p class="big-num"><span id="n-cost" data-count="569" data-pre="$">$569</span></p><p class="num-label">of parts planned, under a $630 cap</p></div>
+  <div><p class="big-num"><span id="n-parts" data-count="86">86</span></p><p class="num-label">parts in the CAD model, printed or bought</p></div>
+  <div><p class="big-num"><span id="n-steps" data-count="166">166</span></p><p class="num-label">build steps, each one a checklist (about <span id="n-hours" data-count="222">222</span> hours)</p></div>
+  <div><p class="big-num"><span id="n-cost" data-count="504" data-pre="$">$504</span></p><p class="num-label">of parts planned, under a $630 cap</p></div>
  </div>
 </section>
 
@@ -211,7 +211,7 @@
 <section class="band wrap" id="whole" aria-labelledby="h-whole">
  <div class="reveal">
   <h2 id="h-whole">Every part of the project</h2>
-  <p class="lead measure" style="margin-top:var(--s-4)">The machine is one piece. Around it: the physics, a headset trainer, a 3D scanner mode, a physics twin and every equation, each on its own page.</p>
+  <p class="lead measure" style="margin-top:var(--s-4)">The machine is one piece. Around it: the physics, a headset trainer, a 3D scanner mode, a physics twin, every equation and a material passport made by small neural networks, each on its own page.</p>
  </div>
  <div class="panels">
   <article class="panel p-t reveal">
@@ -247,6 +247,15 @@
    <h3>Every equation, derived</h3>
    <p>Fourteen results, step by step, each with a check and its sources: pose to angles, the mirror test, counts to reflectance, the GGX model, steps per degree, motion timing, stepper stiffness, the slip filter, exposure merging, headset alignment, ray tracing.</p>
    <p><a class="btn" href="light.html#equations">Read the derivations</a></p>
+  </article>
+  <article class="panel p-w reveal">
+   <h3>A material passport</h3>
+   <p>Five small neural networks, written from scratch, learn one run. Their average is a model of the surface; where they disagree, the run is thin. The software turns that into a finish, one sentence in plain words, a card you can print and the directions worth measuring next. In the control app the same networks choose the shots of a capture, sixteen at a time.</p>
+   <ol class="finish-steps" aria-label="The six finish steps, from dull to mirror">
+    <li>flat</li><li>eggshell</li><li>satin</li><li>semi-gloss</li><li>gloss</li><li>mirror</li>
+   </ol>
+   <p class="tag">Simulated machine only. The design's material classifiers are not trained: they need the MERL tables.</p>
+   <p><a class="btn btn-light" href="network.html">Follow one network by hand</a><a class="btn" href="app/">Make a passport in the app</a></p>
   </article>
  </div>
 </section>

@@ -6,6 +6,7 @@ Default rings give 144 views, the image count the original brief targeted.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from ..gantry.config import Machine
@@ -76,6 +77,36 @@ def rings_plan(cfg: Machine, rings: list[dict] | None = None, lamp_m4: float | N
             m1s.reverse()
         for m1 in m1s:
             out.append(ScanPose(idx, ri, e, {"M4": m4, "M3": 0.0, "M2": m2, "M1": round(m1, 4)}))
+            idx += 1
+    return out
+
+
+def scan_plan(cfg: Machine, gloss: bool = False) -> list[ScanPose]:
+    """The photos of one scan: the rings, then (gloss=True) the extra rings of scan.gloss_rings.
+
+    A highlight shows where a surface faces half-way between camera and lamp. While the object spins, that direction
+    stays at one angle from the object's top, so each ring lights one band; the standard rings cover about 13 to 87
+    degrees. The extra rings turn the table (M3) and change the tilt (M2), which moves the band to the top and to the
+    widest part. Moving only the lamp arm does not move it (software/tests/test_gloss_rings.py). scan/sight.py checks
+    against the CAD model that no part stands in the camera's or the lamp's way."""
+    out = rings_plan(cfg)
+    if not gloss:
+        return out
+    m4 = float(cfg.scan["lamp_m4_deg"])
+    a1 = cfg.axes["M1"]
+    idx, first = len(out), len(cfg.scan["rings"])
+    for k, spec in enumerate(cfg.scan.get("gloss_rings") or []):
+        fixed = {"M4": m4, "M3": float(spec["m3_deg"]), "M2": float(spec["m2_deg"])}
+        for axis in ("M3", "M2"):
+            if axis not in cfg.axes or not cfg.axes[axis].in_range(fixed[axis]):
+                raise PlanError(f"gloss ring {k}: {axis} = {fixed[axis]} is outside that axis's range")
+        n = int(spec["count"])
+        from .geometry import object_to_camera
+        r_oc, t_oc = object_to_camera(cfg.for_scan(), {**fixed, "M1": 0.0}, 0.0, None)
+        seen_from = -r_oc.T @ t_oc                                                # the camera, in the object's frame
+        elevation = round(math.degrees(math.asin(seen_from[2] / math.hypot(*seen_from))), 1)
+        for j in range(n):
+            out.append(ScanPose(idx, first + k, elevation, {**fixed, "M1": round(a1.min_deg + j * 360.0 / n, 4)}))
             idx += 1
     return out
 

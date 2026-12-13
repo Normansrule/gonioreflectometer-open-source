@@ -78,6 +78,9 @@ scan:                           # 3D photo scanner (stage 11): second camera fix
     - {elevation_deg: 50, count: 36}
     - {elevation_deg: 65, count: 24}
     - {elevation_deg: 80, count: 12}
+  gloss_rings:                  # extra rings for the roughness map (`scan run --gloss`): table turned, tilt changed, lamp as above.
+    - {m3_deg: -175, m2_deg: 75, count: 36}  # table turned half round, so the tilt leans away from the camera: highlights on surfaces around and just under the widest part (80-110 deg from the top)
+    - {m3_deg: 15, m2_deg: 20, count: 36}    # highlights on the top (0-15 deg). Sight lines checked against the CAD model (`scan plan --gloss --sight`); the first photos of each ring are the final check
   ps_band: 3                    # LED bank band used for photometric stereo (one band = one albedo)
   ps_m4_deg: [40, 100, 160, 220, 280, 320]
 

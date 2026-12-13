@@ -147,7 +147,7 @@
       scroll.scrollTo({ left: Math.max(0, left), behavior: OG && OG.reduced ? "auto" : "smooth" });
     }
     const chip = chips[s.g];
-    chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+    OG.rowReveal(chip);
     if (location.hash !== `#step-${i + 1}`) history.replaceState(null, "", `#step-${i + 1}`);
   }
 

@@ -132,6 +132,7 @@ class Station:
             self.manifest["camera"] = cam.readback() if hasattr(cam, "readback") else None
             self.running = True
             self.write()
+            self.log(f"start {name}: {len(self.plan)} poses -> {self.run_dir}")
             self._begin_pass("images" if self.is_scan else "")
         except Exception as exc:
             self.fail(exc)
@@ -186,6 +187,7 @@ class Station:
             self.running, self.phase = False, "idle"
             self.write()
             self.idle_screen(f"done {self.i} shots")
+            self.log(f"finished {self.job_name}: {self.i} shots -> {self.run_dir}")
             return
         key = "background_shots" if self.phase == "background" else "shots"
         self.manifest.setdefault(key, []).append({"i": self.i, **self.shoot(self.plan[self.i], f"img_{self.i:04d}.png")})
@@ -202,6 +204,7 @@ class Station:
         self.running, self.phase = False, "idle"
         self.write()
         self.idle_screen("scan saved" + ("" if background else " (no background)"))
+        self.log(f"finished {self.job_name}: scan saved" + ("" if background else " without the empty-platter pass") + f" -> {self.run_dir}")
 
     def shoot(self, pose: dict, name: str) -> dict:
         pose = complete(self.cfg, pose)
@@ -232,7 +235,13 @@ class Station:
                 self.manifest["cleanup_errors"] += errs
                 finish(self.manifest, status, why)
                 self.write()
+                self.log(f"{status} {self.job_name}: {why} -> {self.run_dir}")
         self.idle_screen(why[:21])
+
+    @staticmethod
+    def log(msg: str) -> None:
+        """One line to the service log (`journalctl -u opengonio-station`): the OLED has room for 21 characters."""
+        print(f"station: {msg}", flush=True)
 
     def write(self) -> None:
         if self.run_dir is not None:

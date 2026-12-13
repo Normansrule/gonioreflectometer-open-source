@@ -68,6 +68,16 @@
     }).catch(() => { /* no offline copy: the page still works */ });
   });
 
-  window.OG = { tokens, alpha, rgb, theme: current, setTheme, spring,
+  /* Bring a chip of a sideways-scrolling row into view by moving the row only. `scrollIntoView` would also
+     scroll the page: on a phone that hid the page title under the header as the page opened. */
+  function rowReveal(chip) {
+    const row = chip.parentElement;
+    if (!row) return;
+    const b = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
+    if (c.right > b.right) row.scrollLeft += c.right - b.right + 8;
+    else if (c.left < b.left) row.scrollLeft -= b.left - c.left + 8;
+  }
+
+  window.OG = { tokens, alpha, rgb, theme: current, setTheme, spring, rowReveal,
     get reduced() { return mqReduce.matches; }, onReduce: f => mqReduce.addEventListener("change", f) };
 })();

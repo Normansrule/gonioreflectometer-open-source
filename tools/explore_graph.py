@@ -44,6 +44,10 @@ IDEAS = {
     "build": ("Built from modules, no solder",
               "Printed black ABS parts, M2 screws, plug-in electronic modules, screw terminals and lever connectors. No "
               "soldering, drilling, sawing or crimping. Parts come from Digi-Key, Amazon or Adafruit."),
+    "passport": ("From numbers to a description",
+                 "Five small neural networks, written from scratch, learn one run. Their average is a model of the surface; "
+                 "where they disagree, the run is thin. A rule turns the model into a finish, one sentence and a printable "
+                 "card, and the same networks choose which directions to measure next. Simulated machine only so far."),
     "truth": ("Edit one file, everything follows",
               "A few hand-edited files (parts lists, wiring, build steps, CAD) are the sources of truth. Tools regenerate "
               "the parts and wiring tables, diagrams, build book, website and paper from them; `make check` proves they agree."),
@@ -113,6 +117,9 @@ IDEA_LINKS = {
                "file:software/src/opengonio/gantry/panel.py", "file:firmware/hub/main.py", "document:docs/power.html"],
     "build": ["module:phases/03-frame", "file:tools/cad/parts.py", "document:docs/build.html", "document:wiki/src/Tools-and-joins.md"],
     "truth": ["file:tools/check.py", "config:.github/phases.yml", "config:docs/wiring.yaml", "document:wiki/src/Repository-map.md"],
+    "passport": ["file:software/src/opengonio/passport/network.py", "file:software/src/opengonio/passport/ensemble.py",
+                 "file:software/src/opengonio/passport/planner.py", "file:software/src/opengonio/passport/passport.py",
+                 "file:software/src/opengonio/plans/active.py", "document:docs/network.html", "document:wiki/src/Material-passport.md"],
 }
 TOUR = [
     ("What this machine is", "A desk-sized instrument that measures how materials reflect light, printed and built from "
@@ -139,6 +146,11 @@ TOUR = [
     ("One source, many outputs", "Change a parts list or a wire in one file; the tools rebuild the README, diagrams, "
      "website and paper, and the checks prove they agree.", ["concept:truth", "config:.github/phases.yml",
      "config:docs/wiring.yaml", "file:tools/wiring.py", "file:tools/check.py"]),
+    ("A passport for a material", "Small neural networks turn a run into a finish, one sentence and a printable card, and "
+     "choose the next shots. Simulated machine only; the website walks through one network by hand.",
+     ["concept:passport", "file:software/src/opengonio/passport/network.py", "file:software/src/opengonio/passport/ensemble.py",
+      "file:software/src/opengonio/passport/planner.py", "file:software/src/opengonio/plans/active.py",
+      "file:software/src/opengonio/passport/passport.py", "document:docs/network.html"]),
     ("Beyond materials: 3D scans", "The same machine photographs an object from known angles and builds a 3D model of it.",
      [f"module:phases/{s}" for s in ("11-scan-capture", "12-scan-mesh", "13-object-material")] +
      ["file:software/src/opengonio/scan/run.py", "file:software/src/opengonio/scan/process.py"]),

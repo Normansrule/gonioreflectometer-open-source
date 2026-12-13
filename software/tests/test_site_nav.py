@@ -91,3 +91,17 @@ def test_project_map_has_a_way_back_to_the_site():
     html = (ROOT / "docs" / "explore" / "index.html").read_text(encoding="utf-8") if "ROOT" in globals() else \
         (__import__("pathlib").Path(__file__).resolve().parents[2] / "docs" / "explore" / "index.html").read_text(encoding="utf-8")
     assert '<a class="og-back" href="../">' in html and "OpenGonio" in html.split('class="og-back"')[1][:80]
+
+
+def test_project_map_keeps_readable_sizes_and_its_way_home_through_a_rebuild():
+    """Audit R9: the map is a third-party dashboard with 10 px text and 19 px buttons. The page adds a few rules, and
+    the script that rebuilds the dashboard writes the same block, so a rebuild does not lose them or the link home."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    html = (root / "docs" / "explore" / "index.html").read_text(encoding="utf-8")
+    script = (root / "scripts" / "explore_dashboard.sh").read_text(encoding="utf-8")
+    block = html[html.index("<!-- opengonio additions -->"):html.index("<!-- /opengonio additions -->")]
+    assert 'class="og-back"' in block and "font-size: 12px !important" in block and "min-height: 24px" in block
+    assert 'text-[10px]' in block and 'text-[11px]' in block
+    for line in block.splitlines():
+        assert line.strip() in script, f"scripts/explore_dashboard.sh would drop: {line.strip()[:70]}"

@@ -302,7 +302,7 @@ void main(){
       const on = run.steps.includes(k);
       chips[j].setAttribute("aria-current", String(on));
       chips[j].querySelector(".meter i").style.transform = `scaleX(${(run.steps.filter(x => x < k).length / run.steps.length).toFixed(3)})`;
-      if (on) chips[j].scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (on) OG.rowReveal(chips[j]);
     });
     if (location.hash !== `#step-${k + 1}`) history.replaceState(null, "", `#step-${k + 1}`);
     thumbs();

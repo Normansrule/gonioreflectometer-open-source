@@ -7,6 +7,8 @@ the error is the RMS of f_r - model over all rows, reported as % of the measured
 Validation: the same fit on 4 of every 5 rows, scored on the 5th (holdout RMS); a holdout RMS far above the fit RMS
 means the model or the sampling does not support the parameters. fit.json records what was fitted (curve file and
 calibration id, quantity, model) - a material fitted to relative values is labelled so.
+Correction: learn_correction() regresses log(measured / model) on two angles and keeps the result only when it lowers
+the error on the held-out rows; fit.json -> "correction". The three engine numbers stay as fitted.
 """
 from __future__ import annotations
 
@@ -84,6 +86,90 @@ def holdout(data: dict[str, np.ndarray], every: int = 5) -> dict | None:
             "params_from_training_rows": {k: train[k] for k in ("base_color", "roughness", "metallic")}}
 
 
+# ---- learned correction -------------------------------------------------------------------------------------------
+# measured ~ model * exp(c . basis(half angle, difference angle)): a factor, so the result stays positive. Isotropic:
+# the angle about the normal is not a term. The engines' three numbers cannot hold it; the software renderer and
+# fit.json do.
+CORR_MIN_ROWS = 40           # training rows below which nothing is learned
+CORR_KEEP = 0.8              # kept only if the held-out error falls to this share of the model's, or lower
+CORR_CLAMP = (0.25, 4.0)     # the factor's bounds
+CORR_RIDGE = (1e-2, 1e-1, 1.0, 10.0)     # stiffness candidates; one is chosen by cross-validation on the training rows
+
+
+def _angles(wi: np.ndarray, wo: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Half angle (normal to half-way direction) and difference angle (lamp to half-way direction), radians."""
+    h = wi + wo
+    h = h / np.maximum(np.linalg.norm(h, axis=-1, keepdims=True), 1e-12)
+    return np.arccos(np.clip(h[..., 2], -1, 1)), np.arccos(np.clip((wi * h).sum(-1), -1, 1))
+
+
+def _basis(th: np.ndarray, td: np.ndarray, rng: dict) -> np.ndarray:
+    """12 smooth terms. Angles are held at the measured range's edges, so nothing is extrapolated."""
+    (h0, h1), (d0, d1) = (np.radians(rng["half_angle"]), np.radians(rng["difference_angle"]))
+    u = np.sqrt(np.clip(th, h0, h1) / (math.pi / 2))          # square root: more resolution near the highlight
+    v = np.clip(td, d0, d1) / (math.pi / 2)
+    return np.stack([u ** i * v ** j for i in range(4) for j in range(3)], axis=-1)
+
+
+def _ridge(X: np.ndarray, y: np.ndarray, lam: float) -> np.ndarray:
+    return np.linalg.solve(X.T @ X + lam * np.eye(X.shape[1]), X.T @ y)
+
+
+def _learn(wi, wo, f, model, floor: float) -> dict:
+    """Coefficients from these rows only. The ridge strength is chosen by leaving out every 4th of them in turn."""
+    th, td = _angles(wi, wo)
+    rng = {"half_angle": [round(float(np.degrees(th.min())), 2), round(float(np.degrees(th.max())), 2)],
+           "difference_angle": [round(float(np.degrees(td.min())), 2), round(float(np.degrees(td.max())), 2)]}
+    X, y = _basis(th, td, rng), np.log((f + floor) / (model + floor))
+    fold = np.arange(len(y)) % 4
+
+    def cv(lam):                                               # scored as the result is judged: in reflectance, not in its logarithm
+        return sum(float(np.sum((model[fold == k] * np.clip(np.exp(X[fold == k] @ _ridge(X[fold != k], y[fold != k], lam)), *CORR_CLAMP)
+                                 - f[fold == k]) ** 2)) for k in range(4))
+    lam = min(CORR_RIDGE, key=cv)
+    return {"range_deg": rng, "ridge": lam, "floor_per_sr": floor, "coef": [round(float(c), 6) for c in _ridge(X, y, lam)]}
+
+
+def correction_factor(corr: dict | None, wi: np.ndarray, wo: np.ndarray) -> np.ndarray:
+    """What to multiply the model by, per direction pair (normal = +Z). 1 when there is no kept correction."""
+    if not corr or not corr.get("used"):
+        return np.ones(np.broadcast_shapes(wi.shape[:-1], wo.shape[:-1]))
+    th, td = _angles(wi, wo)
+    return np.clip(np.exp(_basis(th, td, corr["range_deg"]) @ np.asarray(corr["coef"])), *corr["clamp"])
+
+
+def learn_correction(data: dict[str, np.ndarray], every: int = 5) -> dict:
+    """The correction and the verdict on it. Trained on the rows `holdout` trains on, scored on the rows it holds
+    out; kept (used: true, refitted on every row) only if the held-out error drops to CORR_KEEP of the model's."""
+    n = len(data["f"])
+    test = np.arange(n) % every == every - 1
+    out = {"used": False, "model": "exp(ridge regression on 12 terms of half angle and difference angle) x Lambert + GGX",
+           "rule": f"kept if the error on every {every}th row, never used in training, is at most {CORR_KEEP} of the model's"}
+    if (~test).sum() < CORR_MIN_ROWS or test.sum() < 8:
+        return {**out, "reason": f"{int((~test).sum())} training rows: fewer than {CORR_MIN_ROWS}, nothing learned"}
+    peak = float(data["f"].max())                                      # for the percentages only
+    sub = lambda m: {k: v[m] for k, v in data.items()}                 # noqa: E731
+    vec = lambda d: (_vec(d["theta_i"], d["phi_i"]), _vec(d["theta_r"], d["phi_r"]))   # noqa: E731
+    tr, te = sub(~test), sub(test)
+    floor = round(0.01 * float(tr["f"].max()), 6)                      # keeps dark rows from ruling the logarithm; training rows only
+    p = fit(tr)
+    par = (p["base_color"], p["roughness"], p["metallic"])
+    gate = {**_learn(*vec(tr), tr["f"], ggx(*vec(tr), *par), floor), "used": True, "clamp": list(CORR_CLAMP)}
+    model = ggx(*vec(te), *par)
+    rms = lambda y: float(np.sqrt(np.mean((y - te["f"]) ** 2)))        # noqa: E731
+    plain, fixed = rms(model), rms(model * correction_factor(gate, *vec(te)))
+    out.update(rows_held_out=int(test.sum()), gate_coef=gate["coef"],
+               holdout_rms_pct={"model": round(100 * plain / peak, 2), "corrected": round(100 * fixed / peak, 2)})
+    if fixed > CORR_KEEP * plain:
+        return {**out, "reason": "did not lower the held-out error enough: the three-number material is used as it is"}
+    full = fit(data)
+    kept = _learn(*vec(data), data["f"], ggx(*vec(data), full["base_color"], full["roughness"], full["metallic"]),
+                  round(0.01 * peak, 6))
+    return {**out, **kept, "used": True, "clamp": list(CORR_CLAMP),
+            "note": "the held-out numbers are from the training-rows-only version; these coefficients use every row. "
+                    "Outside range_deg the edge value is held. Game engines cannot load it: they draw the three numbers."}
+
+
 def fit_run(run: str | Path) -> dict:
     from . import __version__
     from .plot import line_chart
@@ -93,6 +179,7 @@ def fit_run(run: str | Path) -> dict:
     meta = d / "curve.json"
     cprov = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
     res["holdout"] = holdout(data)
+    res["correction"] = learn_correction(data)
     res["provenance"] = {"curve": "curve.csv", "calibration": cprov.get("calibration"),
                          "relative_only": cprov.get("relative_only"), "software": f"opengonio {__version__}",
                          "quantity": "grey BRDF of the signal plane mean(R,G,B) (one channel: no colour)",

@@ -1693,6 +1693,9 @@ milestones:
     - '`opengonio fit data/swatch` prints `base_color`, `roughness` and `metallic` (the three numbers a game engine''s material takes), `rms_pct_of_peak` (distance between model and measured points, in
       % of the highest point) and `holdout` (the same distance on every 5th row, which the fit did not use).'
     - It writes `data/swatch/fit.json` and `data/swatch/fit.svg`. Open the picture.
+    - 'The printed line ends with `correction`. `"used": false` is the usual result: the three numbers describe the surface as well as the data can tell. `"used": true` means a learned correction lowered
+      the error on rows it never saw (`holdout_rms_pct`: `model` → `corrected`); `opengonio render`, the website''s Render page and the AR and VR trainer then draw it; a game engine still gets the three
+      numbers. Simulated only so far.'
     verify:
     - '`rms_pct_of_peak` < 10.'
     - Fitted lines pass through the dots around each peak.
@@ -2404,6 +2407,10 @@ milestones:
     - '`texture.json` → `material` now names the fit the two values came from.'
     - 'Gloss that differs from place to place: `opengonio scan texture --out scan_car --gloss --fit data/swatch --holdout 10`. `texture.json` → `gloss` gives `measured_pct` (the share of the surface whose
       highlight the photos caught), the lowest and highest roughness found, and `held_out_error` with and without the highlights. `roughness.png` is red where a value was measured.'
+    - 'More of the surface in that map: scan again into a new folder with `opengonio scan run --background --out scan_car2 --gloss`, then `opengonio scan run --out scan_car2` (216 photos each instead of
+      144: two extra rings put highlights on the top and the widest part), and repeat the hull and texture commands on `scan_car2`. First run `opengonio scan plan --gloss --sight`: it checks against the
+      CAD model that no part stands between camera, lamp and object, and must end without an error. Then open one photo of each extra ring (`img_0144.jpg`, `img_0180.jpg`): the object must be in full view
+      and lit. Simulated only so far.'
     - Open https://gltf.report and drop `scan_car/textured.glb` on the page.
     verify:
     - https://gltf.report shows 0 errors.
@@ -2609,8 +2616,7 @@ milestones:
     - Print `STA-10a_screen_stand` and `STA-10b_screen_bezel`. Before printing, lay the module on the bezel drawing (50 mm window, 4 mm at each short end) and check the display sits inside the window.
     - 'Module into the stand''s pocket, display outward, cable socket through the window behind it; bezel on, 4 × M2 × 8 snug (it presses only the two short ends: stop when the module no longer moves).'
     - Stand onto its 4 deck pilots on the NW tile beside the controller tray (M2 × 12), face toward the laptop side; cable out of the open back to the hub.
-    - 'Wire it with the hub add-ons walkthrough (docs/addons.html, WIRING.md → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS
-      J3-10.'
+    - 'Wire it with the hub add-ons walkthrough (docs/addons.html, WIRING.md → 8): VCC, RST, BL to the 3V3 lever connector; GND to the sensor GND lever connector; CLK J3-6, DIN J3-7, DC J1-11, CS J3-10.'
     - '`opengonio hub send "SCREEN ON"` (the hub restarts), then `opengonio hub send "SHOW Bench test|line two"`.'
     verify:
     - Screen shows the status lines, and `Bench test` / `line two` after SHOW.
@@ -2632,9 +2638,18 @@ milestones:
     - STA-02 microSD
     - Raspberry Pi Imager
     do:
-    - 'Imager: Pi OS Lite 64-bit; hostname `opengonio`; SSH on; your WiFi; your user.'
+    - 'Raspberry Pi Imager → device: Pi Zero 2 W; system: Raspberry Pi OS Lite (64-bit); storage: the microSD.'
+    - 'Before writing, edit the settings: hostname `opengonio`; your user name and a password; your WiFi name and password (2.4 GHz: the Pi Zero 2 W has no 5 GHz); SSH on.'
+    - Write the card, put it in the Pi, power the Pi from a USB charger for this step only (the buck comes in M41.2). The first boot takes about 2 min.
+    - 'Laptop on the same WiFi: `ssh <you>@opengonio.local`.'
     verify:
-    - Pi boots; `ssh <you>@opengonio.local` logs in.
+    - '`ssh <you>@opengonio.local` logs in.'
+    - 'On the Pi, `date` shows today''s date (the Pi has no clock of its own: it takes the time from the network, and job folders are named by it).'
+    fail:
+    - '`Could not resolve hostname opengonio.local`: wait another minute; then look up the Pi''s address in the router''s device list and use `ssh <you>@<address>` in every later step.'
+    - 'No device appears in the router''s list: the WiFi name or password in the Imager settings is wrong, or the network is 5 GHz only. Write the card again.'
+    - '`Permission denied`: the user name or password differs from the Imager settings.'
+    - '`date` is wrong: the Pi has no route to the internet. Runs still work; their folder names carry the wrong time.'
     record: Tick the boxes; `make done id=M41.1`.
   - id: M41.2
     title: Buck and UART
@@ -2649,11 +2664,16 @@ milestones:
     - 'Set the output **before anything is on it**: nothing on the buck output, adapter in, meter (DC volts) on the output terminals; turn the trim screw until it reads 5.1 V (it can start near 24 V: many
       turns). Unplug the adapter.'
     - A powered USB hub on the Pi's OTG port (STA-04) carries the camera(s) and the SKR Pico's USB-C cable.
-    - 'Wire buck output, UART and hub power per WIRING.md → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi
-      pin 6 → hub J3-1 (GND), Pi pin 4 (5V) → hub J1-21 (5V); never with the hub''s USB in the laptop at the same time.'
+    - 'Wire buck output, UART and hub power per WIRING.md → 9: buck 5.1 V → Pi pin 2, buck − → Pi pin 14; Pi pin 8 (GPIO14 TX) → hub J3-16 (GPIO 48), Pi pin 10 (GPIO15 RX) ← hub J3-17 (GPIO 47), Pi pin
+      6 → hub J3-1 (GND), Pi pin 4 (5V) → hub J1-21 (5V); never with the hub''s USB in the laptop at the same time.'
     - 'Adapter in: the Pi boots. Meter on the buck output terminals: 5.05–5.15 V (the Verify line).'
     verify:
     - Buck output 5.05–5.15 V under the Pi's load.
+    fail:
+    - 'Meter stays at the input voltage while you turn the trim screw: keep turning the same way, many turns; if it never moves, the buck is faulty: do not connect the Pi.'
+    - 'Reading above 5.25 V with the Pi connected: adapter out at once; set the output again with nothing on it.'
+    - 'Pi does not boot (no green light): adapter out; check + on pin 2 and − on pin 14 (pins 2 and 14 are on the outer row; pin 1 is the corner marked with a square pad).'
+    - 'Reading below 5.0 V under load: the buck''s input wires are loose under the jack screws, or the buck cannot give the current: check its rating against STA-03 in BOM.md.'
     record: Tick the boxes; `make done id=M41.2`.
   - id: M41.3
     title: Install the station
@@ -2661,10 +2681,19 @@ milestones:
     needs:
     - M41.2
     do:
-    - '`bash scripts/station.sh <you>@opengonio.local`; then `ssh <you>@opengonio.local sudo reboot`.'
+    - 'On the laptop, in the repo folder: `bash scripts/station.sh <you>@opengonio.local`. It copies the last commit of this repo (not uncommitted edits), installs it with its service, and turns the Pi''s
+      serial port on.'
+    - 'It ends with `Installed. Reboot once for the UART`: `ssh <you>@opengonio.local sudo reboot`, wait 1 min.'
+    - Running it again later updates the station and keeps its own `machine.yaml` and `calibration.yaml` (the previous install stays in `~/opengonio.prev`).
     verify:
-    - '`ssh <you>@opengonio.local journalctl -u opengonio-station -n 20` shows `station ready`.'
-    - OLED shows the first job name.
+    - '`ssh <you>@opengonio.local journalctl -u opengonio-station -n 30` shows `station ready: NEXT chooses a job, START runs it`.'
+    - OLED shows `> Mirror check 30` and `ready`.
+    fail:
+    - 'The log shows an error and the service starting again every 5 s: read the last error line. No controller found: the SKR Pico''s USB-C cable is not in the Pi''s hub, or the hub has no power. A firmware
+      name that does not match: `controller.firmware` in the station''s `~/opengonio/software/config/machine.yaml`.'
+    - 'Log is fine, OLED stays as it was: the two UART wires are swapped (Pi pin 8 goes to hub J3-16, Pi pin 10 to hub J3-17), or the reboot after the install was skipped.'
+    - 'A camera error in the log: `ssh <you>@opengonio.local v4l2-ctl --list-devices` must list the camera; set `camera.index` in the station''s `machine.yaml` to its number.'
+    - '`station.sh` stops at `apt-get`: the Pi has no internet; fix the WiFi (M41.1) and run it again. Nothing measured is lost by re-running.'
     record: Commit.
 - id: M42
   stage: 15-standalone
@@ -2679,9 +2708,19 @@ milestones:
     - mirror on the table
     - laptop off
     do:
-    - NEXT until `Mirror check 30`; START.
+    - Mirror on the table, room dark, laptop closed or away. Motion power on (e-stop released).
+    - OLED shows `> Mirror check 30`. If it shows another job, press NEXT until it does.
+    - Press START. The machine homes if it has not yet, the lamp comes on, and the OLED counts down `lamp warm-up` from 60 s.
+    - It then counts the shots (`1/31` … `31/31`) and ends on `done 31 shots` with the lamp off.
     verify:
-    - OLED shows `lamp warm-up`, then counts shots, then `done`.
+    - OLED shows `lamp warm-up`, then counts shots, then `done 31 shots`.
+    - '`ssh <you>@opengonio.local journalctl -u opengonio-station -n 30` shows `station: finished Mirror check 30: 31 shots -> ` and the run''s folder.'
+    fail:
+    - 'OLED shows an error straight after START and the log line names homing: an axis did not reach its switch. Fix it with the laptop as in M14.1, then press HOME on the keypad (`home failed` there means
+      the same).'
+    - 'The job stops and the OLED shows the start of an error (it has room for 21 characters): the whole message is in the log, on the line `station: error Mirror check 30: ...`, with the run''s folder.'
+    - 'OLED shows `e-stop: motion power` during a job: motion power dropped. The run is recorded as aborted. Restore power, press HOME, then START.'
+    - 'Nothing happens on START: the keypad wiring (M09.2) or the hub is off; the log shows no `station: start` line.'
     record: Tick the boxes; `make done id=M42.1`.
   - id: M42.2
     title: Stop and restart
@@ -2689,9 +2728,16 @@ milestones:
     needs:
     - M42.1
     do:
-    - START a job; STOP midway; START again.
+    - 'Press START. After the warm-up, when the OLED counts shots, press STOP: the machine stops, the lamp goes off, and the OLED shows `stopped`.'
+    - 'Press START again and let it finish. Nothing resumes: the second press starts a new run in a new folder.'
+    - 'On the laptop: `ssh <you>@opengonio.local ''grep -H -e aborted -e finished ~/opengonio-data/*/manifest.json''`.'
     verify:
-    - '`~/opengonio-data/` has an aborted folder (`"aborted": "stopped"`) and a finished one (`"finished": true`).'
+    - 'One folder''s `manifest.json` has `"aborted": "stopped"` and `"finished": false`; a later one has `"finished": true`.'
+    - The lamp was off between the two runs.
+    fail:
+    - 'The lamp stays on after STOP: e-stop, then find out why before running unattended again (`cleanup_errors` in that run''s `manifest.json` holds any error the lamp switch returned).'
+    - '`grep` prints nothing: the station keeps its runs elsewhere; `data_dir` under `station:` in its `~/opengonio/software/config/machine.yaml` names the folder.'
+    - 'OLED shows `stop failed`: the controller did not answer the stop. Use the e-stop, then check the SKR Pico''s USB cable.'
     record: Tick the boxes; `make done id=M42.2`.
 - id: M43
   stage: 15-standalone
@@ -2705,10 +2751,19 @@ milestones:
     needs:
     - M42 folders on the Pi
     do:
-    - '`opengonio pull <you>@opengonio.local`'
-    - '`opengonio verify data/*`; `opengonio curve data/<mirror job>`'
+    - 'Laptop on the Pi''s WiFi, in the repo folder: `opengonio pull <you>@opengonio.local` copies every job folder into `data/` (it uses `rsync` when the laptop has it, otherwise `scp`; folders already
+      copied are skipped by `rsync`).'
+    - '`opengonio verify data/*` prints one verdict per folder.'
+    - '`opengonio curve data/<mirror job>` (the folder whose name contains `Mirror_check_30` and whose manifest says finished) writes `curve.csv` and the chart.'
     verify:
     - 'Mirror job: `"result": "PASS"`, `mirror_peak_error_deg` within ±0.5; chart peak on the orange line.'
+    - 'The aborted folder of M42.2 is reported as not finished, with `aborted: stopped`: that is the right answer for it.'
+    fail:
+    - '`pull` asks for a password every time: `ssh-copy-id <you>@opengonio.local` once.'
+    - '`pull` copies nothing: the station''s `data_dir` in its `machine.yaml` differs from the laptop''s; both must say `~/opengonio-data`.'
+    - 'A run ended early with `No space left on device` in the log: the SD card is full. `ssh <you>@opengonio.local df -h ~` shows the free space; delete old job folders on the Pi after pulling them.'
+    - '`mirror_peak_error_deg` beyond ±0.5 here but within it from the laptop (M19): check first whether the station''s `calibration.yaml` is the laptop''s. Copy the laptop''s `software/config/calibration.yaml`
+      to `~/opengonio/software/config/` on the Pi and restart: `ssh <you>@opengonio.local sudo systemctl restart opengonio-station`.'
     record: Verify output in phases/15-standalone/design.md → Results; commit.
 - id: M44
   stage: 16-release
@@ -2773,24 +2828,48 @@ milestones:
   - id: M45.2
     title: OSHWA certification
     time: 1 h
-    wait: 1–4 weeks review
+    wait: '`[TBD]`: the requirements page gives no review time'
     needs:
-    - certification.oshwa.org account
+    - certification.oshwa.org account [R72]
+    - M45.1 and M45.3 (the public repository and the tagged release are what you certify)
     do:
-    - Apply with the repo link, licences (CERN-OHL-S-2.0, GPL-3.0-or-later, CC BY-SA 4.0).
+    - 'Read the requirements at certification.oshwa.org first. Certification is self-certification: you declare, through an online licence form, that the project meets the open source hardware definition
+      [H31], and you agree to the rules for using the mark.'
+    - 'What you commit to: everything under your control stays open (here: hardware CERN-OHL-S-2.0, software GPL-3.0-or-later, documents CC BY-SA 4.0); third-party parts are told apart from yours; the documentation
+      links stay current; you answer the yearly renewal e-mail; a substantially changed version gets its own registration. Misuse of the mark can lead to notices and, at the end, fines.'
+    - 'Tell the third-party parts apart: in `BOM.md` the Electronics and Mechanical tables are bought parts (not ours; each row links its seller page), the Printed parts table is ours, and so is everything
+      in `software/`, `firmware/` and `tools/`. Say so in the form''s description.'
+    - 'Links to give: the repository, the release `v0.16` from M45.3 (the version you certify), `BOM.md`, `WIRING.md`, the build guide in the wiki, and the 3D files (the zip on that release).'
+    - 'Fill the form. Its field names are not recorded here: `[TBD]`.'
     verify:
-    - OSHWA UID issued.
-    record: UID in the README title line; commit.
+    - OSHWA issues a UID and the project appears in its list of certified projects.
+    fail:
+    - 'Unsure whether a bought part blocks certification: it does not. Third-party parts outside your control need not be open; list them as third-party.'
+    - 'OSHWA asks for a change: make it, tag a new release if files changed, and answer with the new link.'
+    - 'The yearly renewal e-mail arrives: answer it. Renewal is a condition of keeping the certification.'
+    record: 'UID in the README title line and in phases/16-release/design.md → Results; commit. Use the mark only as its usage guidelines allow (`[TBD]`: read them before adding the logo anywhere).'
   - id: M45.3
     title: Tag the release
     time: 10 min
     needs:
-    - clean `git status`
+    - every stage 16 step before this one ticked
+    - 'clean `git status` (publish first: `make publish m="..."`)'
+    - '`gh auth status` shows you logged in'
     do:
-    - '`make release s=16`'
+    - '`make release s=16`. It checks that the tag does not exist and that nothing is uncommitted, runs `make all`, zips every STEP and STL file with the deck map, tags `v0.16`, pushes the tag and creates
+      the GitHub release with the zip.'
+    - The tag also starts the `desktop` workflow, which adds the Windows, macOS and Linux app zips to the same release when it finishes.
+    - 'To go back to exactly this state later: `git checkout v0.16`; return with `git checkout main`.'
     verify:
-    - GitHub → Releases shows `v0.16` with the 3D zip.
-    record: —
+    - GitHub → Releases shows `v0.16` with `opengonio-v0.16-3d.zip`.
+    - 'After the `desktop` workflow ends (GitHub → Actions): three more zips on the same release.'
+    fail:
+    - '`uncommitted changes`: `make publish m="..."`, then `make release s=16` again.'
+    - '`the build changed files`: `make all` rewrote a generated file. Publish it and release again; no tag was made.'
+    - '`tag v0.16 already exists`: the stage is already released. A release is not made twice; fix forward and tag the next stage.'
+    - 'The tag was pushed but no release appeared (`gh` missing or logged out): the script prints where it left the zip; upload it on GitHub → Releases → `v0.16`.'
+    - 'The `desktop` workflow failed: GitHub → Actions → that run → *Re-run failed jobs*. The release and its 3D zip are unaffected.'
+    record: Release link in phases/16-release/design.md → Results; commit.
 - id: M50
   stage: 16-release
   title: Publish
@@ -2876,7 +2955,8 @@ milestones:
     do:
     - 'The plan is part of the software (`software/src/opengonio/plans/adaptive.py`): a 30° grid of BRDF angles first, then the midpoint between every pair of neighbours whose value differs by more than
       20 %, at half the spacing, down to `--finest`. A simple refinement rule; [R15] is the reference for adaptive acquisition, not this method.'
-    - 'On the simulator first: `opengonio --sim plastic capture adaptive --out data/sim/plastic_adaptive`. It prints the shots per pass and what a regular grid at the finest spacing would cost.'
+    - 'On the simulator first: `opengonio --sim plastic --all-axes capture adaptive --out data/sim/plastic_adaptive` (`--all-axes`: the simulated machine gets the tilt axis whatever `machine.yaml` says
+      is built). It prints the shots per pass and what a regular grid at the finest spacing would cost.'
     - 'On the machine, sample on the table: `opengonio capture adaptive --finest 15 --out data/plastic_adaptive`. Each pass is its own run with lamp warm-up and reference shots: `data/plastic_adaptive/pass0`,
       `pass1` ….'
     - 'The same run from the control app: *Capture* → *Adaptive* → Finest spacing 15 → *Run capture*. It appears as one run under *Earlier runs*, with the passes inside its folder.'
@@ -2937,13 +3017,32 @@ milestones:
     title: Compare
     time: 3 h
     needs:
-    - a material that exists in MERL or RGL [R13][R16]
+    - tilt axis built (stage 08)
+    - white reference measured (`opengonio calibrate white`), so the values are absolute
+    - a piece of a material that is in the MERL database [R13] or the RGL material database [R16]
+    - 'that material''s file, downloaded by you: MERL `.binary` (research and academic use: read the database''s notice) or RGL `_rgb.bsdf` (read that database''s terms)'
     do:
-    - Measure it (`capture isotropic`); `opengonio fit`.
-    - Fit the published data with the same model (`opengonio.fit.fit`).
+    - 'Choose a database material you can get a flat piece of (the database''s list names them). Your piece is not the one they measured: batch, finish and wear differ, and the result will show it.'
+    - Put its file in `data/merl/`. A whole file is 34,992,012 bytes (three tables of 90 × 90 × 180 numbers).
+    - 'Measure your piece: `opengonio capture isotropic --step 15 --out data/merl_piece`, then `opengonio verify data/merl_piece`, `opengonio curve data/merl_piece`, `opengonio fit data/merl_piece`.'
+    - '`opengonio compare data/merl_piece data/merl/<material>.binary` reads the published table at your run''s own angles, fits it with the same model, and prints both fits, `roughness_ratio` and `agree`.
+      It writes `published.json` and `published.svg` into the run''s folder.'
+    - 'The file has three colour channels and the camera one grey channel: the default compares with their mean; `--channel g` takes green alone.'
+    - 'The RGL material database [R16] works the same way: put the material''s `_rgb.bsdf` file in `data/rgl/` and give that file to `opengonio compare`. The spectral files (`_spec.bsdf`) are not read.
+      The reader follows the database authors'' loader step by step; it has been run on files written by the tests only, not yet on a file of the database: treat the first result as a check of the reader
+      too.'
     verify:
-    - Fitted roughness within 20 % of the published fit.
-    record: Both fits + a plot in `phases/17-upgrades/`.
+    - '`"agree": true`: the two roughness values are within 20 % of each other (`roughness_ratio` between 0.8 and 1.2).'
+    - '`published.svg`: your points (scaled by one factor) follow the published lines at each lamp angle.'
+    fail:
+    - '`not a MERL BRDF file`: the download stopped early or the file is something else; compare its size with the number above.'
+    - '`neither a MERL BRDF file (.binary) nor an RGL material file`, `cut short`, or `a spectral file`: the wrong or an incomplete download; for RGL take the file whose name ends in `_rgb.bsdf`.'
+    - '`only … rows have data`: the run''s angles lie where the table is empty (near grazing). Measure with lamp and view angles of 75° or less.'
+    - '`"agree": false`: report it as it is. Look at `rms_pct_of_peak` under `measured` and `published`: when the three-number model fits neither curve well, its roughness says little, and `curve_rms_pct_after_scaling`
+      (your curve against theirs, no model) is the number to quote.'
+    - 'The run was captured without a white reference: roughness can still be compared; base colour cannot.'
+    record: '`published.json` and `published.svg` copied into `phases/17-upgrades/`, the material''s name and where your piece came from in design.md → Results; commit. Do not commit the `.binary` or `.bsdf`
+      file.'
 - id: M49
   stage: 17-upgrades
   title: Battery power
@@ -3002,6 +3101,82 @@ milestones:
     verify:
     - CRIT at 20.3–20.5 V; the run paused; hours and Wh replace the estimates in design.md.
     record: Hours, Wh used and the volts curve (from `BATT?` every minute) in design.md → Results.
+- id: M56
+  stage: 17-upgrades
+  title: Material passport
+  goal: 'A run becomes a passport: a finish, one sentence, a printable card and the directions to measure next. Five small networks, written from scratch, also choose the shots of a capture.'
+  weeks: 0
+  steps:
+  - id: M56.1
+    title: Passport of a run
+    time: 30 min
+    needs:
+    - a finished run with poses out of the plane of lamp and camera (M46.1 or `opengonio capture isotropic`), or the simulator
+    - white reference measured (`opengonio calibrate white`) for roughness and the glTF file; the finish and the sentence come without it
+    do:
+    - 'What it is (`wiki/Material-passport.md`): five networks of [3, 8, 6, outputs] are trained on the run''s rows. Their mean is a model of the surface, their spread says where the run is thin. A rule
+      on the model gives the finish; the lobe and material classifiers of the design are not trained (they need the MERL tables [R13]).'
+    - 'Simulator first, no hardware: `opengonio --sim plastic --all-axes capture active --budget 96 --out data/sim/plastic_active`, then `opengonio passport make data/sim/plastic_active`. About 3 s and
+      1 s on a two-core computer.'
+    - 'It writes `data/sim/plastic_active/passport/`: `passport.json`, `card.html` (open it in a browser; print it or save it as PDF), `description.txt` and the five networks in `ensemble/`. With a white
+      reference also `material.gltf`, `unity_material.json` and `unreal_material.json`.'
+    - 'On the machine: `opengonio passport make data/plastic_adaptive` (the run of M46.1).'
+    - 'In the control app: choose a run under *Earlier runs*, then *Make passport* in the *Result* band. *Read aloud* speaks the sentence with the browser''s own voice; *Print card* prints the card alone.'
+    - 'Read `passport.json`: `scan` (`simulated`, `relative`, `left_out`), `coverage.enough`, `finish`, `features.highlight_resolved`, and `stages` (what each entry rests on).'
+    verify:
+    - '`passport.json` exists; `scan.samples` plus `scan.left_out` equals the run''s shots.'
+    - 'Simulator: `scan.simulated` is `true`, the sentence starts with `Simulated:` and the card says `Simulated machine: not a measurement`.'
+    - 'A mirror sweep or a small in-plane grid gives `coverage.enough: false` and no finish: expected, the run looks at one small part of the hemisphere.'
+    - 'Not yet measured on a machine: whether the finish agrees with a gloss meter or with the eye. Its bounds are design values. Record what you see.'
+    fail:
+    - '`… rows with a finite reflectance value; a passport needs at least 16`: the run is too small, or most photos were clipped or masked: `opengonio verify` the run.'
+    - '`has no curve.csv or measurements.csv`: run `opengonio curve` on the run''s folder first (adaptive and active runs write it themselves).'
+    - '`"highlight_resolved": false`: too few shots near the mirror direction to tell how wide the highlight is; `highlight_note` gives the count. Capture more there (a larger `--budget` for the active
+      plan).'
+    - '`pbr` is empty and `pbr_missing` names the white reference: run `opengonio capture white`, `opengonio calibrate white`, then capture again.'
+    record: The sentence, the finish and `fit.r2_log` in phases/17-upgrades/design.md → Results; `make done id=M56.1`.
+  - id: M56.2
+    title: Active capture
+    time: 2 h
+    needs:
+    - tilt axis built (stage 08)
+    - white reference measured (`opengonio calibrate white`)
+    - a glossy plastic sample
+    - the full grid of M46.1 (`data/plastic_full`) for the comparison
+    do:
+    - 'The plan is part of the software (`software/src/opengonio/plans/active.py`): 32 fixed directions first (12 near the mirror direction, 12 in between, 8 near grazing), then 16 at a time where the five
+      networks, trained on the shots so far, disagree most, until `--budget` shots are spent. [R15] is the reference for choosing shots from what is measured, not this method.'
+    - 'On the machine, sample on the table: `opengonio capture active --budget 96 --out data/plastic_active`. Each round is its own run with lamp warm-up and reference shots: `data/plastic_active/pass0`,
+      `pass1` ….'
+    - 'The same run from the control app: *Capture* → *Active* → Shots 96 → *Run capture*.'
+    - '`opengonio verify data/plastic_active/pass0 data/plastic_active/pass1` (every pass), then `opengonio fit data/plastic_active` and `opengonio passport make data/plastic_active`.'
+    - 'The comparison: `opengonio passport make data/plastic_full`.'
+    verify:
+    - Every pass verifies `PASS` or `WARN`.
+    - '`active.json`: `shots` is the budget or less, `stopped_by` is `budget`, and `mean_spread` is lower in the last round than in the first.'
+    - 'Design goal, not shown yet: the same R² from 5 times fewer shots than an even grid. One simulated run (satin surface, one seed): 64 shots 0.93 against 0.25; 192 shots 0.96 against 0.80 (`opengonio
+      passport simulate`).'
+    - Not run on a machine yet. Record both passports' finish and `fit.r2_log`, and both fits.
+    fail:
+    - '`active needs the tilt axis`: `installed_phase` in `machine.yaml` is below 8.'
+    - '`the loop needs at least 48 shots`: raise `--budget` (32 fixed directions and one chosen round).'
+    - 'Values without a white reference are relative: the rounds are then chosen on the linear signal. The finish still comes; roughness and the glTF file do not.'
+    record: Shot counts, `mean_spread` per round and both finishes in phases/17-upgrades/design.md → Results; `make done id=M56.2`.
+  - id: M56.3
+    title: Change between two dates
+    time: 30 min
+    needs:
+    - two runs of the same object with the same plan, made at two dates (or before and after sanding or waxing one half of a chip)
+    do:
+    - '`opengonio passport make` on both runs, then `opengonio passport diff data/chip-jan data/chip-mar`.'
+    - It prints `delta_gloss`, `delta_roughness`, `delta_highlight_width_deg`, `finish_levels`, `delta_e` (CIE 1976 distance in CIELAB, colour rows only) and a `verdict`.
+    verify:
+    - The same run against itself gives `no change found`.
+    - 'Not yet tried on changed samples: the limits (gloss share 0.01, roughness 0.05, colour 2.0) are first guesses. Record what the command says for a changed and an unchanged chip.'
+    fail:
+    - '`cannot compare`: one run covers too little of the hemisphere for a finish.'
+    - '`delta_roughness` empty: one run has no white reference. `delta_highlight_width_deg` empty: the width is not resolved, or there is no highlight, in one run.'
+    record: The command's output for both cases in phases/17-upgrades/design.md → Results; `make done id=M56.3`.
 - id: M51
   stage: 18-xr-training
   title: Trainer in the page

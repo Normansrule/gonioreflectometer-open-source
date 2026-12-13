@@ -89,31 +89,56 @@ Tick the boxes; `make done id=M45.1`.
 
 ### M45.2 OSHWA certification
 
-**Time** 1 h (+ 1–4 weeks review) · **Needs** certification.oshwa.org account
+**Time** 1 h (+ `[TBD]`: the requirements page gives no review time) · **Needs** certification.oshwa.org account [R72] · M45.1 and M45.3 (the public repository and the tagged release are what you certify)
 
 #### Do
 
-1. Apply with the repo link, licences (CERN-OHL-S-2.0, GPL-3.0-or-later, CC BY-SA 4.0).
+1. Read the requirements at certification.oshwa.org first. Certification is self-certification: you declare, through an online licence form, that the project meets the open source hardware definition [H31], and you agree to the rules for using the mark.
+2. What you commit to: everything under your control stays open (here: hardware CERN-OHL-S-2.0, software GPL-3.0-or-later, documents CC BY-SA 4.0); third-party parts are told apart from yours; the documentation links stay current; you answer the yearly renewal e-mail; a substantially changed version gets its own registration. Misuse of the mark can lead to notices and, at the end, fines.
+3. Tell the third-party parts apart: in `BOM.md` the Electronics and Mechanical tables are bought parts (not ours; each row links its seller page), the Printed parts table is ours, and so is everything in `software/`, `firmware/` and `tools/`. Say so in the form's description.
+4. Links to give: the repository, the release `v0.16` from M45.3 (the version you certify), `BOM.md`, `WIRING.md`, the build guide in the wiki, and the 3D files (the zip on that release).
+5. Fill the form. Its field names are not recorded here: `[TBD]`.
 
 #### Verify
 
-- [ ] OSHWA UID issued.
+- [ ] OSHWA issues a UID and the project appears in its list of certified projects.
+
+#### If a check fails
+
+- Unsure whether a bought part blocks certification: it does not. Third-party parts outside your control need not be open; list them as third-party.
+- OSHWA asks for a change: make it, tag a new release if files changed, and answer with the new link.
+- The yearly renewal e-mail arrives: answer it. Renewal is a condition of keeping the certification.
 
 #### Record
 
-UID in the README title line; commit.
+UID in the README title line and in phases/16-release/design.md → Results; commit. Use the mark only as its usage guidelines allow (`[TBD]`: read them before adding the logo anywhere).
 
 ### M45.3 Tag the release
 
-**Time** 10 min · **Needs** clean `git status`
+**Time** 10 min · **Needs** every stage 16 step before this one ticked · clean `git status` (publish first: `make publish m="..."`) · `gh auth status` shows you logged in
 
 #### Do
 
-1. `make release s=16`
+1. `make release s=16`. It checks that the tag does not exist and that nothing is uncommitted, runs `make all`, zips every STEP and STL file with the deck map, tags `v0.16`, pushes the tag and creates the GitHub release with the zip.
+2. The tag also starts the `desktop` workflow, which adds the Windows, macOS and Linux app zips to the same release when it finishes.
+3. To go back to exactly this state later: `git checkout v0.16`; return with `git checkout main`.
 
 #### Verify
 
-- [ ] GitHub → Releases shows `v0.16` with the 3D zip.
+- [ ] GitHub → Releases shows `v0.16` with `opengonio-v0.16-3d.zip`.
+- [ ] After the `desktop` workflow ends (GitHub → Actions): three more zips on the same release.
+
+#### If a check fails
+
+- `uncommitted changes`: `make publish m="..."`, then `make release s=16` again.
+- `the build changed files`: `make all` rewrote a generated file. Publish it and release again; no tag was made.
+- `tag v0.16 already exists`: the stage is already released. A release is not made twice; fix forward and tag the next stage.
+- The tag was pushed but no release appeared (`gh` missing or logged out): the script prints where it left the zip; upload it on GitHub → Releases → `v0.16`.
+- The `desktop` workflow failed: GitHub → Actions → that run → *Re-run failed jobs*. The release and its 3D zip are unaffected.
+
+#### Record
+
+Release link in phases/16-release/design.md → Results; commit.
 
 ## M50 · Publish
 

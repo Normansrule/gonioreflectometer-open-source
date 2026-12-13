@@ -236,6 +236,7 @@ Tick the boxes; `make done id=M24.1`.
 
 1. `opengonio fit data/swatch` prints `base_color`, `roughness` and `metallic` (the three numbers a game engine's material takes), `rms_pct_of_peak` (distance between model and measured points, in % of the highest point) and `holdout` (the same distance on every 5th row, which the fit did not use).
 2. It writes `data/swatch/fit.json` and `data/swatch/fit.svg`. Open the picture.
+3. The printed line ends with `correction`. `"used": false` is the usual result: the three numbers describe the surface as well as the data can tell. `"used": true` means a learned correction lowered the error on rows it never saw (`holdout_rms_pct`: `model` → `corrected`); `opengonio render`, the website's Render page and the AR and VR trainer then draw it; a game engine still gets the three numbers. Simulated only so far.
 
 #### Verify
 

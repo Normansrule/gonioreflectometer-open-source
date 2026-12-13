@@ -12,8 +12,21 @@ Target: Web Content Accessibility Guidelines (WCAG) 2.2, level AA, for the websi
 | Language, title, one h1, main landmark, skip link, zoom allowed, no duplicate ids, image text, names on every control, slider values | `software/tests/test_accessibility.py` (every `make test`) | pass |
 | Text colours against every background, both themes | same test, from the tokens in `docs/og/og.css` | body and secondary text ≥ 4.5:1; marks ≥ 3:1 |
 | No sideways scroll at 360, 390, 768, 1280 px | browser, by hand | pass |
+| 12 pages and the control app × light and dark × 1280 and 393 px wide, WCAG 2.2 A and AA rules (2026-12-09) | axe-core 4.14.1 in Chrome | 0 violations after the fixes below |
+| The same pages and the app's connect → home → capture → result flow in a second browser engine (2026-12-09) | WebKitGTK 2.52.6, the engine family of Safari, on Linux | no script errors, no sideways scroll, 3D views draw. Not Safari itself |
+| First-run tour of the app by keyboard: Tab to "Take the tour", Enter, Enter through six steps, Escape | Chrome and WebKitGTK | focus moves to each step's heading; Escape closes and returns the page as it was; the checker finds nothing with the tour open |
+| Boxes that scroll (tables, code, logs) reachable by keyboard | `software/tests/test_a11y_scroll.py` (every `make test`) | a box that overflows and holds no link or button gets a tab stop; one that fits gets none |
+| 13 pages; the control app with a result on screen (curve, material, passport card, the physics twin's playback) at 1280 px, and its Result tab at 393 px; light and dark (2026-12-13) | axe-core in Chrome (`python tools/a11y_audit.py`) | 0 violations. 17 contrast findings on the Inside page were checked against the page's own colours and contradicted (text that shares its place with a closed fold) |
+| The app by keyboard, 1280 px (2026-12-13) | Chrome, Tab from the top | order follows the page: header, step guide, axes, light, camera, plan, run, run list, material, passport, More tools. The plan chooser is one stop; arrows move inside it and pass over plans that are switched off |
+| The passport card printed (2026-12-13) | Chrome, print view | the card alone, dark ink on white, no buttons |
 
 Found and fixed in this audit: a slider without a current value (app lamp handle), a duplicate id (Lab), a definition list with wrong children (Render), low-contrast small text (How it works, light theme), tables that scroll sideways but could not be reached by keyboard.
+
+Found and fixed on 2026-12-09: scrolling boxes on the Render, Trainer and Lab pages and the app's device list that the keyboard could not scroll; the app's step guide outside any landmark.
+
+Found and fixed on 2026-12-13: the Wiring page opened scrolled under its header on a phone; small checkboxes and radio buttons (now 20 px); the project map's 10 and 11 px text (now 12 px); five tab stops for one plan choice, with arrows that could land on a switched-off plan; a chosen earlier run that the app replaced with the last capture two seconds later; the audit tool itself, which read the app before any result was on screen and with its tools folded.
+
+Not done: Safari, Firefox, a screen reader, a phone in the hand. The read-aloud button uses the browser's voice and was not listened to here.
 
 ## Built in
 
@@ -29,7 +42,8 @@ Found and fixed in this audit: a slider without a current value (app lamp handle
 
 | Gap | Plan |
 |---|---|
-| A real screen reader (NVDA, VoiceOver, TalkBack) | By hand: roadmap [TBD] |
+| A real screen reader (NVDA, VoiceOver, TalkBack) | By hand: roadmap [TBD]. The checks above are automated rules and keyboard walks, not a screen reader |
+| Safari on a Mac or iPhone, and Firefox | By hand [TBD]: neither browser could be installed in the build environment |
 | Headset accessibility: seated use, one-handed use, text size in the headset | Trainer evaluation, stage 18 |
 | The paper PDF (tagged PDF) | [TBD] |
 | The physical build: the manual assumes two hands and close vision | Out of scope of WCAG; noted |

@@ -151,16 +151,19 @@
     let j; try { j = JSON.parse(text); } catch (e) { throw new Error("not a fit.json: the file is not JSON"); }
     const ok = v => typeof v === "number" && isFinite(v) && v >= 0 && v <= 1;
     if (!j || !ok(j.base_color) || !ok(j.roughness) || !ok(j.metallic)) throw new Error("not a fit.json from `opengonio fit`: it needs base_color, roughness and metallic, each between 0 and 1");
-    return { base: j.base_color, rough: j.roughness, metal: j.metallic, relative: !!(j.provenance && j.provenance.relative_only), rms: typeof j.rms_pct_of_peak === "number" ? j.rms_pct_of_peak : null };
+    return { base: j.base_color, rough: j.roughness, metal: j.metallic, relative: !!(j.provenance && j.provenance.relative_only), rms: typeof j.rms_pct_of_peak === "number" ? j.rms_pct_of_peak : null,
+      corr: (j.correction && j.correction.used && Array.isArray(j.correction.coef) && j.correction.coef.length === 12 && j.correction.range_deg) ? j.correction : null };   /* fit.py learn_correction, if it was kept */
   }
   /** A fit as a gallery entry: the measured (or simulated) surface on a ball beside the examples. */
   function fitEntry(f, label, simulated) {
     const from = "fit of " + label + (simulated ? " (a simulated run, not a measurement)" : "");
     const m = { id: "fit", name: simulated ? "Simulated run's fit" : "Your fit", base_color: [f.base, f.base, f.base], roughness: f.rough, metallic: f.metal,
       base_source: from + "; grey, because the fit uses one camera channel" + (f.relative ? "; fitted to relative values, so not absolute" : ""),
-      roughness_source: from + (f.rms != null ? "; the model misses the data by " + f.rms + " % of the peak (root mean square)" : ""),
+      roughness_source: from + (f.rms != null ? "; the model misses the data by " + f.rms + " % of the peak (root mean square)" : "")
+        + (f.corr ? "; drawn with the learned correction to the lamp light (error on unseen rows " + ((f.corr.holdout_rms_pct || {}).model) + " % -> " + ((f.corr.holdout_rms_pct || {}).corrected) + " % of the peak), which a game engine does not get" : ""),
       games: simulated ? "What the machine's software returns for the simulated plastic sample. Load your own fit.json to put a measured surface here."
                        : "The surface you measured, beside the examples: these three numbers are what the engine needs." };
+    if (f.corr) m.corr = f.corr;
     m.srgb = m.base_color.map(srgb); m.snippets = snippets(m); return m;
   }
   const GALLERY_POSE = { M1: 0, M2: 0, M3: -30, M4: 300 };   // the lamp on the balls' side, the sample at the mirror pose for the camera
@@ -423,6 +426,8 @@ void main(){ vec3 n = normalize(vN); vec3 l = normalize(uLamp - vW); float d = a
      The surrounding is a drawing aid, not a measured environment; the render page (og/render-gl.js) has the fuller light. */
   const BALL_V = `attribute vec3 aPos; uniform mat4 uVP; uniform vec3 uAt; uniform float uR; varying vec3 vN; varying vec3 vW;
 void main(){ vN = aPos; vW = uAt + aPos * uR; gl_Position = uVP * vec4(vW, 1.0); }`;
+  /* the learned correction's shader text lives in render-gl.js (loaded first on the page); without it the factor is 1 */
+  const CORR = (window.OGRender && window.OGRender.CORR_GLSL) || "float corrFactor(vec3 n, vec3 l, vec3 v) { return 1.0; }\n";
   const BALL_F = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -431,7 +436,7 @@ precision mediump float;
 varying vec3 vN; varying vec3 vW; uniform vec3 uLamp; uniform vec3 uEye; uniform vec3 uBase; uniform float uRough; uniform float uMetal;
 uniform vec3 uLight; uniform vec3 uAmb; uniform float uDir;   /* the lamp (a point, radiance 3) or the room's light (a direction, its colour) */
 const float PI = 3.14159265;
-vec3 around(vec3 d){ return mix(vec3(0.10, 0.095, 0.09), vec3(0.86, 0.89, 0.93), smoothstep(-0.25, 0.75, d.z)); }
+${CORR}vec3 around(vec3 d){ return mix(vec3(0.10, 0.095, 0.09), vec3(0.86, 0.89, 0.93), smoothstep(-0.25, 0.75, d.z)); }
 void main(){
   vec3 n = normalize(vN), v = normalize(uEye - vW), l = uDir > 0.5 ? normalize(uLamp) : normalize(uLamp - vW);
   float co = max(dot(n, v), 1e-3), ci = max(dot(n, l), 0.0);
@@ -442,7 +447,7 @@ void main(){
     float t = ch * ch * (a2 - 1.0) + 1.0, d = a2 / (PI * t * t);
     float g = 2.0 * ci * co / (co * sqrt(ci * ci * (1.0 - a2) + a2) + ci * sqrt(co * co * (1.0 - a2) + a2));
     vec3 f = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
-    col += (d * g * f / (4.0 * ci * co) + (1.0 - uMetal) * (1.0 - f) * uBase / PI) * ci * uLight;
+    col += (d * g * f / (4.0 * ci * co) + (1.0 - uMetal) * (1.0 - f) * uBase / PI) * corrFactor(n, l, v) * ci * uLight;
   }
   vec3 fe = f0 + (max(vec3(1.0 - uRough), f0) - f0) * pow(1.0 - co, 5.0);
   col += uAmb * ((1.0 - uMetal) * (1.0 - fe) * uBase * around(n) + fe * around(normalize(mix(reflect(-v, n), n, a))));
@@ -517,6 +522,8 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       gl.disableVertexAttribArray(u); gl.disable(gl.BLEND);
     }
     /** The light of the lit shapes: the room's (Augmented Reality, when the headset estimates it) or the machine's lamp. */
+    /** A fit's learned correction for the next draw of program P; off for every other material. */
+    function useCorr(P, corr) { if (window.OGRender && window.OGRender.setCorr) window.OGRender.setCorr(gl, n => U(P, n), corr); }
     function useLight(P, lamp) { const r = s.xr && s.room;
       gl.uniform3fv(U(P, "uLamp"), r ? r.dir : lamp); gl.uniform1f(U(P, "uDir"), r ? 1 : 0); gl.uniform3fv(U(P, "uLight"), r ? r.rgb : [3, 3, 3]); gl.uniform3fv(U(P, "uAmb"), r ? r.amb : [1, 1, 1]); }
     const PH = prog(HELD_V, HELD_F), heldTex = gl.createTexture(), heldGloss = gl.createTexture(), uint32 = !!gl.getExtension("OES_element_index_uint");
@@ -541,7 +548,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       return true;
     }
     function heldMaterial() { const h = s.held, g = h.use !== "file" && G.find(m => m.id === h.use);
-      return g ? { base: g.base_color, rough: g.roughness, metal: g.metallic, name: g.name } : { base: h.file.base, rough: h.file.rough, metal: h.file.metal, name: h.file.name || "the file's material" }; }
+      return g ? { base: g.base_color, rough: g.roughness, metal: g.metallic, name: g.name, corr: g.corr } : { base: h.file.base, rough: h.file.rough, metal: h.file.metal, name: h.file.name || "the file's material", corr: h.file.corr }; }
     /** Lesson 8: the scanned object, where the hand (or the page's sliders) put it. */
     function drawHeld(VP, lamp) {
       const h = s.held, b = h.buf, m = heldMaterial(), eye = eyeOf(VP), A = n => gl.getAttribLocation(PH, n), ap = A("aPos"), an = A("aNrm"), au = A("aUV");
@@ -551,7 +558,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       gl.bindBuffer(gl.ARRAY_BUFFER, b.u); gl.enableVertexAttribArray(au); gl.vertexAttribPointer(au, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i);
       gl.uniformMatrix4fv(U(PH, "uVP"), false, VP); gl.uniformMatrix4fv(U(PH, "uModel"), false, new Float32Array(h.pose)); useLight(PH, lamp); gl.uniform3fv(U(PH, "uEye"), eye);
-      gl.uniform3fv(U(PH, "uBase"), m.base); gl.uniform1f(U(PH, "uRough"), m.rough); gl.uniform1f(U(PH, "uMetal"), m.metal);
+      gl.uniform3fv(U(PH, "uBase"), m.base); gl.uniform1f(U(PH, "uRough"), m.rough); gl.uniform1f(U(PH, "uMetal"), m.metal); useCorr(PH, m.corr);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, heldTex); gl.uniform1i(U(PH, "uTex"), 0); gl.uniform1f(U(PH, "uHasTex"), b.tex && h.use === "file" ? 1 : 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, heldGloss); gl.uniform1i(U(PH, "uGloss"), 1); gl.uniform1f(U(PH, "uHasGloss"), b.gloss && h.use === "file" ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
       gl.drawElements(gl.TRIANGLES, b.count, b.type, 0);
@@ -574,7 +581,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       gl.uniformMatrix4fv(U(PP, "uVP"), false, VP); useLight(PP, lamp); gl.uniform3fv(U(PP, "uEye"), eye);
       gl.uniform3fv(U(PP, "uAt"), at); gl.uniform2f(U(PP, "uYaw"), Math.cos(yaw), Math.sin(yaw));
       P.parts.forEach(q => { const m = matOf(s.prop.parts[q.id]); gl.uniform3fv(U(PP, "uBase"), m.base_color);
-        gl.uniform1f(U(PP, "uRough"), m.roughness); gl.uniform1f(U(PP, "uMetal"), m.metallic); gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_SHORT, 2 * q.first); });
+        gl.uniform1f(U(PP, "uRough"), m.roughness); gl.uniform1f(U(PP, "uMetal"), m.metallic); useCorr(PP, m.corr); gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_SHORT, 2 * q.first); });
       gl.disableVertexAttribArray(a); gl.disableVertexAttribArray(n); gl.disable(gl.CULL_FACE);
       const last = P.parts.find(q => q.id === s.prop.last), lm = last && matOf(s.prop.parts[last.id]);
       drawTag(VP, eye, add(at, [0, 0, P.height + 95]), last ? [last.name + ": " + lm.name, "roughness " + lm.roughness + " · metallic " + lm.metallic, "base colour " + lm.base_color.join(", ")]
@@ -587,7 +594,7 @@ void main(){ vUV = aUV + 0.5; gl_Position = uVP * vec4(uAt + uRight * aUV.x * uS
       gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
       gl.uniformMatrix4fv(U(PB, "uVP"), false, VP); useLight(PB, lamp); gl.uniform3fv(U(PB, "uEye"), eye); gl.uniform1f(U(PB, "uR"), sp.r);
       G.forEach((m, i) => { gl.uniform3fv(U(PB, "uAt"), sp.at[i]); gl.uniform3fv(U(PB, "uBase"), m.base_color);
-        gl.uniform1f(U(PB, "uRough"), m.roughness); gl.uniform1f(U(PB, "uMetal"), m.metallic); gl.drawElements(gl.TRIANGLES, bm.idx.length, gl.UNSIGNED_SHORT, 0); });
+        gl.uniform1f(U(PB, "uRough"), m.roughness); gl.uniform1f(U(PB, "uMetal"), m.metallic); useCorr(PB, m.corr); gl.drawElements(gl.TRIANGLES, bm.idx.length, gl.UNSIGNED_SHORT, 0); });
       gl.disableVertexAttribArray(a); gl.disable(gl.CULL_FACE);
       const k = s.gallery || 0; if (withTag) drawTag(VP, eye, add(sp.at[k], [0, 0, sp.r + 150]), tagLines(G[k]));
     }

@@ -97,10 +97,43 @@ Simulated result (sphere, one side roughness 0.4, the other 0.6, lamp and camera
 | Error of the measured roughness, root mean square | 0.012 (side 0.4), 0.020 (side 0.6)                   |
 | Error on photos kept out, brightness              | 1.1 % with the highlights, 2.6 % as a matte surface  |
 
+#### More of the surface: extra rings (`scan run --gloss`)
+
+A highlight shows where a surface faces half-way between camera and lamp. While the object spins, that direction keeps one angle from the object’s top, so each ring lights one band of the surface. Moving only the lamp arm does not move the band (simulated: the measured share stayed the same for every lamp angle tried). Turning the table and changing the tilt does.
+
+`opengonio scan run --gloss` adds the rings of `scan.gloss_rings` in `machine.yaml` after the standard five; `opengonio scan plan --gloss` prints the count. The empty-platter pass repeats whatever the scan’s first pass used.
+
+| Extra ring | Table (M3) | Tilt (M2) | Photos | Adds highlights on                                                                                                                                                                                                |
+|------------|------------|-----------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Side       | −175°      | 75°       | 36     | surfaces around and just under the widest part (80° to 110° from the top). The table is turned half round, so the tilt leans away from the camera: the view a tilt of 105° would give, past that axis’s 90° limit |
+| Top        | 15°        | 20°       | 36     | the top (0° to 15°)                                                                                                                                                                                               |
+
+Simulated result (glossy sphere through the texture bake; not a measurement):
+
+| Quantity                          | 5 rings, 144 photos | 7 rings, 216 photos |
+|-----------------------------------|---------------------|---------------------|
+| Surface with a measured roughness | 39 %                | 56 %                |
+| Within 12° of the top             | 0 %                 | 83 %                |
+| 92° to 108° from the top          | 0 %                 | 83 %                |
+
+Sight lines, from the computer-aided design (CAD) model (`opengonio scan plan --gloss --sight`; geometry only, not a measurement):
+
+| Ring          | Camera reaches | Highlight patch reachable | Lamp reaches | In the lamp’s way                          |
+|---------------|----------------|---------------------------|--------------|--------------------------------------------|
+| Standard five | 100 %          | 100 %                     | 88 % to 94 % | the lamp arm’s own upright bar (`LAR-08f`) |
+| Side          | 100 %          | 100 %                     | 83 %         | the same bar                               |
+| Top           | 97 %           | 100 %                     | 87 %         | the same bar                               |
+
+- Camera and lamp columns: share of the upper half of a 55 mm sphere (`scan.object_max_radius_mm`) that faces them and has a free line. Highlight patch: on a ball of half that size resting on the platter, the surface within 20° of the half-way direction, reached by both.
+- The command fails when the camera or the highlight column of a ring is under 90 %, and names the parts in the way.
+- The side ring shipped first (table −90°, tilt 40°) fails it: camera 48 %, highlight patch 0 %, behind the tilt yoke (`TLT-07a`). Its simulated coverage had not asked whether a part was in the way.
+- The upright bar stands 135 mm from the centre, 26 mm to 46 mm beside the lamp’s line. It shades the far edge of objects wider than about 46 mm radius, at a grazing angle that never carries a highlight. Smaller objects are not shaded.
+- Not in the model: cables, the object’s own shape, the riser. The first photos of each extra ring remain the final check.
+
 Limits:
 
 - Photos every 5° move the half-way direction about 4° per photo: a highlight narrower than that is not resolved. A texel at 0.30 means “0.30 or glossier”.
-- Lamp and camera are above the object: surfaces facing sideways or down show no highlight and stay unmeasured.
+- With the five standard rings, only surfaces facing about 13° to 87° from the object’s top show a highlight. The extra rings below add the top and the band to about 110°. Surfaces facing further down stay unmeasured: the platter hides them.
 - Faint highlights of rough non-metals do not stand out of the matte level. In simulation about half of such texels got a value.
 - Shadows and light bounced between parts of the object are not modelled; near them a value can be wrong.
 - Simulation-checked only. Not run on photos from the machine.

@@ -76,8 +76,29 @@ def scan_views() -> int:
     return sum(r["count"] for r in cfg["scan"]["rings"])
 
 
+def fallbacks(d: dict) -> int:
+    """The numbers docs/index.html shows before its script runs (or when it cannot): the same ones, written into the page."""
+    page = ROOT / "docs" / "index.html"
+    text = page.read_text(encoding="utf-8")
+    new, n = text, 0
+    for ident, value, pre in (("n-parts", d["parts"], ""), ("n-steps", d["steps"], ""), ("n-hours", int(d["hours"] + 0.5), ""),
+                              ("n-cost", int(d["plan_usd"] + 0.5), "$")):
+        new, k = re.subn(rf'(id="{ident}" data-count=")\d+("[^>]*>)\$?\d+(<)', rf"\g<1>{value}\g<2>{pre}{value}\g<3>", new)
+        n += k
+    new, k = re.subn(r'(id="st-parts">)\d+(<)', rf"\g<1>{d['parts']}\g<2>", new)
+    n += k
+    new, k = re.subn(r'(id="costline">)[^<]*(<)', rf"\g<1>Planned cost: ${d['plan_usd']:,.2f} of parts, under a hard cap of ${d['cap_usd']:,.0f}.\g<2>", new)
+    n += k
+    if new != text:
+        page.write_text(new, encoding="utf-8")
+    return n
+
+
 def main() -> int:
     d = data()
+    if d.get("parts") and fallbacks(d) != 6:
+        print("docs/index.html: a number that is written into the page was not found (ids n-parts, n-steps, n-hours, n-cost, st-parts, costline)")
+        return 1
     OUT.write_text("// Written by tools/site_data.py (`make build`): do not edit by hand.\nwindow.SITE = "
                    + json.dumps(d, indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
     print(f"docs/site-data.js: {len(d['stages'])} stages, {d['steps']} steps, plan ${d['plan_usd']:.2f}, {len(d['evidence'])} evidence rows")

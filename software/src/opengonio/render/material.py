@@ -29,6 +29,7 @@ class Material:
     metallic: float
     source: str = "manual"                 # "fit: <run>", "simulated truth", "manual"
     notes: list[str] = field(default_factory=list)
+    correction: dict | None = None         # fit.json "correction" when it was kept (fit.learn_correction); else None
 
     @classmethod
     def from_fit(cls, fit: dict | str | Path, name: str | None = None, color: tuple[float, float, float] | None = None):
@@ -49,8 +50,13 @@ class Material:
             notes.append(f"holdout RMS {ho['rms_pct_of_peak']} % of peak (fit {fit.get('rms_pct_of_peak')} %)")
         if color is not None:
             notes.append("colour tint added by hand: the fit is grey")
+        corr = fit.get("correction") if (fit.get("correction") or {}).get("used") else None
+        if corr:
+            h = corr.get("holdout_rms_pct") or {}
+            notes.append(f"learned correction on the lamp light: held-out error {h.get('model')} % -> {h.get('corrected')} % of peak; "
+                         "drawn by `opengonio render` only, game engines use the three numbers")
         rgb = tuple(round(b * c, 4) for c in color) if color is not None else (b, b, b)
-        return cls(name or "opengonio_fit", rgb, float(fit["roughness"]), float(fit["metallic"]), src, notes)
+        return cls(name or "opengonio_fit", rgb, float(fit["roughness"]), float(fit["metallic"]), src, notes, corr)
 
     @classmethod
     def sim(cls, material: str) -> "Material":
@@ -65,7 +71,8 @@ class Material:
                 "pbrMetallicRoughness": {"baseColorFactor": [*map(float, self.base_color), 1.0],
                                          "metallicFactor": float(self.metallic), "roughnessFactor": float(self.roughness)},
                 "extras": {"opengonio": {"source": self.source, "notes": self.notes,
-                                         "model": "Lambert + GGX, metallic-roughness, F0 dielectric 0.04"}}}
+                                         "model": "Lambert + GGX, metallic-roughness, F0 dielectric 0.04",
+                                         **({"correction": self.correction} if self.correction else {})}}}
 
     def engines(self) -> dict:
         """The same material typed into each tool (Unity takes smoothness = 1 - roughness)."""

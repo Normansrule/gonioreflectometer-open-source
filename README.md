@@ -37,9 +37,9 @@ Measures how materials reflect light — the bidirectional reflectance distribut
 | I want to | Open |
 |---|---|
 | Try it now, no hardware | [the app in the browser](https://normansrule.github.io/gonioreflectometer-open-source/app/) or `make sim` ([Software](#software)) |
-| Understand it | [how it works](wiki/How-it-works.md) · [glossary](wiki/Glossary.md) · [project map](docs/explore/index.html) (9-step tour) · [slow motion](https://normansrule.github.io/gonioreflectometer-open-source/light.html) |
+| Understand it | [how it works](wiki/How-it-works.md) · [glossary](wiki/Glossary.md) · [project map](docs/explore/index.html) (10-step tour) · [slow motion](https://normansrule.github.io/gonioreflectometer-open-source/light.html) · [a neural network, step by step](https://normansrule.github.io/gonioreflectometer-open-source/network.html) |
 | Build it | [parts](BOM.md) · [your parts list](PARTS.md) · [wiring](WIRING.md) · [build steps](#build) · [build book (PDF)](exports/build-book.pdf) |
-| Use the results | [commands](wiki/Commands.md) · [rendering](wiki/Rendering.md) · [3D scanning](wiki/3D-scanning.md) · [AR and VR trainer](wiki/XR-training.md) |
+| Use the results | [commands](wiki/Commands.md) · [rendering](wiki/Rendering.md) · [material passport](wiki/Material-passport.md) · [3D scanning](wiki/3D-scanning.md) · [AR and VR trainer](wiki/XR-training.md) |
 | Check the claims | [Status](#status) · [paper (PDF)](paper/build/opengonio.pdf) · [derivations](wiki/Derivations.md) · [platforms](wiki/Platforms.md) · [accessibility](wiki/Accessibility.md) |
 | Contribute or report a flaw | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [repository map](wiki/Repository-map.md) |
 | Everything else | [wiki](wiki/Home.md) · [the four axes moving (animation)](docs/assets/screens/rig.webp) |
@@ -56,8 +56,8 @@ Measures how materials reflect light — the bidirectional reflectance distribut
 | No part collisions over every axis' travel | modeled (CAD sweep + mixed poses) |
 | AS7341 spectral readings (8 visible bands + clear + NIR) | not characterized (firmware untested) |
 | Colour LED bank (stage 10) | **blocked**: driver circuit unsafe as designed, do not power |
-| 3D scan: visual hull | simulated |
-| 3D scan: photometric stereo | simulated; needs the blocked LED bank |
+| 3D scan: visual hull; photometric stereo | simulated; photometric stereo needs the blocked LED bank |
+| Material passport: finish, one sentence and the next shots, from five small neural networks | simulated; the networks miss the design's accuracy goals and its material classifiers are not trained ([wiki](wiki/Material-passport.md)) |
 | 24 V wall adapter, 3 A: 1.3 A peak draw | modeled from listing values |
 | Electrical safety | not certified (only 24 V inside the machine: wall adapter with short-circuit protection per its listing, e-stop, limit switch) |
 
@@ -92,7 +92,7 @@ Full tables with pictures, buy links and 3D files: **[BOM.md](BOM.md)**. Every w
 ## Build
 
 <!-- next:start -->
-**Next step: [M00.1 Install Ubuntu on Windows (WSL)](phases/00-plan/README.md#m001-install-ubuntu-on-windows-wsl)** · 20 min · 0 of 163 steps done
+**Next step: [M00.1 Install Ubuntu on Windows (WSL)](phases/00-plan/README.md#m001-install-ubuntu-on-windows-wsl)** · 20 min · 0 of 166 steps done
 <!-- next:end -->
 
 Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make next` prints the next step; `make done id=M05.1` ticks it and closes its issue. **Pictures:** [build book](docs/build.html) (every printed and bought part in the order it goes on, in 3D, one step per page; [PDF](exports/build-book.pdf) to print) · [power wiring](docs/power.html) (adapter to motor board, drawn as the parts sit on the bench) · [controller wiring](docs/controller.html) (USB, bench motor, keypads, power sense, with flashing and test commands) · [machine wiring](docs/machine.html) (the other motors, endstops, lamp, camera and fan, ending with a whole-machine test) · [hub add-ons](docs/addons.html) (spectral sensor and the status screen) · [wiring guide](docs/wiring.html) (every wire, one at a time).
@@ -117,7 +117,7 @@ Each step: **Time · Needs → Do → Verify → If it fails → Record**. `make
 | 14 | [Laptop app](phases/14-laptop-app/) | M38 Control page, M39 Plans, earlier runs, stopping, phone | 5.3 h | 0/6 | — |
 | 15 | [Standalone (no laptop)](phases/15-standalone/) | M40 Panel screen, M41 Pi Zero station set up, M42 Job with no laptop, M43 Laptop collects and verifies | 3.4 h | 0/9 | — |
 | 16 | [Release](phases/16-release/) | M44 Docs complete, M45 Public release, M50 Publish | 9.7 h | 0/11 | — |
-| 17 | [Upgrades (optional)](phases/17-upgrades/) | M46 Adaptive sampling, M47 Space carving, M48 Compare with MERL / RGL data, M49 Battery power | 11.2 h | 0/7 | — |
+| 17 | [Upgrades (optional)](phases/17-upgrades/) | M46 Adaptive sampling, M47 Space carving, M48 Compare with MERL / RGL data, M49 Battery power, M56 Material passport | 14.2 h | 0/10 | — |
 | 18 | [AR and VR training tool](phases/18-xr-training/) | M51 Trainer in the page, M52 Headset bring-up, M53 Platform comparison, M54 Graphics development, M55 Virtual Reality journal paper | 130.8 h | 0/10 | — |
 <!-- phases:end -->
 
@@ -134,7 +134,7 @@ make ci                                   # the GitHub checks on a clean clone, 
 
 ## Website and app
 
-<img src="docs/assets/screens/app-dark.jpg" width="100%" alt="The control app on the simulated machine: the device strip, axis sliders, the lamp switch with the colour LED bank shown as blocked, a top view of the pose, the camera frame, and a mirror sweep curve marked verify PASS">
+<img src="docs/assets/screens/app-dark.jpg" width="100%" alt="The control app on the simulated machine. Top: the device strip, the step guide, axis sliders, the lamp switch with the colour LED bank shown as blocked, a top view of the pose, the camera frame, the five capture plans, run quality and earlier runs. Under them the result of an active run: its shots against the half angle, the material on a shader ball, and the passport with a finish, one sentence and the directions to measure next">
 
 ```bash
 opengonio app --sim mirror            # simulated machine in your browser

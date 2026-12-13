@@ -34,7 +34,7 @@ python3 -m venv --system-site-packages .venv
 printf '%s\n' \
   '[Unit]' 'Description=OpenGonio standalone station' 'After=network-online.target' \
   '[Service]' "User=$USER" "WorkingDirectory=$HOME/opengonio" "ExecStart=$HOME/opengonio/.venv/bin/opengonio station" \
-  'Restart=on-failure' 'RestartSec=5' \
+  'Environment=PYTHONUNBUFFERED=1' 'Restart=on-failure' 'RestartSec=5' \
   '[Install]' 'WantedBy=multi-user.target' | sudo tee /etc/systemd/system/opengonio-station.service >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable opengonio-station

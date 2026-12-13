@@ -121,6 +121,8 @@ a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 
 ::-webkit-scrollbar-track { background: var(--ground); }
 ::-webkit-scrollbar-thumb { background: var(--ground-4); border: 2px solid var(--ground); }
 input, select, textarea, button { font: inherit; color: inherit; caret-color: var(--light); }
+/* Tick boxes and radio buttons: the browser's 13 px is hard to hit and hard to see. 20 px, in the lamp colour. */
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--light); margin: 2px; flex: none; vertical-align: middle; }
 /* Touch screens: iOS Safari zooms the whole page when a field with text under 16 px takes focus. !important because
    each page sets its own field size with a more specific rule. */
 @media (pointer: coarse) {

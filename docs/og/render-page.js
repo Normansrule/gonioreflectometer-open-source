@@ -125,7 +125,9 @@
         const notes = [];
         if (j.provenance && j.provenance.relative_only) notes.push("fitted to relative values: base colour is not absolute");
         if (j.holdout) notes.push(`holdout RMS ${j.holdout.rms_pct_of_peak} % of peak`);
-        custom = { base: b.map(Number), rough: +j.roughness, metal: +j.metallic, name: f.name.replace(/\.json$/i, ""), source: `your file: ${f.name}`, notes };
+        const corr = window.OGRender.corrUniforms(j.correction).on ? j.correction : null;      // fit.py learn_correction, if it was kept
+        if (corr) notes.push(`drawn with the learned correction to the lamp light (error on unseen rows ${corr.holdout_rms_pct.model} % -> ${corr.holdout_rms_pct.corrected} % of peak); moving a slider drops it, and a game engine does not get it`);
+        custom = { base: b.map(Number), rough: +j.roughness, metal: +j.metallic, name: f.name.replace(/\.json$/i, ""), source: `your file: ${f.name}`, notes, corr };
         current = "custom"; fillMaterials(); apply(); if (viewer) viewer.setDirs(null);
       } else if (name.endsWith(".glb") || name.endsWith(".ply")) {
         const buf = await f.arrayBuffer();

@@ -80,10 +80,12 @@ def test_the_map_is_written_as_a_gltf_roughness_picture_with_the_measured_part_m
 
 # ---- through the bake: photos of a sphere with two finishes -> roughness.png in the .glb --------------------------
 
-def _glossy_scan(tmp_path, strength=1.0):
+def _glossy_scan(tmp_path, strength=1.0, poses=None):
     import test_texture as tt
-    from opengonio.scan.geometry import light_in_object
-    K, poses, views = tt.views_and_camera(scale=0.08, every=1)
+    from opengonio.scan.geometry import light_in_object, object_to_camera
+    K, base, views = tt.views_and_camera(scale=0.08, every=1)
+    poses = base if poses is None else poses
+    views = views if poses is base else [object_to_camera(tt.SCFG, pose) for pose in poses]
     lamps = [light_in_object(tt.CFG, pose, float(pose.get("M4", tt.CFG.scan["lamp_m4_deg"])), "white") for pose in poses]
     images = []
     for (R, t), lamp in zip(views, lamps):

@@ -16,7 +16,7 @@ from ..gantry.config import Machine
 from ..gantry.gantry import Gantry
 from .colmap import write_model
 from .geometry import intrinsics, light_in_object, light_position_object
-from .plan import check_object, photometric_stations, rings_plan
+from .plan import ScanPose, check_object, photometric_stations, rings_plan, scan_plan
 
 
 def calibrate_scan(cfg: Machine, g: Gantry, cam, out_path: str | Path, squares=(7, 5), square_mm: float = 10.0,
@@ -81,31 +81,53 @@ def scan_meta(cfg: Machine, plan, background: bool = False, camera: dict | None 
             "platter_offset_mm": float(cfg.scan["platter_offset_mm"])}
 
 
+def pass_plan(cfg: Machine, meta: dict | None, gloss: bool = False) -> list[ScanPose]:
+    """Poses of one pass. meta None: a new object pass (gloss adds scan.gloss_rings). meta given: the empty-platter
+    pass of an existing scan, which repeats that scan's own poses photo for photo."""
+    if meta is None:
+        return scan_plan(cfg, gloss=gloss)
+    return [ScanPose(i, -1, float("nan"), dict(pose)) for i, pose in enumerate(meta["plan"])]
+
+
+def open_pass(out_dir: str | Path, background: bool, overwrite: bool = False) -> tuple[Path, dict | None]:
+    """The folder of one scan pass and, when the scan's other pass is already there, its scan.json.
+
+    One scan has two passes in one folder, in either order: the empty platter (background/) and the object (images/).
+    The second pass repeats the first one's poses. An object pass into a folder that already holds photos of the
+    object is refused, or with overwrite moves the old scan aside (nothing is deleted)."""
+    from ..runrecord import make_run_dir
+    out = Path(out_dir).expanduser()
+    record = out / "scan.json"
+    mine = out / ("background" if background else "images")
+    taken = mine.is_dir() and any(mine.iterdir())
+    if record.exists() and (background or not taken) and not (overwrite and taken):
+        return out, json.loads(record.read_text(encoding="utf-8"))
+    return make_run_dir(out, overwrite), None
+
+
 def run_scan(cfg: Machine, g: Gantry, cam, hub, out_dir: str | Path, exposure_ms: float,
-             ps: bool = True, background: bool = False, overwrite: bool = False) -> Path:  # pragma: no cover - needs hardware
-    """background=True: same poses with the empty platter -> background/ (for silhouettes) in an existing scan folder.
-    Exposure is configured and read back (it must apply); every frame save is checked; lights go off on any error."""
+             ps: bool = True, background: bool = False, overwrite: bool = False, gloss: bool = False) -> Path:  # pragma: no cover - needs hardware
+    """One pass of a scan: the object (images/) or, background=True, the empty platter (background/, for the outlines).
+    Either pass may come first; the second repeats the first one's poses (open_pass). gloss adds scan.gloss_rings to a
+    new scan. Exposure is configured and read back (it must apply); every frame save is checked; lights go off on any error."""
     import shutil
 
     from ..camera.uvc import CameraSettings
     from ..imageio import save_image
-    from ..runrecord import AcquisitionError, make_run_dir, new_run_id, record_file, write_json_atomic
+    from ..runrecord import AcquisitionError, new_run_id, record_file, write_json_atomic
 
     check_object(cfg)
-    out = Path(out_dir) if background else make_run_dir(out_dir, overwrite)
-    if background and not (out / "scan.json").exists():
-        raise AcquisitionError(f"{out}: run the object pass (`scan run`) before the background pass")
+    out, before = open_pass(out_dir, background, overwrite)
     folder = "background" if background else "images"
     (out / folder).mkdir(parents=True, exist_ok=True)
-    plan = rings_plan(cfg)
     calib_file = None
     if cfg.scan.get("calibration"):
         calib_file = str(out / "scan_calibration.yaml")
-        if not background:
-            shutil.copyfile(cfg.scan["calibration"], calib_file)       # the run keeps its own copy
+        if before is None or not Path(calib_file).exists():
+            shutil.copyfile(cfg.scan["calibration"], calib_file)       # the scan keeps its own copy, made by its first pass
     applied = cam.configure(CameraSettings(exposure_ms))
-    meta = json.loads((out / "scan.json").read_text(encoding="utf-8")) if background else \
-        scan_meta(cfg, plan, camera=applied, run_id=new_run_id(), calib_file=calib_file)
+    plan = pass_plan(cfg, before, gloss)
+    meta = before if before is not None else scan_meta(cfg, plan, camera=applied, run_id=new_run_id(), calib_file=calib_file)
     files, errors = [], []
     try:
         g.light("white", True)

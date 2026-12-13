@@ -355,3 +355,27 @@ def test_azimuth_along_the_normal_is_zero_on_every_processor():
         assert theta == pytest.approx(0.0, abs=1e-9) and phi == 0.0, (tiny, phi)
     theta, phi = to_sample(np.array([np.sqrt(0.75), -0.5, 0.0]), np.eye(3))        # 30 degrees off: the azimuth is real
     assert theta == pytest.approx(30.0) and phi == pytest.approx(180.0)
+
+
+def test_checkboxes_radio_buttons_and_the_scroll_hint_are_big_enough():
+    """Audit R3: checkboxes were 13 px, radio buttons 20 px, the start page's "scroll" link 22 px high."""
+    import re
+
+    def body(sheet, selector):
+        return re.search(re.escape(selector) + r"\s*\{([^}]*)\}", sheet).group(1)
+    og = css("docs/og/og.css")
+    box = body(og, 'input[type="checkbox"], input[type="radio"]')
+    assert "width: 20px" in box and "height: 20px" in box and "accent-color: var(--light)" in box
+    assert "min-height: 24px" in body(css("docs/og/site.css"), ".next")
+    app = (APP_STATIC / "og" / "og.css").read_text(encoding="utf-8")
+    assert 'input[type="checkbox"], input[type="radio"]' in app                      # the app shares the sheet
+
+
+def test_the_paper_step_is_skipped_when_its_document_class_is_missing():
+    """With latexmk and biber installed but not texlive-publishers, `make all` stopped on a LaTeX error
+    (`elsarticle.cls` not found) instead of printing the line that names the packages to install."""
+    mk = (ROOT / "Makefile").read_text(encoding="utf-8")
+    rule = mk[mk.index("\npaper:"):mk.index("\npaper-check:")]
+    assert "kpsewhich elsarticle.cls" in rule and "kpsewhich biblatex.sty" in rule
+    assert rule.index("kpsewhich elsarticle.cls") < rule.index("latexmk -g")        # asked before LaTeX is started
+    assert "texlive-publishers" in rule[rule.index("else echo"):]

@@ -81,6 +81,16 @@
    "complexity": "simple"
   },
   {
+   "id": "concept:passport",
+   "type": "concept",
+   "name": "From numbers to a description",
+   "summary": "Five small neural networks, written from scratch, learn one run. Their average is a model of the surface; where they disagree, the run is thin. A rule turns the model into a finish, one sentence and a printable card, and the same networks choose which directions to measure next. Simulated machine only so far.",
+   "tags": [
+    "start here"
+   ],
+   "complexity": "simple"
+  },
+  {
    "id": "concept:truth",
    "type": "concept",
    "name": "Edit one file, everything follows",
@@ -444,7 +454,7 @@
    "summary": "Stage 17: Upgrades (optional). The same fit from fewer photos: measure a coarse grid, then only where neighbours differ. Concave shapes in the preview. Check against published measurements.",
    "tags": [
     "stage",
-    "4 milestones"
+    "5 milestones"
    ],
    "complexity": "moderate",
    "filePath": "phases/17-upgrades/README.md"
@@ -533,8 +543,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    68,
-    69
+    73,
+    74
    ]
   },
   {
@@ -549,8 +559,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    85,
-    635
+    90,
+    715
    ]
   },
   {
@@ -698,7 +708,7 @@
     "software",
     "core"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "software/src/opengonio/fit.py"
   },
   {
@@ -982,6 +992,142 @@
    "filePath": "software/src/opengonio/imageio.py"
   },
   {
+   "id": "file:software/src/opengonio/passport/__init__.py",
+   "type": "file",
+   "name": "passport (package)",
+   "summary": "Material passport: small neural networks, written from scratch with NumPy, that turn a run of the gonioreflectometer into a description of the material and say where to measure next.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/__init__.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/card.py",
+   "type": "file",
+   "name": "card.py",
+   "summary": "A passport as one printable page: card.html beside passport.json.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/card.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/describe.py",
+   "type": "file",
+   "name": "describe.py",
+   "summary": "Stage 6: one sentence in plain words, from fixed rules. No network, no internet.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/describe.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "file",
+   "name": "ensemble.py",
+   "summary": "Stage 1: five small networks learn one run. Their mean is the reflectance model, their spread the uncertainty.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/ensemble.py"
+  },
+  {
+   "id": "class:software/src/opengonio/passport/ensemble.py:TooFewRows",
+   "type": "class",
+   "name": "TooFewRows",
+   "summary": "The run has fewer usable rows than a passport needs; `rows` is how many it has.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/ensemble.py",
+   "lineRange": [
+    29,
+    34
+   ]
+  },
+  {
+   "id": "file:software/src/opengonio/passport/features.py",
+   "type": "file",
+   "name": "features.py",
+   "summary": "Fixed formulas on a standard grid of directions: the numbers a finish, a description and a comparison are made of.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/features.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/halfdiff.py",
+   "type": "file",
+   "name": "halfdiff.py",
+   "summary": "The three angles the network sees instead of four (Rusinkiewicz, 1998).",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/halfdiff.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/network.py",
+   "type": "file",
+   "name": "network.py",
+   "summary": "A fully connected network, from scratch.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/passport/network.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/passport.py",
+   "type": "file",
+   "name": "passport.py",
+   "summary": "passport.json for a run, and the change between two passports.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/passport/passport.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/planner.py",
+   "type": "file",
+   "name": "planner.py",
+   "summary": "Stage 2: where to measure next.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/planner.py"
+  },
+  {
+   "id": "file:software/src/opengonio/passport/train.py",
+   "type": "file",
+   "name": "train.py",
+   "summary": "Training: mini-batch stochastic gradient descent (SGD) with early stopping.",
+   "tags": [
+    "software",
+    "passport"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/passport/train.py"
+  },
+  {
    "id": "file:software/src/opengonio/plans/__init__.py",
    "type": "file",
    "name": "plans (package)",
@@ -992,6 +1138,18 @@
    ],
    "complexity": "simple",
    "filePath": "software/src/opengonio/plans/__init__.py"
+  },
+  {
+   "id": "file:software/src/opengonio/plans/active.py",
+   "type": "file",
+   "name": "active.py",
+   "summary": "Active sampling: five small networks choose the next shots (material passport, stage 2).",
+   "tags": [
+    "software",
+    "plans"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/plans/active.py"
   },
   {
    "id": "file:software/src/opengonio/plans/adaptive.py",
@@ -1052,6 +1210,18 @@
    ],
    "complexity": "simple",
    "filePath": "software/src/opengonio/plot.py"
+  },
+  {
+   "id": "file:software/src/opengonio/published.py",
+   "type": "file",
+   "name": "published.py",
+   "summary": "Compare a run with a published measurement (step M48.1): `opengonio compare data/<run> <material file>`.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/published.py"
   },
   {
    "id": "file:software/src/opengonio/render/__init__.py",
@@ -1172,6 +1342,34 @@
    ],
    "complexity": "simple",
    "filePath": "software/src/opengonio/replica.py"
+  },
+  {
+   "id": "file:software/src/opengonio/rgl.py",
+   "type": "file",
+   "name": "rgl.py",
+   "summary": "Read a material of the RGL-EPFL material database (Dupuy and Jakob, 2018 ): the `*_rgb.bsdf` files.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/rgl.py"
+  },
+  {
+   "id": "class:software/src/opengonio/rgl.py:Warp",
+   "type": "class",
+   "name": "Warp",
+   "summary": "A table on the unit square, linear between its nodes, that may depend on extra parameters (linear between their tabulated values too). cdf=True also builds the tables to use it as a map of the unit square onto itself (`sample`) and back (`invert`). The loader's Marginal2D, for many points at once.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "simple",
+   "filePath": "software/src/opengonio/rgl.py",
+   "lineRange": [
+    81,
+    177
+   ]
   },
   {
    "id": "file:software/src/opengonio/roi.py",
@@ -1374,6 +1572,18 @@
    "filePath": "software/src/opengonio/scan/run.py"
   },
   {
+   "id": "file:software/src/opengonio/scan/sight.py",
+   "type": "file",
+   "name": "sight.py",
+   "summary": "Sight lines for scan poses, from the machine's CAD model.",
+   "tags": [
+    "software",
+    "scan"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/scan/sight.py"
+  },
+  {
    "id": "file:software/src/opengonio/scan/texture.py",
    "type": "file",
    "name": "texture.py",
@@ -1438,7 +1648,7 @@
    "filePath": "software/src/opengonio/station.py",
    "lineRange": [
     41,
-    239
+    248
    ]
   },
   {
@@ -1493,7 +1703,7 @@
    "id": "file:tools/a11y_audit.py",
    "type": "file",
    "name": "a11y_audit.py",
-   "summary": "Accessibility audit with a real browser: axe-core, WCAG 2.2 level A and AA rules, every website page and the control app, light and dark. Run by hand (needs Chrome and two packages that are not part of the build):",
+   "summary": "Accessibility audit with a real browser: axe-core, WCAG 2.2 level A and AA rules, every website page and the control app (with a result on screen; wide and at a phone's size), light and dark. Run by hand (needs Chrome and two packages that are not part of the build):",
    "tags": [
     "tool"
    ],
@@ -2007,6 +2217,17 @@
    "filePath": "docs/machine.html"
   },
   {
+   "id": "document:docs/network.html",
+   "type": "document",
+   "name": "OpenGonio: the material passport and a neural network you can follow by hand",
+   "summary": "How small neural networks turn a gonioreflectometer run into a material passport, and every step of the mathematics with real numbers: inputs, weights, biases, activation functions, hidden layers, output, error, backpropagation, gradient descent and stochastic gradient descent.",
+   "tags": [
+    "website"
+   ],
+   "complexity": "simple",
+   "filePath": "docs/network.html"
+  },
+  {
    "id": "document:docs/power.html",
    "type": "document",
    "name": "OpenGonio power wiring",
@@ -2203,6 +2424,17 @@
    ],
    "complexity": "simple",
    "filePath": "wiki/src/Machine.md"
+  },
+  {
+   "id": "document:wiki/src/Material-passport.md",
+   "type": "document",
+   "name": "Wiki: Material passport",
+   "summary": "Small neural networks, written from scratch with NumPy, turn a run of the machine into a \"material passport\": a reflectance model with its uncertainty, a finish level, rendering parameters, one sentence in plain words, the next directions to measure, and the change since an earlier scan. Status: design and simulation; nothing here has been measured on a machine.",
+   "tags": [
+    "wiki"
+   ],
+   "complexity": "simple",
+   "filePath": "wiki/src/Material-passport.md"
   },
   {
    "id": "document:wiki/src/Paper.md",
@@ -2711,6 +2943,22 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/passport/ensemble.py",
+   "target": "class:software/src/opengonio/passport/ensemble.py:TooFewRows",
+   "type": "contains",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/rgl.py",
+   "target": "class:software/src/opengonio/rgl.py:Warp",
+   "type": "contains",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/scan/calibrate.py",
    "target": "class:software/src/opengonio/scan/calibrate.py:CameraCalibration",
    "type": "contains",
@@ -2920,6 +3168,30 @@
   },
   {
    "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/plans/active.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/verify.py",
    "type": "imports",
    "direction": "forward",
@@ -2945,6 +3217,38 @@
   {
    "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/passport.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -2993,6 +3297,22 @@
   {
    "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/passport/planner.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3408,6 +3728,38 @@
   },
   {
    "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/passport/passport.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/passport/planner.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/published.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/fit.py",
    "type": "imports",
    "direction": "forward",
@@ -3449,6 +3801,22 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/station.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/scan/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/scan/sight.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3553,6 +3921,14 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/plans/active.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3791,6 +4167,278 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/passport/card.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/card.py",
+   "target": "file:software/src/opengonio/passport/features.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/ensemble.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/ensemble.py",
+   "target": "file:software/src/opengonio/passport/halfdiff.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/ensemble.py",
+   "target": "file:software/src/opengonio/passport/network.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/ensemble.py",
+   "target": "file:software/src/opengonio/passport/train.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/features.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/features.py",
+   "target": "file:software/src/opengonio/passport/halfdiff.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/card.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/describe.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/features.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/halfdiff.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/passport.py",
+   "target": "file:software/src/opengonio/passport/planner.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/plans/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/passport/features.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/planner.py",
+   "target": "file:software/src/opengonio/passport/halfdiff.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/passport/train.py",
+   "target": "file:software/src/opengonio/passport/network.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/passport/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/passport/planner.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/plans/adaptive.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/active.py",
+   "target": "file:software/src/opengonio/runrecord.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/plans/adaptive.py",
    "target": "file:software/src/opengonio/gantry/config.py",
    "type": "imports",
@@ -3825,6 +4473,14 @@
   {
    "source": "file:software/src/opengonio/plans/adaptive.py",
    "target": "file:software/src/opengonio/verify.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/plans/adaptive.py",
+   "target": "file:software/src/opengonio/runrecord.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -3881,6 +4537,46 @@
   {
    "source": "file:software/src/opengonio/plans/inplane.py",
    "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/published.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/published.py",
+   "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/published.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/published.py",
+   "target": "file:software/src/opengonio/rgl.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/published.py",
+   "target": "file:software/src/opengonio/plot.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4063,6 +4759,14 @@
    "weight": 0.5
   },
   {
+   "source": "file:software/src/opengonio/render/raster.py",
+   "target": "file:software/src/opengonio/fit.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
    "source": "file:software/src/opengonio/replica.py",
    "target": "file:software/src/opengonio/render/gltf.py",
    "type": "imports",
@@ -4225,6 +4929,14 @@
   {
    "source": "file:software/src/opengonio/scan/plan.py",
    "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/plan.py",
+   "target": "file:software/src/opengonio/scan/geometry.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4416,6 +5128,14 @@
   },
   {
    "source": "file:software/src/opengonio/scan/run.py",
+   "target": "file:software/src/opengonio/runrecord.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/run.py",
    "target": "file:software/src/opengonio/camera/uvc.py",
    "type": "imports",
    "direction": "forward",
@@ -4449,6 +5169,30 @@
   {
    "source": "file:software/src/opengonio/scan/run.py",
    "target": "file:software/src/opengonio/gantry/hub.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/sight.py",
+   "target": "file:software/src/opengonio/gantry/config.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/sight.py",
+   "target": "file:software/src/opengonio/scan/geometry.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/sight.py",
+   "target": "file:software/src/opengonio/scan/plan.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -5215,6 +5959,62 @@
    "weight": 0.7
   },
   {
+   "source": "concept:passport",
+   "target": "file:software/src/opengonio/passport/network.py",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "file:software/src/opengonio/passport/ensemble.py",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "file:software/src/opengonio/passport/planner.py",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "file:software/src/opengonio/passport/passport.py",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "file:software/src/opengonio/plans/active.py",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "document:docs/network.html",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
+   "source": "concept:passport",
+   "target": "document:wiki/src/Material-passport.md",
+   "type": "related",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.7
+  },
+  {
    "source": "file:tools/bom_readme.py",
    "target": "config:phases/01-power/bom.csv",
    "type": "reads_from",
@@ -5411,6 +6211,7 @@
     "concept:calibration",
     "concept:safety",
     "concept:build",
+    "concept:passport",
     "concept:truth"
    ]
   },
@@ -5505,12 +6306,25 @@
     "file:software/src/opengonio/hdr/__init__.py",
     "file:software/src/opengonio/hdr/merge.py",
     "file:software/src/opengonio/imageio.py",
+    "file:software/src/opengonio/passport/__init__.py",
+    "file:software/src/opengonio/passport/card.py",
+    "file:software/src/opengonio/passport/describe.py",
+    "file:software/src/opengonio/passport/ensemble.py",
+    "class:software/src/opengonio/passport/ensemble.py:TooFewRows",
+    "file:software/src/opengonio/passport/features.py",
+    "file:software/src/opengonio/passport/halfdiff.py",
+    "file:software/src/opengonio/passport/network.py",
+    "file:software/src/opengonio/passport/passport.py",
+    "file:software/src/opengonio/passport/planner.py",
+    "file:software/src/opengonio/passport/train.py",
     "file:software/src/opengonio/plans/__init__.py",
+    "file:software/src/opengonio/plans/active.py",
     "file:software/src/opengonio/plans/adaptive.py",
     "file:software/src/opengonio/plans/hemisphere.py",
     "file:software/src/opengonio/plans/inplane.py",
     "file:software/src/opengonio/plans/repeatability.py",
     "file:software/src/opengonio/plot.py",
+    "file:software/src/opengonio/published.py",
     "file:software/src/opengonio/render/__init__.py",
     "file:software/src/opengonio/render/cli.py",
     "file:software/src/opengonio/render/demo.py",
@@ -5521,6 +6335,8 @@
     "file:software/src/opengonio/render/props.py",
     "file:software/src/opengonio/render/raster.py",
     "file:software/src/opengonio/replica.py",
+    "file:software/src/opengonio/rgl.py",
+    "class:software/src/opengonio/rgl.py:Warp",
     "file:software/src/opengonio/roi.py",
     "file:software/src/opengonio/runrecord.py",
     "file:software/src/opengonio/scan/__init__.py",
@@ -5537,6 +6353,7 @@
     "file:software/src/opengonio/scan/plan.py",
     "file:software/src/opengonio/scan/process.py",
     "file:software/src/opengonio/scan/run.py",
+    "file:software/src/opengonio/scan/sight.py",
     "file:software/src/opengonio/scan/texture.py",
     "file:software/src/opengonio/sim.py",
     "class:software/src/opengonio/sim.py:SimTransport",
@@ -5607,6 +6424,7 @@
     "document:docs/lab.html",
     "document:docs/light.html",
     "document:docs/machine.html",
+    "document:docs/network.html",
     "document:docs/power.html",
     "document:docs/render.html",
     "document:docs/wiring.html",
@@ -5625,6 +6443,7 @@
     "document:wiki/src/Home.md",
     "document:wiki/src/How-it-works.md",
     "document:wiki/src/Machine.md",
+    "document:wiki/src/Material-passport.md",
     "document:wiki/src/Paper.md",
     "document:wiki/src/Physics-twin.md",
     "document:wiki/src/Platforms.md",
@@ -5742,6 +6561,20 @@
   },
   {
    "order": 9,
+   "title": "A passport for a material",
+   "description": "Small neural networks turn a run into a finish, one sentence and a printable card, and choose the next shots. Simulated machine only; the website walks through one network by hand.",
+   "nodeIds": [
+    "concept:passport",
+    "file:software/src/opengonio/passport/network.py",
+    "file:software/src/opengonio/passport/ensemble.py",
+    "file:software/src/opengonio/passport/planner.py",
+    "file:software/src/opengonio/plans/active.py",
+    "file:software/src/opengonio/passport/passport.py",
+    "document:docs/network.html"
+   ]
+  },
+  {
+   "order": 10,
    "title": "Beyond materials: 3D scans",
    "description": "The same machine photographs an object from known angles and builds a 3D model of it.",
    "nodeIds": [

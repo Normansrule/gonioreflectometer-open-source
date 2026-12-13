@@ -99,13 +99,20 @@ def _scan_offline(cfg, a, cal=None) -> int:
     from .scan import demo
     from .scan.colmap import write_model
     from .scan.geometry import intrinsics
-    from .scan.plan import check_object, rings_plan
+    from .scan.plan import check_object, rings_plan, scan_plan
     cfg4 = cfg.with_phase(max(cfg.installed_phase, 10))
     if a.action == "plan":
         check_object(cfg4)
-        plan = rings_plan(cfg4)
-        print(json.dumps({"views": len(plan), "rings": cfg4.scan["rings"],
-                          "first": plan[0].pose, "last": plan[-1].pose}, indent=2))
+        plan = scan_plan(cfg4, gloss=a.gloss)
+        rec = {"views": len(plan), "rings": cfg4.scan["rings"]}
+        if a.gloss:
+            rec["gloss_rings"] = cfg4.scan.get("gloss_rings") or []
+        if a.sight:
+            from .scan import sight
+            rec["sight"] = sight.check_plan(cfg4, plan)
+            rec["sight_from"] = ("the CAD model in the app (og/model/rig.js): printed and bought parts only, no cables, "
+                                 "not the object's own shape; the first photos of a ring are the final check")
+        print(json.dumps({**rec, "first": plan[0].pose, "last": plan[-1].pose}, indent=2))
     elif a.action == "sync-ids":
         from .scan.colmap import sync_image_ids
         print(f"updated {sync_image_ids(a.db, a.model)} image IDs")
@@ -194,7 +201,7 @@ GROUPS = [
     ("Start here", ["sim-demo", "app", "doctor", "init"]),
     ("Set up the boards", ["bringup", "controller", "hub", "send"]),
     ("Move and look", ["home", "status", "move", "light", "frame", "check-pose", "sleep", "wake", "panel"]),
-    ("Measure", ["plan", "capture", "verify", "curve", "fit", "calibrate", "repeat", "slip"]),
+    ("Measure", ["plan", "capture", "verify", "curve", "fit", "compare", "passport", "calibrate", "repeat", "slip"]),
     ("3D, rendering, AR and VR", ["scan", "render", "replica", "xr", "twin"]),
     ("Standalone station", ["station", "pull"]),
 ]
@@ -221,6 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--sim-error", action="append", metavar="AXIS=DEG", help="hidden zero error of the simulated machine (repeatable)")
     ap.add_argument("--sim-drift", type=float, default=0.0, metavar="PCT", help="simulated lamp dimming per shot")
     ap.add_argument("--sim-gamma", type=float, default=1.0, metavar="G", help="simulated camera response (2.2 = sRGB-like)")
+    ap.add_argument("--all-axes", action="store_true", help="with --sim: the simulated machine has every axis, whatever machine.yaml says is built")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND", help=argparse.SUPPRESS)
     helps: dict[str, str] = {}
     _add_parser = sub.add_parser
@@ -274,11 +282,22 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("panel", help="run from the keypad: HOME START STOP LIGHT NEXT PAUSE")
     se = sub.add_parser("send", help="send raw lines to the motor controller"); se.add_argument("lines", nargs="+")
     sub.add_parser("station", help="standalone mode (no laptop)")
+    pp = sub.add_parser("passport", help="material passport of a run: small neural networks give a model, its uncertainty, a finish, "
+                                         "a sentence and the next directions to measure")
+    pp.add_argument("action", choices=["make", "diff", "simulate"])
+    pp.add_argument("runs", nargs="*", help="make: one run folder; diff: the earlier and the later run of one object")
+    pp.add_argument("--surface", nargs=3, type=float, default=[0.3, 0.25, 0.0], metavar=("BASE", "ROUGH", "METAL"),
+                    help="simulate: the simulated surface")
+    pp.add_argument("--budget", type=int, default=256, help="simulate: most samples")
+    cmp_ = sub.add_parser("compare", help="compare a run's fit with a published measurement (a MERL or RGL database file), read at the run's own angles")
+    cmp_.add_argument("run"); cmp_.add_argument("merl", help="a .binary file of the MERL BRDF database or a *_rgb.bsdf file of the RGL material database (download it yourself)")
+    cmp_.add_argument("--channel", choices=["mean", "r", "g", "b"], default="mean", help="which of the file's colour channels (default: their mean)")
     pu = sub.add_parser("pull", help="copy job folders from the station"); pu.add_argument("host"); pu.add_argument("--dest", default="data")
     ve = sub.add_parser("verify", help="check a run folder: missing, corrupt, saturated or dark photos, unsafe poses -> PASS, WARN or FAIL"); ve.add_argument("dirs", nargs="+")
     ca = sub.add_parser("capture", help="move through a plan, image (+ spectral) at every pose")
     ca.add_argument("plan", choices=["mirror", "inplane", "dark", "white", "warmup", "linearity", "isotropic",
-                                     "anisotropic", "spin", "adaptive"])
+                                     "anisotropic", "spin", "adaptive", "active"])
+    ca.add_argument("--budget", type=int, default=256, help="active: most shots; five small networks choose them round by round (48 or more)")
     ca.add_argument("--start", type=float, default=30.0, help="adaptive: spacing of the first, coarse pass (deg)")
     ca.add_argument("--finest", type=float, default=7.5, help="adaptive: smallest spacing it may refine to (deg)")
     ca.add_argument("--ratio", type=float, default=0.2, help="adaptive: refine between neighbours that differ by more than this fraction")
@@ -329,7 +348,10 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--unshade", action="store_true", help="texture: divide the white lamp's Lambert term out (matte surfaces)")
     sc.add_argument("--fit", help="texture: a run folder with fit.json, for the .glb's roughness and metallic")
     sc.add_argument("--gloss", action="store_true", help="texture: also measure a roughness per texel from the highlights in the photos "
-                                                         "(roughness.png, in the .glb); texels without a highlight take --fit's roughness")
+                                                         "(roughness.png, in the .glb); texels without a highlight take --fit's roughness. "
+                                                         "plan, run: add the extra rings (scan.gloss_rings) that put highlights on the top and the widest part")
+    sc.add_argument("--sight", action="store_true", help="plan: also check against the CAD model that no part stands between the scan camera, "
+                                                         "the lamp and the object in each ring (share reachable, and what is in the way)")
     sc.add_argument("--holdout", type=int, default=0, help="texture: keep every N-th photo out of the bake and report how well the texture predicts it")
     sc.add_argument("--voxel", type=float, default=1.0, help="hull: voxel size (mm)")
     sc.add_argument("--clip-below", type=float, help="hull: drop voxels below this height (mm, object frame)")
@@ -411,6 +433,10 @@ def _main(argv: list[str] | None = None) -> int:
         print(text)
         return code
     cfg = load_config(a.config) if a.config else load_config()
+    if a.all_axes:
+        if not a.sim:
+            ap.error("--all-axes is for the simulated machine (add --sim MATERIAL): a real machine has the axes that are built")
+        cfg = cfg.with_phase(max(cfg.installed_phase, 9))      # as the app's simulator does: every axis to try
     cal = load_calibration(a.cal)
 
     if a.cmd == "app":
@@ -481,11 +507,38 @@ def _main(argv: list[str] | None = None) -> int:
             print(json.dumps(rep, indent=1))
             worst = max(worst, {"PASS": 0, "WARN": 1, "FAIL": 2}[rep["result"]])
         return worst
+    if a.cmd == "passport":
+        from .passport import passport as _pp, planner as _pl
+        try:
+            if a.action == "simulate":
+                r, where = _pl.simulate(load_config().with_phase(9), tuple(a.surface), budget=a.budget), ""
+            elif a.action == "make" and len(a.runs) == 1:
+                r, where = _pp.make(a.runs[0]), f"-> {a.runs[0]}/passport/"
+            elif a.action == "diff" and len(a.runs) == 2:
+                r, where = _pp.diff(*a.runs), ""
+            else:
+                ap.error("passport make takes one run folder, passport diff two")
+        except (OSError, ValueError) as exc:
+            print(f"passport: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(r, indent=1), where)
+        return 0
+    if a.cmd == "compare":
+        from .published import compare
+        try:
+            r = compare(a.run, a.merl, a.channel)
+        except (OSError, ValueError) as exc:
+            print(f"compare: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(r, indent=1), f"-> {a.run}/published.json, {a.run}/published.svg")
+        return 0
     if a.cmd == "fit":
         from .fit import fit_run
         for d in a.dirs:
             r = fit_run(d)
-            print(json.dumps({k: v for k, v in r.items() if k != "engines"}), f"-> {d}/fit.json, {d}/fit.svg")
+            shown = {k: v for k, v in r.items() if k != "engines"}
+            shown["correction"] = {k: v for k, v in (r.get("correction") or {}).items() if k in ("used", "reason", "holdout_rms_pct")}
+            print(json.dumps(shown), f"-> {d}/fit.json, {d}/fit.svg")
         return 0
     if a.cmd == "curve":
         from .verify import curve
@@ -518,7 +571,7 @@ def _main(argv: list[str] | None = None) -> int:
             UvcCamera(sc_i, int(cfg.camera["width"]), int(cfg.camera["height"]))
         st = Station(cfg, g, hub, cam, Path(st_cfg.get("data_dir", "~/opengonio-data")),
                      save=save_image, cal=cal, scan_cam=scan_cam)
-        print("station ready: NEXT chooses a job, START runs it")
+        print("station ready: NEXT chooses a job, START runs it", flush=True)
         while True:
             ev = hub.poll()
             if ev:
@@ -546,9 +599,10 @@ def _main(argv: list[str] | None = None) -> int:
         from .station import run_plan
         at45 = [{"M4": 45.0, "M3": 0.0}] * 5              # 45:0 geometry: lamp 45 deg off the camera, sample facing it
         from .plans import hemisphere
-        if a.plan == "adaptive" and "M2" not in cfg.active_axes:
-            ap.error("adaptive needs the tilt axis: set installed_phase: 8 in machine.yaml once M2 is built")
-        plan = {"adaptive": lambda: [],
+        if a.plan in ("adaptive", "active") and "M2" not in cfg.active_axes:
+            ap.error(f"{a.plan} needs the tilt axis: set installed_phase: 8 in machine.yaml once M2 is built"
+                     + (". On the simulated machine, add --all-axes before the command to try it now" if a.sim else ""))
+        plan = {"adaptive": lambda: [], "active": lambda: [],
                 "mirror": lambda: inplane.mirror_sweep(a.theta, span=3.0, step=0.2), "inplane": lambda: inplane.grid(cfg, a.step),
                 "dark": lambda: at45, "white": lambda: at45, "warmup": lambda: at45,
                 "linearity": lambda: at45[:1] * len(a.exposures),
@@ -582,6 +636,15 @@ def _main(argv: list[str] | None = None) -> int:
                                     ratio=a.ratio, spectral=spec, warmup_s=0.0 if a.sim else None, exposure_ms=exposure,
                                     overwrite=a.overwrite, simulated=bool(a.sim))
             print(json.dumps({k: v for k, v in info.items() if k != "nodes"}, indent=1))
+            return 0
+        if a.plan == "active":
+            from .plans.active import capture as capture_active
+            try:
+                info = capture_active(cfg, g, cam, Path(a.out or "data/active"), save, cal, budget=a.budget, spectral=spec,
+                                      warmup_s=0.0 if a.sim else None, exposure_ms=exposure, overwrite=a.overwrite, simulated=bool(a.sim))
+            except ValueError as exc:
+                ap.error(str(exc))
+            print(json.dumps(info, indent=1))
             return 0
         if a.plan == "warmup":
             from .station import run_warmup
@@ -683,7 +746,7 @@ def _main(argv: list[str] | None = None) -> int:
                 return 1
             return 0
         run_scan(cfg, g, UvcCamera(int(c["index"]), int(c["width"]), int(c["height"])),
-                 Hub(cfg.hub.get("port", "auto")), a.out, a.exposure_ms, background=a.background,
+                 Hub(cfg.hub.get("port", "auto")), a.out, a.exposure_ms, background=a.background, gloss=a.gloss,
                  ps="multispectral" in cfg.active_lights and not cfg.lights["multispectral"].get("blocked"), overwrite=a.overwrite)   # photometric set only with the optional LED bank
     if isinstance(t, RecordingTransport) and not a.sim:
         print("\n".join(t.lines))
