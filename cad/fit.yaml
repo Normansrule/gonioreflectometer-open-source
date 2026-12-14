@@ -1,0 +1,9 @@
+# Results of the fit coupon PLAN-01 (build step M03.4). Change with `make fit`, not by hand:
+#   make fit m2_tap=1.8 pocket=22.2 m8_bore=8.2 m8_nut=13.3 m2=2.4 length=99.6
+# tools/cad/parts.py draws every printed part with these values.
+m2_tap: 1.7        # mm: smallest row-1 hole an M2 screw taps into and holds
+pocket: 22.2       # mm: row-2 pocket a 608 bearing presses into and stays in
+m8_bore: 8.2       # mm: smallest row-3 hole an M8 bolt turns in
+m8_nut: 13.3       # mm: smallest row-3 hexagon an M8 nut drops into
+m2: 2.4            # mm: smallest row-3 small hole an M2 screw drops through
+length_mm: null    # mm: the coupon's 100 mm side as measured (null: not measured yet)

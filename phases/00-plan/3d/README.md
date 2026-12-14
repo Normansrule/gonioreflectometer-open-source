@@ -8,7 +8,7 @@ Black ABS, enclosed printer: nozzle 245–255 °C, bed 100–105 °C, fan ≤ 20
 
 | ID | Part | Edit (STEP) | Print (STL) |
 |---|---|---|---|
-| PLAN-01 | Fit test: M2 self-tap holes + 608 pockets | [PLAN-01_tolerance_coupon.step](PLAN-01_tolerance_coupon.step) | [PLAN-01_tolerance_coupon.stl](PLAN-01_tolerance_coupon.stl) |
+| PLAN-01 | Fit test: M2 self-tap + clearance holes, 608 pockets, M8 bore + hex trap | [PLAN-01_tolerance_coupon.step](PLAN-01_tolerance_coupon.step) | [PLAN-01_tolerance_coupon.stl](PLAN-01_tolerance_coupon.stl) |
 
 Regenerate: `python tools/cad/parts.py` (parameters at the top of the file).
 

@@ -25,3 +25,7 @@
 - **Deck:** [deck map](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/03-frame/deck-map.svg) (tiles and every pilot; `PLACE` in `tools/cad/parts.py` is the source) · [frame design](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/03-frame/design.md).
 - **Wiring:** [power netlist](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/01-power/design.md) · [controller pins](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/02-controller/design.md) · [standalone wiring](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/15-standalone/design.md).
 - **Onshape:** [set-up steps](https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/phases/00-plan/design.md#onshape-set-up) — import the STEP files, edit, export STEP + STL back.
+
+## From drawing to print
+
+`cad/fit.yaml` holds what the fit coupon showed (`make fit m2_tap=… pocket=… m8_bore=… m8_nut=… m2=… length=…`, step M03.4); every part is drawn with those values. After export, `tools/cad/orient.py` lays each STL the way it prints (least downward surface off the bed, at least 4 cm² on it); the STEP file stays as the part sits in the machine. `cad/PRINT.md` lists what is left unsupported and which parts need supports.

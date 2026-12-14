@@ -115,3 +115,15 @@
   .dv-doc h2, .dv-doc h3 { break-after: avoid; }
   .dv-doc .nn-m td { padding: 1pt 4pt; font-size: 8.5pt; }
 }
+
+/* pipeline.html: the stages of the whole model, one after the other */
+.pp-stage { border-top: 1px solid var(--ground-4); padding-top: var(--s-4); }
+.pp-stage h2 { margin-top: var(--s-2); }
+.pp-tag { margin: var(--s-6, 2rem) 0 0; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.pp-stage code { font-size: 0.9em; }
+#compare { margin-top: var(--s-7, 3rem); }
+@media print {
+  .pp-stage { break-before: page; border-top: 0; }
+  #p-data { break-before: auto; }
+  #pp-status, #pp-compare-btn { display: none; }
+}

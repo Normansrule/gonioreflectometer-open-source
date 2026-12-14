@@ -150,7 +150,7 @@ TOUR = [
      "choose the next shots. Simulated machine only; the website walks through one network by hand.",
      ["concept:passport", "file:software/src/opengonio/passport/network.py", "file:software/src/opengonio/passport/ensemble.py",
       "file:software/src/opengonio/passport/planner.py", "file:software/src/opengonio/plans/active.py",
-      "file:software/src/opengonio/passport/passport.py", "document:docs/network.html", "document:docs/derivation.html"]),
+      "file:software/src/opengonio/passport/passport.py", "document:docs/network.html", "document:docs/derivation.html", "document:docs/pipeline.html"]),
     ("Beyond materials: 3D scans", "The same machine photographs an object from known angles and builds a 3D model of it.",
      [f"module:phases/{s}" for s in ("11-scan-capture", "12-scan-mesh", "13-object-material")] +
      ["file:software/src/opengonio/scan/run.py", "file:software/src/opengonio/scan/process.py"]),

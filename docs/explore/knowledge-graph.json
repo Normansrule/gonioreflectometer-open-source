@@ -1707,7 +1707,7 @@
    "tags": [
     "tool"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "tools/a11y_audit.py"
   },
   {
@@ -2237,6 +2237,17 @@
    ],
    "complexity": "simple",
    "filePath": "docs/network.html"
+  },
+  {
+   "id": "document:docs/pipeline.html",
+   "type": "document",
+   "name": "OpenGonio: from one measurement to a material passport, every step",
+   "summary": "One row of a run followed through the whole model: the angles, the encoding you choose, five small networks forward and backward, the logarithm undone to a reflectance, then every later stage up to the passport. Every equation, every number.",
+   "tags": [
+    "website"
+   ],
+   "complexity": "simple",
+   "filePath": "docs/pipeline.html"
   },
   {
    "id": "document:docs/power.html",
@@ -6437,6 +6448,7 @@
     "document:docs/light.html",
     "document:docs/machine.html",
     "document:docs/network.html",
+    "document:docs/pipeline.html",
     "document:docs/power.html",
     "document:docs/render.html",
     "document:docs/wiring.html",
@@ -6583,7 +6595,8 @@
     "file:software/src/opengonio/plans/active.py",
     "file:software/src/opengonio/passport/passport.py",
     "document:docs/network.html",
-    "document:docs/derivation.html"
+    "document:docs/derivation.html",
+    "document:docs/pipeline.html"
    ]
   },
   {

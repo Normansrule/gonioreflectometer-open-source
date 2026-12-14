@@ -222,17 +222,27 @@
     return general(R[0].activation) + R.map((r, k) => round(r, k === 0)).join("") + summary(R) + batch(R);
   }
 
-  const api = { rounds: rounds, longRun: longRun, html: html, EQUATIONS: EQUATIONS };
+  const api = { rounds: rounds, longRun: longRun, html: html, EQUATIONS: EQUATIONS,
+                write: { n3: n3, pn: pn, L: L, sub: sub, S: S, sym: sym, op: op, mat: mat, col: col, rowv: rowv, eq: eq, why: why, lines: lines } };   // nn-pipeline.js writes with the same pieces
   root.OGDERIVE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   /* ---- the page --------------------------------------------------------------------------------------- */
-  if (typeof document === "undefined") return;
+  function scrollers(box) {                                   // what scrolls sideways can be reached and scrolled with the keyboard
+    box.querySelectorAll(".dv-eq, .dv-start, .dv-lines").forEach(el => {
+      if (el.scrollWidth <= el.clientWidth + 1) return;
+      el.tabIndex = 0;
+      if (el.tagName !== "OL") el.setAttribute("role", "group");             // a list stays a list
+      el.setAttribute("aria-label", (el.tagName === "OL" ? "The sums, line by line" : "Equation") + " (scrolls sideways)");
+    });
+  }
+  api.scrollers = scrollers;
+  if (typeof document === "undefined" || !document.getElementById("dv-out")) return;
   const $ = id => document.getElementById(id);
   function draw() {
     const o = { activation: $("dv-activation").value, rate: $("dv-rate").value, count: $("dv-count").value };
     $("dv-out").innerHTML = html(o);
-    $("dv-out").querySelectorAll(".dv-eq, .dv-start, .dv-lines").forEach(el => { if (el.scrollWidth > el.clientWidth + 1) { el.tabIndex = 0; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Equation (scrolls sideways)"); } });
+    scrollers($("dv-out"));
     const R = rounds(o);
     $("dv-status").textContent = R.length + " rounds written out, " + FN[R[0].activation].name + ", learning rate " + R[0].rate + ".";
   }

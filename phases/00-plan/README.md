@@ -395,16 +395,18 @@ Tick the boxes; `make done id=M03.3`.
 
 ### M03.4 Set clearances
 
-**Time** 30 min · **Needs** 5 × M2 × 10 from FRM-06 · FRM-08 608 bearings (3) · TLS-03 hex key 1.5 mm · TLS-06 calipers
+**Time** 30 min · **Needs** 5 × M2 × 10 and 1 M2 nut from FRM-06 · FRM-08 608 bearings (3) · 1 M8 bolt with its nut (TBL-05 or TLT-05), if in hand · TLS-03 hex key 1.5 mm · TLS-06 calipers
 
 #### Do
 
-1. Drive one M2 × 10 into each of the 5 holes (1.5 → 1.9 mm) with the hex key, slowly, until the head touches; back it out.
-2. Push a 608 into each of the 3 pockets by thumb.
-3. Pick the smallest hole where the screw goes all the way without splitting the coupon and holds when you pull on it → `M2_TAP` = that hole Ø (every printed pilot in the machine uses it).
-4. Pick the pocket where the 608 presses in and does not fall out upside down → `CLEAR` = pocket Ø − 22.0.
-5. Set both at the top of `tools/cad/parts.py`.
-6. Once: `.venv/bin/pip install cadquery numpy-stl matplotlib`; then `make parts`.
+1. Row 1: drive one M2 × 10 into each of the 5 small holes (1.5 → 1.9 mm, one to five units of notch length) with the hex key, slowly, until the head touches; back it out.
+2. Pick the smallest hole where the screw goes all the way without splitting the coupon and holds when you pull on it → `m2_tap` (every printed pilot in the machine uses it).
+3. Row 2: push a 608 into each of the 3 pockets by thumb. Pick the pocket where it presses in and does not fall out upside down → `pocket`.
+4. Row 3, the three holes with a hexagon on top (8.0 / 8.2 / 8.4 mm under 13.0 / 13.3 / 13.6 mm; 1, 2, 3 notches on the edge): push the M8 bolt through each. Smallest hole it turns in freely → `m8_bore`. Drop the M8 nut into each hexagon: smallest one it drops into without force and cannot turn in → `m8_nut`.
+5. Row 3, the three small holes between them (2.2 / 2.4 / 2.6 mm): smallest one an M2 screw drops through under its own weight → `m2`.
+6. No M8 bolt yet: leave `m8_bore` and `m8_nut` out and do this step again when it arrives, before printing the table post (TBL-07d).
+7. Measure the coupon's long side (100 mm as drawn). Enter everything in one line, leaving out what you did not test: `make fit m2_tap=1.7 pocket=22.2 m8_bore=8.2 m8_nut=13.3 m2=2.4 length=99.6`. It refuses a value the coupon does not have and prints the shrinkage to set in the slicer.
+8. Once: `.venv/bin/pip install cadquery numpy-stl matplotlib`; then `make parts`.
 
 #### Verify
 

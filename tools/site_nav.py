@@ -23,7 +23,7 @@ REPO = "https://github.com/Normansrule/Gonioreflectometer-Open-Source"
 
 # Menu -> (href, label). Every docs/*.html is in exactly one menu (tests/test_site_nav.py).
 GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
-    ("Learn", [("./", "Start"), ("light.html", "How light reflects"), ("lab.html", "Lab"), ("network.html", "Neural network, step by step"), ("derivation.html", "The whole calculation, one page"),
+    ("Learn", [("./", "Start"), ("light.html", "How light reflects"), ("lab.html", "Lab"), ("network.html", "Neural network, step by step"), ("derivation.html", "The whole calculation, one page"), ("pipeline.html", "Measurement to passport, every step"),
                ("inside.html", "Inside the project")]),
     ("Build", [("build.html", "Build book"), ("wiring.html", "Wiring guide"), ("power.html", "Power wiring"),
                ("controller.html", "Controller wiring"), ("machine.html", "Machine wiring"), ("addons.html", "Hub add-ons")]),
@@ -32,7 +32,7 @@ GROUPS: list[tuple[str, list[tuple[str, str]]]] = [
                  (f"{REPO}/wiki", "Wiki"), (REPO, "GitHub")]),
 ]
 # Reading order for the "Next" link; after the last page comes the control app.
-PATH = ["./", "light.html", "lab.html", "network.html", "derivation.html", "inside.html", "build.html", "wiring.html", "power.html", "controller.html",
+PATH = ["./", "light.html", "lab.html", "network.html", "derivation.html", "pipeline.html", "inside.html", "build.html", "wiring.html", "power.html", "controller.html",
         "machine.html", "addons.html", "render.html", "xr.html", "app/"]
 LABEL = {href: label for _, items in GROUPS for href, label in items}
 

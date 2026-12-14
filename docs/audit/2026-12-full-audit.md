@@ -465,6 +465,29 @@ Tests: 626 before round 26, 695 after.
 
 Tests: 710 after round 27.
 
+### Round 28 (2026-12-13)
+
+| Part | What changed | Check |
+|---|---|---|
+| Website | `pipeline.html`: one row followed through every stage (encode with a choice of three encodings, scale and logarithm, forward, backward, training, five networks, decode, planner, lobes, finish, parameters, sentence, passport), 39 or more numbered equations, a table comparing the three encodings. Stages 3 to 5 are shown as the rules they are today | `software/tests/test_pipeline_page.py` (7 tests): the page's weights fed to the Python package give the same answer for the followed row and the same lobes, share, finish and width; looked at in Chrome at 1280 and 393 px and as a print (17 pages) |
+| Audit tool | Waits until a page that draws itself is drawn; reads the three calculation pages at a phone's width too. Found and fixed: a scrolling list was given the role group (8 list items without a list, both calculation pages, phone only) | 14 pages, 3 of them also at phone width, and the app, light and dark: 0 violations |
+
+| First prints | Coupon (PLAN-01) grown from 100 × 60 to 100 × 88 mm: a third row settles the M8 bore, the M8 hex trap and the M2 clearance hole in the same print (new constant `M8_BORE`). Deck tiles: the bed-side outer edge is cut back 0.4 mm at 45° so the first layer's flare cannot hold a seam open. `cad/PRINT.md` has a print order, bottom up, with a check after each batch | `software/tests/test_cad_first_prints.py` (5 tests, need CadQuery): geometry asked point by point; `make parts`, `make cad`: only the coupon and the nine tiles changed. Not printed: no fit is confirmed until the coupon is |
+
+Tests: 726 after round 28 (5 need CadQuery).
+
+### Round 29 (2026-12-14): print audit
+
+Tests: 740 after round 29 (11 need CadQuery or numpy-stl).
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| P1 | The STL files lay as the parts sit in the machine, not as they print, while the print list said "print in the orientation of the STL, no supports". Worst: the spin platter, 53 cm² of downward surface off the bed as exported, 0.2 cm² turned over | Critical for whoever prints | `tools/cad/orient.py` measures the six axis directions and lays every STL the best way on z = 0 after export (a new way must save 1 cm² and keep a 4 cm² foot); STEP files stay as modelled | `software/tests/test_print_orientation.py` (6 tests): no STL has a better way up |
+| P2 | 21 of 58 parts still have 1 cm² or more of downward surface off the bed in their best orientation (largest: scan camera plate 33, LED mast 25, camera plate 21, lamp tube 18, risers 12.5 each). Some of it is bridges and hole tops; not told apart | Open | The print list has the columns *Unsupported cm²* and *Supports*; those parts are marked *yes*. The coupon, the nine deck tiles, the power plate, the controller tray and the button panel are marked *none*. The scan camera plate has no flat face on the bed at all | `cad/PRINT.md`. Not checked in a slicer; no part redrawn for it yet |
+| P3 | The coupon's results had to be typed into the parts' source in five places | Recommendation | `cad/fit.yaml` holds them; `make fit m2_tap=… length=…` checks each against the coupon's stations, writes the file and prints the shrinkage to set in the slicer | `software/tests/test_cad_fit.py` (9 tests); `make parts` with the unchanged values redraws identical STEP files |
+
+On this page's simulated rows (240, no noise, half near the mirror direction): R² on kept rows 0.990 with half and difference angles, 0.960 with the machine's angles, 0.966 with the cosine and sine form. One surface: not a result about encodings in general.
+
 Not fixed: the spread itself. The passport's numbers still differ between computers by the amounts above; only the finish says so.
 
 Not built: training of stages 3 to 5 (R8); a QR code on the card; an audio file; a passport library. Not run: any hardware; Safari, Firefox, a screen reader (R12); the web demo with the new work (R19); the RGL reader against the authors' loader (R13).

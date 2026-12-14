@@ -18,16 +18,19 @@ from pathlib import Path
 import cadquery as cq
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fit  # noqa: E402
+import orient  # noqa: E402
 import stepio  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
 # ---------------- PARAMETERS (mm) ----------------
-CLEAR = 0.2                       # print clearance; set from the tolerance coupon (M03)
+FIT = fit.load()                  # what the fit coupon showed (cad/fit.yaml, `make fit`, step M03.4)
+CLEAR = round(FIT["pocket"] - 22.0, 3)   # print clearance: the 608 pocket that fits, minus the bearing
 # One screw size everywhere: M2 socket head (FRM-06). Only the NEMA 17 motor faces keep M3 (the motors' own thread)
 # and the axles keep M8 bolts. No wood, no extrusion, no T-nuts: every join is printed part + M2 screw.
-M2 = 2.4                          # M2 clearance hole
-M2_TAP = 1.7                      # M2 screw self-taps into ABS (no heat-set inserts, no soldering iron); set from the coupon (M03)
+M2 = FIT["m2"]                    # M2 clearance hole
+M2_TAP = FIT["m2_tap"]            # M2 screw self-taps into ABS (no heat-set inserts, no soldering iron)
 M2_HEAD, M2_NUT = 4.4, 4.4        # socket-head counterbore; nut across flats + clearance (1.6 mm thick nut, 1.8 mm trap)
 M3, M8 = 3.4, 8.5                 # M3: NEMA 17 faces only; M8: axle bolts
 OG40 = 40.0                       # interface: 4 x M2 on a 40 mm square + 6.2 mm locator
@@ -42,9 +45,24 @@ def og40_holes(wp: cq.Workplane) -> cq.Workplane:
 
 
 # ---------------- 00 plan ----------------
+COUPON_M8 = ((8.0, 13.0), (8.2, 13.3), (8.4, 13.6))    # third row: M8 bore with its hex trap (across flats), 1 to 3 notches
+COUPON_M2 = (2.2, 2.4, 2.6)                             # M2 clearance holes between the first two M8 stations
+
+
 def tolerance_coupon():
-    """M2 self-tap holes 1.5-1.9 and 608 pockets 22.0-22.4: pick what fits, set CLEAR / M2_TAP."""
-    p = cq.Workplane("XY").box(100, 60, 8, centered=(False, False, False))
+    """One print that settles every fit the later parts use. Row 1 (y 10): M2 self-tap holes 1.5-1.9 -> M2_TAP.
+    Row 2 (y 40): 608 pockets 22.0-22.4 -> CLEAR. Row 3 (y 74): M8 bores 8.0-8.4, each under a 4 mm hex trap
+    13.0-13.6 -> M8_BORE, M8_NUT; beside them M2 clearance holes 2.2-2.6 -> M2. Notches count the station."""
+    p = cq.Workplane("XY").box(100, 88, 8, centered=(False, False, False))
+    for i, (bore, flats) in enumerate(COUPON_M8):
+        x = 18 + 32 * i
+        p = p.cut(cq.Workplane("XY").circle(bore / 2).extrude(8).translate((x, 74, 0)))
+        p = p.cut(cq.Workplane("XY").polygon(6, flats / math.cos(math.radians(30))).extrude(4).translate((x, 74, 4)))
+        for n in range(i + 1):
+            p = p.cut(cq.Workplane("XY").box(1, 3, 1, centered=(True, False, False)).translate((x - 2 * i / 2 + 2 * n, 85, 7)))
+    for k, d in enumerate(COUPON_M2):
+        p = p.cut(cq.Workplane("XY").circle(d / 2).extrude(8).translate((34, 66 + 8 * k, 0)))
+        p = p.cut(cq.Workplane("XY").box(1.5 + k, 1, 1, centered=(False, True, False)).translate((37, 66 + 8 * k, 7)))
     for i, d in enumerate((1.5, 1.6, 1.7, 1.8, 1.9)):
         p = p.cut(cq.Workplane("XY").circle(d / 2).extrude(8).translate((12 + 19 * i, 10, 0)))
         p = p.cut(cq.Workplane("XY").box(1, 2 + i, 1, centered=(True, False, False)).translate((12 + 19 * i, 15, 7)))
@@ -172,6 +190,9 @@ DECK_HALF = DECK_TILE * DECK_N / 2                                # 300: deck 60
 DECK_RIBS = (-DECK_TILE / 6, DECK_TILE / 6)                       # ribs at +-33.3 in each tile, both ways
 SEAM_BOLTS, SEAM_Z = (-DECK_TILE / 3, 0.0, DECK_TILE / 3), 16.0   # 3 x M2 x 10 per tile edge, 16 mm below the top
 BOSS_DEPTH, GRID_DEPTH, GRID_PITCH = 12.0, 8.0, 40.0
+DECK_FOOT = 0.4                                                   # bed-side outer edge cut back at 45 deg: the first layer's flare
+#                                                                   would hold the seams open at the top while the bolts, 16 mm lower,
+#                                                                   pull the walls together: 0.2 mm of flare tips a tile by 1.4 deg
 
 SADDLES_X = (237.0, 278.0)
 POWER_XY, TRAY_XY = (220.0, -220.0), (-200.0, 220.0)
@@ -224,7 +245,8 @@ def deck_tile(i: int, j: int):
             else:
                 hole = cq.Workplane("XZ").circle(M2 / 2).extrude(2 * DECK_WALL, both=True).translate((s, e, SEAM_Z))
             t = t.cut(hole)
-    return t
+    whole = cq.Workplane("XY").box(DECK_TILE, DECK_TILE, DECK_FOOT, centered=(True, True, False))
+    return t.cut(whole.cut(whole.faces("<Z").edges().chamfer(DECK_FOOT - 1e-3)))
 
 
 def _bar(length: float, side=(), top=()):
@@ -432,12 +454,13 @@ def arm_bar():
 # Table: an M8 x 70 bolt turns in two 608s; head, inner races, spacers, the 100T pulley and the hub are clamped by
 # one M8 nut in the hub's hex trap, so the stack turns as one. Tilt: two M8 x 35 stub bolts, nuts trapped in the
 # cradle. Spin: direct drive, the platter clamps the pancake motor's D-shaft.
-M8_NUT = 13.0 + 0.3                                       # across flats + clearance (hex trap)
+M8_NUT = FIT["m8_nut"]                                  # hex trap across flats
+M8_BORE = FIT["m8_bore"]                                # a printed hole an M8 bolt turns in
 STACK = {"head": 5.5, "bearing": 7.0, "pulley": 9.4, "shim_head": 2.0, "shim": 1.0}
 MOTOR_BODY = 48.0                                         # clearance for bodies up to 48 mm (17HS4401 is 38 [P58])
 
 
-def gt2_pulley(teeth: int, bore: float = 8.0 + CLEAR):
+def gt2_pulley(teeth: int, bore: float = M8_BORE):
     """Printed GT2 pulley (simplified round-tooth profile), hubless: clamped on the tilt stub bolt. 60T = tilt (3:1)."""
     pd = teeth * GT2_PITCH / math.pi
     od = pd - 0.508
@@ -944,7 +967,7 @@ _check_place()
 
 # ---------------- registry ----------------
 PARTS = {   # id: (stage folder, file stem, function, what)
-    "PLAN-01": ("00-plan", "tolerance_coupon", tolerance_coupon, "Fit test: M2 self-tap holes + 608 pockets"),
+    "PLAN-01": ("00-plan", "tolerance_coupon", tolerance_coupon, "Fit test: M2 self-tap + clearance holes, 608 pockets, M8 bore + hex trap"),
     "PWR-18": ("01-power", "power_plate", power_plate, "Power plate (jack + e-stop box)"),
     "CTL-10a": ("02-controller", "button_panel", button_panel, "Keypad panel + OLED window"),
     "CTL-10b": ("02-controller", "controller_tray", controller_tray, "Controller tray (SKR Pico + ESP32-S3 + opto + LED driver)"),
@@ -1017,6 +1040,7 @@ def build(only: str | None = None) -> list[Path]:
             path = d / f"{pid}_{stem}.{ext}"
             if ext == "stl":
                 cq.exporters.export(shape, str(path), tolerance=0.05, angularTolerance=0.2)
+                orient.lay_file(path)                                  # the STL lies the way it prints; the STEP stays as modelled
             else:
                 cq.exporters.export(shape, str(path))
                 stepio.stabilise(path)

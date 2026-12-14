@@ -46,3 +46,15 @@ def test_the_folded_tools_are_opened_before_they_are_read():
     the physics twin's playback was reported as "not audited" on a machine where it runs."""
     src = (ROOT / "tools" / "a11y_audit.py").read_text(encoding="utf-8")
     assert src.index("""getElementById('more').open = true""") < src.index('page.click("#twin-plan-run")')
+
+
+def test_pages_that_draw_themselves_are_audited_once_drawn_and_at_a_phones_width():
+    """The two calculation pages write their content after loading (one trains networks first), and on a phone their
+    long lines become scroll areas: an audit of the empty page at desktop width missed a list given the role group."""
+    assert tool.DRAWN == {"derivation.html": "#summary", "pipeline.html": "#p-passport"}
+    assert set(tool.PHONE_TOO) == {"network.html", "derivation.html", "pipeline.html"}
+    src = (ROOT / "tools" / "a11y_audit.py").read_text(encoding="utf-8")
+    assert "DRAWN.get(" in src and "wait_for_selector(" in src and "for name in PHONE_TOO" in src
+    for script in ("nn-derive.js", "nn-pipeline.js"):                       # a scrolling list keeps its list role
+        js = (ROOT / "docs" / "og" / script).read_text(encoding="utf-8")
+        assert 'setAttribute("role", "group")' not in js or 'tagName !== "OL"' in js, script

@@ -3,7 +3,7 @@
 PY := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
 m ?= update
 
-.PHONY: help setup build check test parts cad cad-check cad-zip publish all sim render release done next paper paper-check paper-submit export ci
+.PHONY: help setup build check test fit parts cad cad-check cad-zip publish all sim render release done next paper paper-check paper-submit export ci
 
 help:            ## list commands
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -45,6 +45,9 @@ build:           ## regenerate checklists, README + BOM.md + WIRING.md tables, f
 	cp docs/og/og.css docs/og/og.js docs/og/icon.svg docs/og/render-gl.js docs/og/rigview.js software/src/opengonio/app/static/og/
 	mkdir -p software/src/opengonio/app/static/og/model && cp docs/og/model/rig.js software/src/opengonio/app/static/og/model/   # the CAD model, for the twin's playback
 	cp docs/og/fonts/* software/src/opengonio/app/static/og/fonts/
+
+fit:             ## enter the fit coupon's results: make fit m2_tap=1.8 pocket=22.2 m8_bore=8.2 m8_nut=13.3 m2=2.4 length=99.6
+	$(PY) tools/cad/fit.py m2_tap=$(m2_tap) pocket=$(pocket) m8_bore=$(m8_bore) m8_nut=$(m8_nut) m2=$(m2) length=$(length)
 
 parts:           ## regenerate every printed part (STEP + STL) and the parts picture (needs cadquery)
 	$(PY) tools/cad/parts.py

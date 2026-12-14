@@ -23,6 +23,8 @@ TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 # (page, rule, selector fragment): checked by hand and wrong. Empty: contrast findings get a second opinion instead.
 KNOWN_FALSE: list[tuple[str, str, str]] = []
 SIZES = {"wide": (1280, 900), "phone": (393, 852)}      # the app is read at both; the website pages at the wide one
+DRAWN = {"derivation.html": "#summary", "pipeline.html": "#p-passport"}    # pages that write their content after loading: wait for this
+PHONE_TOO = ("network.html", "derivation.html", "pipeline.html")           # pages whose wide equations scroll on a phone
 
 # The colours an element really has: its text colour, every opacity on the way up, and the first solid background
 # behind it. "sure" is false when a picture, a gradient or a see-through layer lies behind: then axe's word stands.
@@ -86,6 +88,8 @@ def main() -> int:
         time.sleep(0.2)
     post("/api/passport", {"run": run})
     targets = [(p.name, f"http://127.0.0.1:{site.server_address[1]}/{p.name}", "wide") for p in sorted((ROOT / "docs").glob("*.html"))]
+    for name in PHONE_TOO:
+        targets.append((f"{name} (phone)", f"http://127.0.0.1:{site.server_address[1]}/{name}", "phone"))
     targets += [("app", app_url + "/", "wide"), ("app (phone)", app_url + "/", "phone")]
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     bad = 0
@@ -98,6 +102,8 @@ def main() -> int:
                 errors = []
                 page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                 page.goto(url, timeout=30000)
+                if DRAWN.get(name.split(" ")[0]):
+                    page.wait_for_selector(DRAWN[name.split(" ")[0]], state="attached", timeout=90000)
                 page.wait_for_timeout(1500)
                 if name.startswith("app"):                         # the result cards are part of the page: wait for them
                     page.wait_for_selector("#pass-body:not([hidden])", state="attached", timeout=30000)   # a phone shows it on its own tab
