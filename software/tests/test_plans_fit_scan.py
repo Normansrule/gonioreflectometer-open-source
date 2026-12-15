@@ -100,6 +100,14 @@ def test_scan_hull_measures_the_object(tmp_path, cfg9):
     assert (tmp_path / "hull.ply").exists()
 
 
+def test_scan_hull_with_its_own_threshold_measures_the_same_object(tmp_path, cfg9):
+    """--auto-threshold: each photo's outline from opengonio.vision (Otsu's threshold, specks removed)."""
+    from opengonio.scan.process import hull
+    _fake_scan(cfg9, tmp_path)
+    r = hull(cfg9, tmp_path, voxel_mm=1.0, downscale=1, auto_threshold=True)
+    assert all(abs(s - 40.0) <= 3.0 for s in r["size_mm"]), r
+
+
 def test_scan_ps_sphere(tmp_path):
     from opengonio.scan.geometry import light_in_object, object_to_camera
     from opengonio.scan.plan import photometric_stations

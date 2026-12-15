@@ -467,3 +467,12 @@ dialog.tour p { margin: 0 0 var(--s-3); }
   .pass-scale li { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @page { margin: 14mm; }
+
+/* Photo check (result band): one bar per photo of the run */
+#run-photos canvas { display: block; width: 100%; height: 96px; border-radius: var(--radius); background: var(--panel); }
+#run-photos .photo-key > span { white-space: nowrap; }
+#run-photos .photo-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 var(--s-3); }
+#run-photos .key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+#run-photos .key.ok { background: var(--ink); opacity: 0.55; }
+#run-photos .key.clip { background: var(--light); box-shadow: 0 -4px 0 0 var(--light); }
+#run-photos .key.rule { height: 0; width: 16px; border-top: 1px dashed var(--ink-2); border-radius: 0; vertical-align: 4px; }

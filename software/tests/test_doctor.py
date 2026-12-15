@@ -20,6 +20,6 @@ def test_a_missing_required_package_fails_and_a_missing_hardware_package_only_wa
 def test_opencv_features_match_what_the_code_calls():
     """camera/uvc.py, hdr/merge.py and scan/run.py call these; an OpenCV build without them must be reported."""
     feats = doctor.opencv_features()
-    assert set(feats) == {"import", "aruco", "charuco", "hdr_debevec", "video_capture"}
+    assert set(feats) == {"import", "aruco", "charuco", "hdr_debevec", "video_capture", "orb"}
     if feats["import"]:
         assert feats["hdr_debevec"] and feats["video_capture"]

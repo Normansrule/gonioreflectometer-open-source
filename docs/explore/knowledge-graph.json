@@ -543,8 +543,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    73,
-    74
+    74,
+    75
    ]
   },
   {
@@ -559,8 +559,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    90,
-    715
+    91,
+    751
    ]
   },
   {
@@ -1686,6 +1686,18 @@
    ],
    "complexity": "moderate",
    "filePath": "software/src/opengonio/verify.py"
+  },
+  {
+   "id": "file:software/src/opengonio/vision.py",
+   "type": "file",
+   "name": "vision.py",
+   "summary": "Computer vision on single photos: the object's outline, where a highlight sits, whether two scan photos match.",
+   "tags": [
+    "software",
+    "core"
+   ],
+   "complexity": "moderate",
+   "filePath": "software/src/opengonio/vision.py"
   },
   {
    "id": "file:software/src/opengonio/xr_export.py",
@@ -3230,6 +3242,30 @@
   },
   {
    "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/vision.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/render/material.py",
    "type": "imports",
    "direction": "forward",
@@ -3679,6 +3715,22 @@
   {
    "source": "file:software/src/opengonio/cli.py",
    "target": "file:software/src/opengonio/replica.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/cli.py",
+   "target": "file:software/src/opengonio/vision.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -4982,6 +5034,22 @@
   },
   {
    "source": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/process.py",
+   "target": "file:software/src/opengonio/vision.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/scan/process.py",
    "target": "file:software/src/opengonio/gantry/config.py",
    "type": "imports",
    "direction": "forward",
@@ -5679,6 +5747,22 @@
   {
    "source": "file:software/src/opengonio/verify.py",
    "target": "file:software/src/opengonio/plot.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/vision.py",
+   "target": "file:software/src/opengonio/__init__.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/vision.py",
+   "target": "file:software/src/opengonio/imageio.py",
    "type": "imports",
    "direction": "forward",
    "description": "",
@@ -6384,6 +6468,7 @@
     "file:software/src/opengonio/twin.py",
     "file:software/src/opengonio/twin_cli.py",
     "file:software/src/opengonio/verify.py",
+    "file:software/src/opengonio/vision.py",
     "file:software/src/opengonio/xr_export.py"
    ]
   },

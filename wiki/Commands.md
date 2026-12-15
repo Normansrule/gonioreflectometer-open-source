@@ -30,6 +30,11 @@ opengonio capture warmup --minutes 10        # stage 06: lamp settle time -> lig
 opengonio capture mirror --theta 40          # mirror sweep -> data/mirror_40/ (images + manifest.json)
 opengonio verify data/mirror_40              # PASS / WARN / FAIL: missing images, angles, lamp drift, saturation
 opengonio slip M3                            # axis drift: travel 360°, find the home switch again, 5 rounds (grblHAL; --sim plastic --creep 0.0008 to try)
+opengonio vision info                        # which computer-vision functions use OpenCV here and which run on NumPy
+opengonio vision highlight data/mirror_40/img_0000.png   # where the highlight sits (sub-pixel), its width, how much is clipped
+opengonio vision outline photo.png --background empty.png --out mask.png   # the object's outline: threshold by Otsu's method, specks removed
+opengonio vision match scan_car/images/img_0000.jpg scan_car/images/img_0001.jpg   # detail two scan photos share (OpenCV): will photogrammetry hold?
+opengonio scan hull --out scan_car --auto-threshold   # the hull with each photo's own outline threshold
 opengonio doctor                             # which software is installed: OpenCV (ArUco, HDR), pyserial, COLMAP, LaTeX; versions and gaps
 opengonio bringup                            # first connection: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)
 opengonio twin move M4=200 --from M4=20      # physics twin: simulate a move (time, lag, torque margin); also: params, plan (whole plan + verdict), compare RUN (needs MuJoCo)

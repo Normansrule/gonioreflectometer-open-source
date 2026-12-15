@@ -27,6 +27,8 @@ Background papers and sources, by topic. Format: APA reference — *what this pr
 - *RealityScan (formerly RealityCapture)*. (n.d.). https://www.realityscan.com/license — *Optional reconstruction* `[S18]`
 - *QuakeHold! Museum putty*. (n.d.). https://www.sosproducts.com/quakehold-museum-putty-p/64810.htm — *Heavier-object option* `[S19]`
 - *Loctite fun-tak 2 oz*. (n.d.). https://www.staples.com/Loctite-Fun-Tak-2-oz-Mounting-Adhesive-Putty-1270884/product_1480018 — *$3.49 object mount* `[S20]`
+- Otsu, N. (1979). A threshold selection method from gray-level histograms. *IEEE Transactions on Systems, Man, and Cybernetics*, *9*(1). https://doi.org/10.1109/TSMC.1979.4310076 — *Outline of the object in a scan photo: the threshold found per photo* `[S21]`
+- Rublee, E., Rabaud, V., Konolige, K., & Bradski, G. (2011). ORB: An efficient alternative to SIFT or SURF. *Proceedings of the IEEE International Conference on Computer Vision*. https://doi.org/10.1109/ICCV.2011.6126544 — *Detail shared by two scan photos, before photogrammetry* `[S22]`
 
 ## Geometric camera calibration
 

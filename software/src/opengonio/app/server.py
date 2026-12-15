@@ -65,6 +65,7 @@ STATIC = Path(__file__).parent / "static"
 MATERIALS = ("mirror", "ptfe", "matte", "paper", "plastic")
 PLANS = ("mirror", "inplane", "isotropic", "adaptive", "active")
 ADAPTIVE_START = 30.0                                    # spacing of the adaptive plan's first pass (deg)
+PHOTOS_MOST = 400                    # photos of one run the photo check looks at
 ACTIVE_BUDGET = 96                                       # shots of an active run when none is given
 ACTIVE_MOST = 256                                        # the most the app starts: about 15 rounds of training
 SPECTRAL_CHANNELS = ("F1 415", "F2 445", "F3 480", "F4 515", "F5 555", "F6 590", "F7 630", "F8 680", "Clear", "NIR")   # AS7341, nm
@@ -96,6 +97,7 @@ class App:
         self.data = Path(data_dir)
         self.cal_path = cal_path
         self.lock = threading.RLock()
+        self._photos = None                                # (key, result) of the last photo check
         self.passport_lock = threading.Lock()              # one passport at a time; never held with self.lock
         self.g: Gantry | None = None
         self.cam = None
@@ -602,6 +604,40 @@ class App:
             raise Refused(f"no run {name!r}")
         return d
 
+    def run_photos(self, name: str) -> dict:
+        """Every photo of the run looked at (opengonio.vision): is there a highlight, how wide, is it clipped."""
+        from .. import imageio, vision
+        d = self._run_dir(name)
+        files = sorted(f for f in d.glob("img_*.*") if f.suffix.lower() in (".png", ".jpg", ".jpeg"))[:PHOTOS_MOST]
+        key = (str(d), len(files), max((f.stat().st_mtime_ns for f in files), default=0))
+        if self._photos and self._photos[0] == key:
+            return self._photos[1]
+        read, rows = imageio.default_reader(), []
+        for f in files:
+            img = read(f)
+            if img is None or not imageio.decoded(img):
+                rows.append({"name": f.name, "found": False, "peak": 0, "clipped_percent": 0.0, "width_px": None, "unreadable": True})
+                continue
+            h = vision.highlight(img)
+            rows.append({"name": f.name, "found": h["found"], "peak": h["peak"], "clipped_percent": h["clipped_percent"], "width_px": h["width_px"],
+                         "x": h["x"], "y": h["y"]})
+        clipped = [r["name"] for r in rows if r["clipped_percent"] > 0.5]
+        bad = [r["name"] for r in rows if r.get("unreadable")]
+        some = lambda names: ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")   # noqa: E731
+        if not rows:
+            say = "This run has no photos."
+        elif bad:
+            say = f"{len(bad)} photo{'s' if len(bad) > 1 else ''} cannot be read: {some(bad)}."
+        elif clipped:
+            say = (f"{len(clipped)} of {len(rows)} photos are clipped ({some(clipped)}): the brightest part is at the top of the "
+                   "scale, so the brightness read there is too low. Shorten the exposure and capture again.")
+        else:
+            say = f"No photo is clipped. {sum(r['found'] for r in rows)} of {len(rows)} show a highlight."
+        out = {"run": name, "photos": len(rows), "with_highlight": sum(r["found"] for r in rows), "clipped": len(clipped),
+               "verdict": "check" if (clipped or bad) else "ok", "say": say, "backend": "opencv" if vision.available() else "numpy", "rows": rows}
+        self._photos = (key, out)
+        return out
+
     def run_material(self, name: str) -> dict:
         """The run's material for graphics: its fit, or why there is none (and, for a simulated run, the true one)."""
         from ..render.material import SIM_TRUTH, Material
@@ -919,6 +955,7 @@ def respond(app: App, method: str, path: str, query: str, b: dict) -> tuple[int,
             "/api/runs": lambda: {"runs": a.runs()},
             "/api/curve": lambda: a.curve(parse_qs(query).get("run", [""])[0]),
             "/api/material": lambda: a.run_material(parse_qs(query).get("run", [""])[0]),
+            "/api/photos": lambda: a.run_photos(parse_qs(query).get("run", [""])[0]),
             "/api/passport": lambda: a.run_passport(parse_qs(query).get("run", [""])[0]),
             "/api/twin/plan": a.twin_plan_state,
             "/api/twin/compare": lambda: a.twin_compare(parse_qs(query).get("run", [""])[0]),

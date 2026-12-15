@@ -44,7 +44,7 @@ The app listens on `127.0.0.1:8747` only and refuses requests from other web pag
 | Software | Needed for | Install | Without it |
 |---|---|---|---|
 | NumPy, PyYAML | everything | with `pip install opengonio` | does not run |
-| OpenCV (Open Source Computer Vision Library) | USB camera control, High Dynamic Range (HDR) merge, ChArUco marker calibration, image files other than PNG | `pip install "opengonio[hw]"` | simulator and PNG still work; no real camera |
+| OpenCV (Open Source Computer Vision Library) | USB camera control, High Dynamic Range (HDR) merge, ChArUco marker calibration, image files other than PNG; faster and cleaner outlines and highlight checks (`opengonio vision`), matching of scan photos | `pip install "opengonio[hw]"` | simulator and PNG still work; outlines and highlight checks run on NumPy; no real camera, no photo matching |
 | pyserial | USB link to the motor board and the hub | `pip install "opengonio[hw]"` | simulator only |
 | pywebview | control app in its own window | `pip install "opengonio[desktop]"` | the app opens in the browser |
 | segno | QR code to pair a phone | `pip install "opengonio[lan]"` | type the address by hand |
@@ -57,3 +57,15 @@ The app listens on `127.0.0.1:8747` only and refuses requests from other web pag
 | A WebXR browser (Edge on HoloLens 2, Browser on Meta Quest) | AR and VR training in a headset | on the headset | the trainer runs in the page |
 
 OpenCV is checked by `software/tests/test_opencv.py` on synthetic images: the HDR merge returns linear radiance from gamma-encoded frames, a rendered ChArUco board calibrates a camera, and image files keep RGB order. The camera itself needs the hardware.
+
+## Computer vision on the photos
+
+`software/src/opengonio/vision.py`; every function is tested on synthetic pictures with a known answer (`software/tests/test_vision.py`), and where OpenCV and NumPy both run they must agree.
+
+| Task | With OpenCV | Without | Used by |
+|---|---|---|---|
+| Outline of the object in a photo | difference from the empty-backdrop photo, Gaussian blur, Otsu's threshold [@S21], opening and closing, connected parts | 5 × 5 mean, the same threshold, connected parts in Python (slow on large photos) | `opengonio vision outline`, `opengonio scan hull --auto-threshold` |
+| Highlight: centre to a fraction of a pixel, full width at half height, clipped part | blur, brightest point, the part around it above half height, image moments | the same on arrays | `opengonio vision highlight`; the control app's Photos card, for every photo of a run |
+| Detail shared by two scan photos | ORB corners [@S22], ratio test, RANSAC on the fundamental matrix; under 30 kept matches photogrammetry will struggle | not available | `opengonio vision match` |
+
+Limits: synthetic pictures only so far, no photo from the machine. The outline needs the object to differ from the backdrop by more than 8 grey levels. A clipped highlight still gives a centre, not a height. The Photos card reads at most 400 photos of a run.

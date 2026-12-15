@@ -598,6 +598,61 @@
     "type": "webpage"
   },
   {
+    "DOI": "10.1109/TSMC.1979.4310076",
+    "author": [
+      {
+        "family": "Otsu",
+        "given": "N."
+      }
+    ],
+    "container-title": "IEEE Transactions on Systems, Man, and Cybernetics",
+    "id": "S21",
+    "issue": "1",
+    "issued": {
+      "date-parts": [
+        [
+          1979
+        ]
+      ]
+    },
+    "title": "A threshold selection method from gray-level histograms",
+    "type": "article-journal",
+    "volume": "9"
+  },
+  {
+    "DOI": "10.1109/ICCV.2011.6126544",
+    "author": [
+      {
+        "family": "Rublee",
+        "given": "E."
+      },
+      {
+        "family": "Rabaud",
+        "given": "V."
+      },
+      {
+        "family": "Konolige",
+        "given": "K."
+      },
+      {
+        "family": "Bradski",
+        "given": "G."
+      }
+    ],
+    "container-title": "Proceedings of the IEEE international conference on computer vision",
+    "id": "S22",
+    "issued": {
+      "date-parts": [
+        [
+          2011
+        ]
+      ]
+    },
+    "title": "ORB: An efficient alternative to SIFT or SURF",
+    "title-short": "ORB",
+    "type": "paper-conference"
+  },
+  {
     "DOI": "10.6028/NBS.MONO.160",
     "author": [
       {

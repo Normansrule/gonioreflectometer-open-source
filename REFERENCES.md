@@ -76,6 +76,8 @@
 | **S18** | RealityScan (formerly RealityCapture) — [licence](https://www.realityscan.com/license), [2.0 rename](https://www.realityscan.com/news/realityscan-20-new-release-brings-powerful-new-features-to-a-rebranded-realitycapture), [CG Channel 2.0](https://www.cgchannel.com/2025/06/epic-games-to-rebrand-realitycapture-as-realityscan-2-0/), [CG Channel 2.2](https://www.cgchannel.com/2026/06/epic-games-releases-realityscan-2-2-with-amd-gpu-support/) | Optional reconstruction |
 | **S19** | QuakeHold! museum putty — [SOS Products](https://www.sosproducts.com/quakehold-museum-putty-p/64810.htm), [Fire Supply Depot](https://www.firesupplydepot.com/quakehold-museum-putty-white-22111.html) | Heavier-object option |
 | **S20** | Loctite Fun-Tak 2 oz — [Staples](https://www.staples.com/Loctite-Fun-Tak-2-oz-Mounting-Adhesive-Putty-1270884/product_1480018), [Amazon](https://www.amazon.com/Loctite-Fun-Tak-Mounting-2-Ounce-1270884-12/dp/B074R72PSH) | $3.49 object mount |
+| **S21** | N. Otsu, "A Threshold Selection Method from Gray-Level Histograms," *IEEE Transactions on Systems, Man, and Cybernetics* 9(1), 62–66, 1979 — [doi:10.1109/TSMC.1979.4310076](https://doi.org/10.1109/TSMC.1979.4310076) | Outline of the object in a scan photo: the threshold found per photo |
+| **S22** | E. Rublee, V. Rabaud, K. Konolige, G. Bradski, "ORB: An efficient alternative to SIFT or SURF," *ICCV* 2011, 2564–2571 — [doi:10.1109/ICCV.2011.6126544](https://doi.org/10.1109/ICCV.2011.6126544) | Detail shared by two scan photos, before photogrammetry |
 
 ## Measurement devices and datasets
 

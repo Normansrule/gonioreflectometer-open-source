@@ -334,6 +334,29 @@ UR  - https://www.staples.com/Loctite-Fun-Tak-2-oz-Mounting-Adhesive-Putty-12708
 ER  - 
 
 TY  - JOUR
+ID  - S21
+AU  - Otsu, N.
+TI  - A threshold selection method from gray-level histograms
+T2  - IEEE Transactions on Systems, Man, and Cybernetics
+PY  - 1979
+VL  - 9
+IS  - 1
+DO  - 10.1109/TSMC.1979.4310076
+ER  - 
+
+TY  - CPAPER
+ID  - S22
+AU  - Rublee, E.
+AU  - Rabaud, V.
+AU  - Konolige, K.
+AU  - Bradski, G.
+TI  - ORB: An efficient alternative to SIFT or SURF
+T2  - Proceedings of the IEEE international conference on computer vision
+PY  - 2011
+DO  - 10.1109/ICCV.2011.6126544
+ER  - 
+
+TY  - JOUR
 ID  - G1
 AU  - Nicodemus, F. E.
 AU  - Richmond, J. C.

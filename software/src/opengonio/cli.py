@@ -147,7 +147,8 @@ def _scan_offline(cfg, a, cal=None) -> int:
     elif a.action == "hull":
         from .scan.process import hull
         print(json.dumps(hull(cfg4, a.out, a.voxel, clip_below_mm=a.clip_below, refine=a.refine,
-                              gamma=cal.gamma if cal else 1.0, max_depth_mm=a.max_depth, fill_holes=a.fill_holes), indent=1))
+                              gamma=cal.gamma if cal else 1.0, max_depth_mm=a.max_depth, fill_holes=a.fill_holes,
+                              auto_threshold=a.auto_threshold), indent=1))
     elif a.action == "ps":
         from .scan.process import ps
         print(json.dumps(ps(cfg4, a.out, a.station, cal.gamma if cal else 1.0, a.sphere), indent=1))
@@ -201,7 +202,7 @@ GROUPS = [
     ("Start here", ["sim-demo", "app", "doctor", "init"]),
     ("Set up the boards", ["bringup", "controller", "hub", "send"]),
     ("Move and look", ["home", "status", "move", "light", "frame", "check-pose", "sleep", "wake", "panel"]),
-    ("Measure", ["plan", "capture", "verify", "curve", "fit", "compare", "passport", "calibrate", "repeat", "slip"]),
+    ("Measure", ["plan", "capture", "verify", "vision", "curve", "fit", "compare", "passport", "calibrate", "repeat", "slip"]),
     ("3D, rendering, AR and VR", ["scan", "render", "replica", "xr", "twin"]),
     ("Standalone station", ["station", "pull"]),
 ]
@@ -255,6 +256,14 @@ def build_parser() -> argparse.ArgumentParser:
     xr.add_argument("pose", nargs="*", help="axis=degrees ... (default M4=90 M3=0)")
     xr.add_argument("--out", default="xr_bundle")
     xr.add_argument("--material", default="plastic", help="a simulated material name, or a run folder with fit.json")
+    vi = sub.add_parser("vision", help="computer vision on photos: the object's outline, where a highlight sits and whether it is clipped, "
+                                       "detail shared by two scan photos (OpenCV where installed; no hardware)")
+    vi.add_argument("action", choices=["info", "outline", "highlight", "match"])
+    vi.add_argument("files", nargs="*", help="picture files: one for outline and highlight, two for match")
+    vi.add_argument("--background", help="outline: the same view without the object")
+    vi.add_argument("--threshold", type=float, help="outline: grey-level difference that counts as object (default: found by Otsu's method)")
+    vi.add_argument("--out", help="outline: write the mask here as a PNG")
+    vi.add_argument("--backend", choices=["numpy", "opencv"], help="force one implementation (default: OpenCV when installed)")
     sub.add_parser("doctor", help="which software this project uses is installed (OpenCV, pyserial, COLMAP, LaTeX): versions and gaps")
     it = sub.add_parser("init", help="copy the default machine.yaml to ~/.config/opengonio/ (installed package)")
     it.add_argument("--force", action="store_true", help="replace an existing user machine.yaml (old one kept as .bak)")
@@ -354,6 +363,8 @@ def build_parser() -> argparse.ArgumentParser:
                                                          "the lamp and the object in each ring (share reachable, and what is in the way)")
     sc.add_argument("--holdout", type=int, default=0, help="texture: keep every N-th photo out of the bake and report how well the texture predicts it")
     sc.add_argument("--voxel", type=float, default=1.0, help="hull: voxel size (mm)")
+    sc.add_argument("--auto-threshold", action="store_true", help="hull: find each photo's outline threshold by Otsu's method and remove specks "
+                                                                  "(opengonio.vision), in place of the fixed difference of 12 grey levels")
     sc.add_argument("--clip-below", type=float, help="hull: drop voxels below this height (mm, object frame)")
     sc.add_argument("--refine", action="store_true", help="hull: then cut hollows down to where the surface pattern agrees between "
                                                           "the photos (needs a matte, patterned surface; stage 17)")
@@ -427,6 +438,9 @@ def _main(argv: list[str] | None = None) -> int:
             print(f"replica: {exc}", file=sys.stderr)
             return 2
         return 0
+    if a.cmd == "vision":
+        from . import vision
+        return vision.command(a)
     if a.cmd == "doctor":
         from .doctor import report
         text, code = report()

@@ -492,3 +492,16 @@ Not fixed: the spread itself. The passport's numbers still differ between comput
 
 Not built: training of stages 3 to 5 (R8); a QR code on the card; an audio file; a passport library. Not run: any hardware; Safari, Firefox, a screen reader (R12); the web demo with the new work (R19); the RGL reader against the authors' loader (R13).
 
+### Round 30 (2026-12-14): computer vision
+
+| Part | What changed | Check |
+|---|---|---|
+| `opengonio/vision.py` | Outline of the object in a photo (Otsu's threshold, specks removed), highlight (sub-pixel centre, full width at half height, clipped part), detail shared by two scan photos (ORB, RANSAC). OpenCV where installed; outline and highlight also on NumPy | `software/tests/test_vision.py` (13 tests): known answers on synthetic pictures; both backends agree |
+| Commands | `opengonio vision info / outline / highlight / match`; `opengonio scan hull --auto-threshold` | The hull of the synthetic 40 mm sphere is within 3 mm either way |
+| Control app | Photos card in the result band: one bar per photo of the run, clipped ones marked by colour and a tab, four tiles, one sentence. On a simulated in-plane run it marks the photos that `opengonio verify` also reports as saturated | `software/tests/test_app_photos.py` (4 tests); looked at in Chrome at 1280 and 393 px; axe: 0 violations, light and dark |
+| Found on the way | An evenly overexposed photo has no highlight and was counted as not clipped | Counted now by the share of the whole picture at the top of the scale |
+
+Tests: 758 after round 30.
+
+Not done: no photo from the machine has been through these functions; `match` has no NumPy path; the Photos card does not show the photos themselves.
+

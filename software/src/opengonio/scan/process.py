@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import vision
 from ..gantry.config import Machine
 from ..imageio import default_reader, write_png
 from .carve import carve, silhouette_from_background, write_ply
@@ -45,7 +46,8 @@ def _grey(a) -> np.ndarray:
 
 def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int = 4, threshold: float = 12.0,
          clip_below_mm: float | None = None, read=None, min_coverage: float = 0.8, min_views: int = 8,
-         refine: bool = False, gamma: float = 1.0, max_depth_mm: float = 20.0, fill_holes: bool = False) -> dict:
+         refine: bool = False, gamma: float = 1.0, max_depth_mm: float = 20.0, fill_holes: bool = False,
+         auto_threshold: bool = False) -> dict:
     """Visual hull from object + empty-platter image pairs. Refuses to run with fewer than min_views pairs or under
     min_coverage of the planned views (a hull from a few views is far larger than the object). Output: the hull surface
     as points (hull.ply) and as a smoothed mesh (hull_mesh.ply, hull.glb for `opengonio render`); the hull can't see
@@ -68,7 +70,7 @@ def hull(cfg: Machine, folder: str | Path, voxel_mm: float = 1.0, downscale: int
             missing.append(name)
             continue
         img, bg = _grey(read(f))[::downscale, ::downscale], _grey(read(b))[::downscale, ::downscale]
-        mask = silhouette_from_background(img, bg, threshold)
+        mask = vision.silhouette(img, bg)[0] if auto_threshold else silhouette_from_background(img, bg, threshold)
         gap = enclosed(mask)
         holes.append(100.0 * float(gap.sum()) / max(int(mask.sum()), 1))            # % of the object's area in this photo
         masks.append(mask | gap if fill_holes else mask)

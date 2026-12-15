@@ -50,12 +50,12 @@ def opencv_features() -> dict[str, bool]:
     try:
         import cv2
     except Exception:
-        return {"import": False, "aruco": False, "charuco": False, "hdr_debevec": False, "video_capture": False}
+        return {"import": False, "aruco": False, "charuco": False, "hdr_debevec": False, "video_capture": False, "orb": False}
     aruco = getattr(cv2, "aruco", None)
     return {"import": True, "aruco": aruco is not None and hasattr(aruco, "ArucoDetector"),
             "charuco": aruco is not None and hasattr(aruco, "CharucoBoard"),
             "hdr_debevec": hasattr(cv2, "createMergeDebevec") and hasattr(cv2, "createCalibrateDebevec"),
-            "video_capture": hasattr(cv2, "VideoCapture")}
+            "video_capture": hasattr(cv2, "VideoCapture"), "orb": hasattr(cv2, "ORB_create")}
 
 
 def survey() -> list[Item]:

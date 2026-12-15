@@ -704,6 +704,7 @@
     $("notes").innerHTML = notes.map(n => `<li>${codeify(n)}</li>`).join("");
     curveRows = c.rows; drawCurve(); runsKey = "";
     showMaterial(name);
+    showPhotos(name);
     showPassport(name);
     twinVsRun(name);
     loadRuns();
@@ -712,6 +713,39 @@
   }
   /* ---------- material: the run's fit on a shader ball (opengonio/render; og/render-gl.js draws the same GGX) ---------- */
   let matViewer = null, matRun = null;
+  /* Photo check: every photo of the run looked at by opengonio.vision; one bar per photo, clipped ones marked. */
+  let photoRun = null, photoData = null;
+  async function showPhotos(name) {
+    photoRun = name;
+    let p; try { p = await api("/api/photos?run=" + encodeURIComponent(name)); } catch (e) { $("run-photos").hidden = true; return; }
+    if (photoRun !== name) return;
+    $("run-photos").hidden = !p.photos;
+    if (!p.photos) return;
+    photoData = p;
+    const k = $("photo-kind"); k.className = "verdict " + (p.verdict === "ok" ? "ok" : "lamp"); k.textContent = p.verdict === "ok" ? "None clipped" : "Check";
+    const widths = p.rows.filter(r => r.width_px).map(r => r.width_px).sort((a, b) => a - b);
+    const tile = (dt, dd, note) => `<div><dt>${esc(dt)}</dt><dd>${esc(String(dd))}</dd>${note ? `<dd class="note">${esc(note)}</dd>` : ""}</div>`;
+    $("photo-vals").innerHTML = tile("Photos", p.photos) + tile("With a highlight", p.with_highlight) + tile("Clipped", p.clipped, p.clipped ? "brightest part lost" : "") +
+      tile("Narrowest highlight", widths.length ? widths[0].toFixed(0) + " px" : "none", widths.length ? "full width at half height" : "");
+    $("photo-say").textContent = p.say;
+    drawPhotos();
+  }
+  function drawPhotos() {
+    const c = $("photo-strip"), p = photoData;
+    if (!p || $("run-photos").hidden) return;
+    const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+    const w = c.clientWidth, h = 96, r = window.devicePixelRatio || 1;
+    c.width = Math.round(w * r); c.height = Math.round(h * r); c.style.height = h + "px";
+    const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+    const n = p.rows.length, gap = n > 80 ? 0 : 2, bw = Math.max(1, (w - gap * (n - 1)) / n), top = 10, base = h - 4;
+    g.strokeStyle = col("--ink-2"); g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, top + 0.5); g.lineTo(w, top + 0.5); g.stroke(); g.setLineDash([]);
+    p.rows.forEach((row, i) => {
+      const x = i * (bw + gap), bh = Math.max(1, (row.peak / 255) * (base - top)), clip = row.clipped_percent > 0.5;
+      g.fillStyle = clip ? col("--light") : col("--ink");
+      g.globalAlpha = clip ? 1 : 0.55; g.fillRect(x, base - bh, bw, bh); g.globalAlpha = 1;
+      if (clip) { g.fillRect(x, 0, bw, 4); }                                  // a tab above the line: not colour alone
+    });
+  }
   async function showMaterial(name) {
     matRun = name;
     let m; try { m = await api("/api/material?run=" + encodeURIComponent(name)); } catch (e) { $("run-mat").hidden = true; return; }
@@ -870,7 +904,8 @@
       : `BRDF against reflection angle for ${keys.length} incidence angles`);
   }
   window.addEventListener("og:theme", () => { drawCurve(); drawPose(); });
-  if ("ResizeObserver" in window) { let w = 0; new ResizeObserver(() => { const now = $("curve").clientWidth; if (now !== w) { w = now; drawCurve(); } }).observe($("result")); }
+  if ("ResizeObserver" in window) { let w = 0; new ResizeObserver(() => { const now = $("curve").clientWidth; if (now !== w) { w = now; drawCurve(); } }).observe($("result"));
+    new ResizeObserver(() => drawPhotos()).observe($("run-photos")); }
   window.addEventListener("resize", () => { clearTimeout(drawCurve.t); drawCurve.t = setTimeout(drawCurve, 120); });
 
   refresh().then(() => { if (S && S.mode !== "disconnected") grab(); });
