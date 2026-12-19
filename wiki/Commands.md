@@ -33,7 +33,7 @@ opengonio slip M3                            # axis drift: travel 360°, find th
 opengonio vision info                        # which computer-vision functions use OpenCV here and which run on NumPy
 opengonio vision highlight data/mirror_40/img_0000.png   # where the highlight sits (sub-pixel), its width, how much is clipped
 opengonio vision outline photo.png --background empty.png --out mask.png   # the object's outline: threshold by Otsu's method, specks removed
-opengonio vision match scan_car/images/img_0000.jpg scan_car/images/img_0001.jpg   # detail two scan photos share (OpenCV): will photogrammetry hold?
+opengonio vision match scan_car/images/img_0000.jpg scan_car/images/img_0001.jpg   # detail two scan photos share: will photogrammetry hold?
 opengonio scan hull --out scan_car --auto-threshold   # the hull with each photo's own outline threshold
 opengonio doctor                             # which software is installed: OpenCV (ArUco, HDR), pyserial, COLMAP, LaTeX; versions and gaps
 opengonio bringup                            # first connection: are both boards on USB, do they answer, are the settings right (read-only: nothing moves)

@@ -101,8 +101,9 @@ def main() -> int:
         ok = fits(size)
         if not ok:
             bad.append(f"{pid}: {size[0]:.0f} x {size[1]:.0f} x {size[2]:.0f} mm does not fit {BED}")
-        over, on_bed, _ = orient.score(orient.read(stl), (0, 0, 1))
-        rows.append((stage, pid, stl.name, what, n, size, g, ok, over, on_bed))
+        tri = orient.read(stl)
+        hang, on_bed = orient.hanging(tri), orient.score(tri, (0, 0, 1))[1]
+        rows.append((stage, pid, stl.name, what, n, size, g, ok, hang, on_bed))
     optional = lambda r: r[0] in OPTIONAL_STAGES or r[1] in OPTIONAL_PARTS
     core = sum(r[4] * r[6] for r in rows if not optional(r))
     opt = sum(r[4] * r[6] for r in rows if optional(r))
@@ -111,16 +112,17 @@ def main() -> int:
          "Enclosed printer, nozzle 245–255 °C, bed 100–105 °C, fan ≤ 20 %, 0.2 mm layers, 4 walls, 25 % gyroid, brim on tall "
          "or long parts, door shut until cool; XY shrink compensation from the tolerance coupon (M03.3). Every STL lies the way it "
          "prints (`tools/cad/orient.py` turns it after export): load it and do not turn it. Supports off, except for the parts "
-         f"marked *yes*: there the slicer adds them (from the build plate, threshold 45°). *Unsupported* is the downward surface that is not on the bed; under {SUPPORT_FROM:.0f} cm² "
-         "it is hole tops and short bridges, which print without. Not checked in a slicer. Filament is an estimate (±25 %): the slicer has the real number.", "",
+         f"marked *yes*: there the slicer adds them (threshold 45°). *Bridged* is ceiling held at both ends of a span of at most {orient.BRIDGE:.0f} mm: a flat bridge, or an arch such as the top of a sideways hole; printed without. "
+         f"*Needs supports* is what is left: flat ceiling held on one side more than {orient.LIP:.0f} mm out, and undersides flatter than 45° held on one side; from {SUPPORT_FROM:.0f} cm² the part is marked. "
+         "Measured on the files (`tools/cad/orient.py`), not checked in a slicer. Filament is an estimate (±25 %): the slicer has the real number.", "",
          f"**Core machine: ≈ {core:.0f} g of ABS** ({core / SUPPLY * 100:.0f} % of the 4 kg FIL-01 supply; ±25 %, plus any "
          f"reprints) · optional add-ons (stages 10, 15, {', '.join(OPTIONAL_PARTS)}): ≈ {opt:.0f} g · minimum build volume {BED[0]:.0f} × {BED[1]:.0f} × {BED[2]:.0f} mm "
          f"(largest part: {max(rows, key=lambda r: r[5][2])[1]}, {max(r[5][2] for r in rows):.0f} mm tall).", "",
-         "| Stage | ID | Part | Print | Size x × y × z (mm) | ≈ g each | ≈ g total | Fits | Unsupported cm² | Supports |", "|---|---|---|---:|---|---:|---:|---|---:|---|"]
-    for stage, pid, name, what, n, size, g, ok, over, on_bed in rows:
+         "| Stage | ID | Part | Print | Size x × y × z (mm) | ≈ g each | ≈ g total | Fits | Bridged cm² | Needs supports cm² | Supports |", "|---|---|---|---:|---|---:|---:|---|---:|---:|---|"]
+    for stage, pid, name, what, n, size, g, ok, hang, on_bed in rows:
         tag = " (optional)" if optional((stage, pid)) else ""
         L.append(f"| {stage} | {pid}{tag} | [{what}](../phases/{stage}/3d/{name}) | {n} | {size[0]:.0f} × {size[1]:.0f} × {size[2]:.0f} "
-                 f"| {g:.0f} | {n * g:.0f} | {'yes' if ok else '**NO**'} | {over:.1f} | {supports(over, on_bed)} |")
+                 f"| {g:.0f} | {n * g:.0f} | {'yes' if ok else '**NO**'} | {hang['bridged']:.1f} | {hang['needs']:.1f} | {supports(hang['needs'], on_bed)} |")
     by_id = {r[1]: r for r in rows}
     L += ["", "## Print order, bottom up", "",
           "One batch at a time; do the check before starting the next batch. A fit that is wrong is then found on the "

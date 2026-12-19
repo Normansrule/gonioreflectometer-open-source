@@ -197,6 +197,15 @@
    <div class="group-head"><h3>Photos</h3><span class="verdict" id="photo-kind"></span></div>
    <canvas id="photo-strip" role="img" aria-label="Brightest value of each photo of the run, in capture order; the text below says which are clipped"></canvas>
    <p class="small dim photo-key"><span><span class="key ok"></span>brightest value</span><span><span class="key clip"></span>clipped</span><span><span class="key rule"></span>top of the scale</span></p>
+   <div class="photo-look">
+    <label for="photo-pick" class="small">Photo <output id="photo-n" for="photo-pick"></output></label>
+    <input type="range" id="photo-pick" min="1" max="1" step="1" value="1">
+    <figure class="photo-frame">
+     <div class="photo-box"><img id="photo-img" alt="" decoding="async"><span id="photo-mark" hidden></span></div>
+     <figcaption class="small" id="photo-one"></figcaption>
+     <a class="small" id="photo-full" href="#" target="_blank" rel="noopener" hidden>Open the full photo</a>
+    </figure>
+   </div>
    <dl class="tiles" id="photo-vals"></dl>
    <p class="small" id="photo-say" role="status"></p>
   </div>

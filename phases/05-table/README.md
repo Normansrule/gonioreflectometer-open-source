@@ -34,8 +34,8 @@ Tick the boxes; `make done id=M15.1`.
 #### Do
 
 1. Bolt up through the post from below, head into the hex pocket. Post on its 4 pilots at the deck centre; 4 × M2 × 12 (the bolt is now trapped and can't turn).
-2. Press both 608s into the drum. Onto the bolt: 1 mm shim (sits on the post top), the drum (lower 608 onto the bolt), 6 mm spacer down the drum's top hole, M8 nut.
-3. Tighten the nut with the spanner until the drum has no up-down play but still turns freely (the nut presses only the inner races).
+2. Press the lower 608 into the drum's underside and the upper 608 into its top hole, down to the seat. Onto the bolt: 1 mm shim (sits on the post top), the drum (lower 608 onto the bolt), 6 mm spacer down the drum's top hole, M8 nut.
+3. Tighten the nut with the ring end of the spanner (the nut sits in the drum's 22.8 mm top hole; [TBD: check on the bench that the ring end fits, an open end does not]) until the drum has no up-down play but still turns freely (the nut presses only the inner races).
 
 #### Verify
 

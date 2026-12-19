@@ -357,6 +357,8 @@ GT2_BACK = 0.38                               # GT2 belt back -> pitch line (1.3
 RIM_SEAT_R = RIM_R - GT2_BACK                 # belt back glued here (teeth out): its pitch line lands on RIM_R
 RIM_BODY_R = RIM_R - 2.5                      # the pinion's 16 mm flanges reach r = RIM_R - 1.6 at the mesh
 RIM_H, BAND_Z = 9.0, (1.5, 7.5)               # 6 mm belt band; belt edges line up with the band edges
+SELF = math.tan(math.radians(50))             # rise per mm out of an underside that prints without supports (50 deg)
+BAND_LIP = 1.0                                # mm of flat underside the band keeps at its outer edge (prints as a lip)
 
 
 def rim_segment(inner: float = 22.0):
@@ -365,7 +367,14 @@ def rim_segment(inner: float = 22.0):
     segment LAR-08c). Two radial M2 slots: bolt (M2 x 12 + printed washer + nut) through whichever top-plate hole falls
     under a slot; CA-glue the rest; the belt ties the ring together."""
     seg = cq.Workplane("XY").circle(RIM_BODY_R).circle(RIM_R - inner).extrude(RIM_H)
-    seg = seg.union(cq.Workplane("XY").circle(RIM_SEAT_R).circle(RIM_BODY_R - 1).extrude(BAND_Z[1] - BAND_Z[0]).translate((0, 0, BAND_Z[0])))
+    # The band stands 2.1 mm proud of the body; flat, its underside needed supports. Now a 50 deg wedge carries it
+    # and only BAND_LIP of it stays flat. The wedge passes the pinion flange's radius (RIM_R - 1.63) at the band's
+    # lower edge z 1.5, so nothing is added where the flange runs; the band's last 1 mm starts 0.26 mm higher.
+    out = RIM_SEAT_R - BAND_LIP - RIM_BODY_R
+    low = BAND_Z[0] + (out - (RIM_R - 1.63 - RIM_BODY_R)) * SELF
+    seg = seg.union(cq.Workplane("XY").circle(RIM_SEAT_R).circle(RIM_BODY_R - 1).extrude(BAND_Z[1] - low).translate((0, 0, low)))
+    seg = seg.union(cq.Workplane("XZ").polyline([(RIM_BODY_R - 0.5, low - (out + 0.5) * SELF), (RIM_BODY_R + out, low), (RIM_BODY_R - 0.5, low)])
+                    .close().revolve(360, (0, 0, 0), (0, 1, 0)))
     wedge = cq.Workplane("XY").polyline([(0, 0), (300, 0), (300 * math.cos(math.radians(45)), 300 * math.sin(math.radians(45)))]).close().extrude(10)
     seg = seg.intersect(wedge)
     for a in (11.25, 33.75):                                                          # radial slots, r = RIM_R-20 .. RIM_R-6
@@ -418,7 +427,12 @@ def arm_segment():
     sock = sock.cut(cq.Workplane("XY").rect(BAR_FIT, BAR_FIT).extrude(26).translate((0, 0, RIM_H + 4)))
     sock = sock.cut(cq.Workplane("XZ").circle(M2 / 2).extrude(40).translate((0, 20, RIM_H + ARM_SOCKET_PIN)))   # into the upright
     sock = sock.rotate((0, 0, 0), (0, 0, 1), -UPRIGHT_LEAD).translate((ARM_R, 0, 0))
-    return seg.union(sock.rotate((0, 0, 0), (0, 0, 1), 22.5))
+    # The turned socket overhangs the rim body, outward by 1.5 to 5 mm and inward at two corners. Those undersides
+    # are cut back at 50 deg from the body's edges, so the socket prints without supports; the bar hole is not reached.
+    r_in, r_out, up = RIM_R - 31.0, RIM_BODY_R, 12.0
+    keep = cq.Workplane("XZ").polyline([(r_in, RIM_H), (r_out, RIM_H), (r_out + up / SELF, RIM_H + up), (r_out + up / SELF, RIM_H + 40),
+                                        (r_in - up / SELF, RIM_H + 40), (r_in - up / SELF, RIM_H + up)]).close().revolve(360, (0, 0, 0), (0, 1, 0))
+    return seg.union(sock.rotate((0, 0, 0), (0, 0, 1), 22.5).intersect(keep))
 
 
 def cross_clamp():
@@ -467,7 +481,10 @@ def gt2_pulley(teeth: int, bore: float = M8_BORE):
     body = cq.Workplane("XY").circle(od / 2).extrude(7)
     body = body.cut(cq.Workplane("XY").polarArray(od / 2 + 0.15, 0, 360, teeth).circle(0.6).extrude(7))
     fl = cq.Workplane("XY").circle(od / 2 + 2).extrude(1.2)
-    p = fl.union(body.translate((0, 0, 1.2))).union(fl.translate((0, 0, 8.2)))
+    # Upper flange as on the table drum: 1.5 mm proud of the tooth tips (a GT2 belt is 1.38 mm thick) on a 0.5 mm
+    # fillet of 50 deg, so it hangs 1 mm and prints; 2 mm of flat rim all round needed supports between the flanges.
+    p = fl.union(body.translate((0, 0, 1.2))).union(cq.Workplane("XY").circle(od / 2 + 1.5).extrude(1.2).translate((0, 0, 8.2)))
+    p = p.union(cq.Workplane("XZ").polyline([(od / 2, 7.6), (od / 2 + 0.5, 8.2), (od / 2, 8.2)]).close().revolve(360, (0, 0, 0), (0, 1, 0)))
     return p.cut(cq.Workplane("XY").circle(bore / 2).extrude(10))
 
 
@@ -519,21 +536,30 @@ def table_post():
 
 
 def table_drum():
-    """The turning table: 100T GT2 teeth at the bottom, two 608 outer-race seats, nut recess at the top (open:
-    tighten with a 13 mm spanner before the yoke goes on), OG-40 top (M2 x 12 self-tap) for the yoke, 2 flag holes."""
+    """The turning table: 100T GT2 teeth at the bottom, two 608 outer-race seats (lower one pressed in from below,
+    upper one from the top), nut in the same hole above the upper 608 (tighten with the ring end of the 13 mm spanner before the yoke goes on), OG-40 top (M2 x 12 self-tap) for the yoke, 2 flag holes."""
     pd = 100 * GT2_PITCH / math.pi
     od = pd - 0.508
     z0 = TABLE_Z["drum"]
     teeth = cq.Workplane("XY").circle(od / 2).extrude(7)
     teeth = teeth.cut(cq.Workplane("XY").polarArray(od / 2 + 0.15, 0, 360, 100).circle(0.6).extrude(7))
     fl = cq.Workplane("XY").circle(od / 2 + 2).extrude(1.2)
-    d = fl.union(teeth.translate((0, 0, 1.2))).union(fl.translate((0, 0, 8.2)))
+    # The upper flange stands 1.5 mm proud of the tooth tips (a GT2 belt is 1.38 mm thick) on a 0.5 mm fillet of 50 deg:
+    # it then hangs 1 mm, which prints; 2 mm of flat rim all round would need supports between the flanges.
+    d = fl.union(teeth.translate((0, 0, 1.2))).union(cq.Workplane("XY").circle(od / 2 + 1.5).extrude(1.2).translate((0, 0, 8.2)))
+    d = d.union(cq.Workplane("XZ").polyline([(od / 2, 7.6), (od / 2 + 0.5, 8.2), (od / 2, 8.2)]).close().revolve(360, (0, 0, 0), (0, 1, 0)))
     d = d.union(cq.Workplane("XY").circle(34).extrude(TABLE_Z["hub_top"] - z0 - 9.4).translate((0, 0, 9.4)))
     h = TABLE_Z["hub_top"] - z0
     for zz in (TABLE_Z["b1"], TABLE_Z["b2"]):
         d = d.cut(cq.Workplane("XY").circle(BEARING_608[0] / 2).extrude(STACK["bearing"]).translate((0, 0, zz - z0)))
     d = d.cut(cq.Workplane("XY").circle(7.0).extrude(h))                                    # inner races / spacer clear
-    d = d.cut(cq.Workplane("XY").circle(10).extrude(h - (TABLE_Z["nut"] - z0)).translate((0, 0, TABLE_Z["nut"] - z0)))   # nut + spanner
+    # Above the upper seat the hole stays as wide as the seat: the upper 608 is pressed in from the top (a 20 mm nut
+    # recess here trapped it). The nut sits in the same hole, 22.8 mm wide: the ring end of the spanner must fit in it.
+    d = d.cut(cq.Workplane("XY").circle(BEARING_608[0] / 2 + 0.3).extrude(h - (TABLE_Z["nut"] - z0)).translate((0, 0, TABLE_Z["nut"] - z0)))
+    # The lower seat's ceiling, printed teeth down: a 1 mm shoulder for the outer race, then a 50 deg cone to the bore
+    # (a flat ring 4 mm wide held on one side would need supports inside the seat).
+    roof = BEARING_608[0] / 2 - 1.0
+    d = d.cut(cq.Workplane("XY").circle(roof).workplane(offset=1.2 * (roof - 7.0)).circle(7.0).loft().translate((0, 0, STACK["bearing"])))
     d = d.faces(">Z").workplane().rect(OG40, OG40, forConstruction=True).vertices().hole(M2_TAP, 12)   # M2 x 12 self-tap from the yoke
     return d.cut(cq.Workplane("XY").pushPoints([(-TFLAG["tab_r"], -4.5), (-TFLAG["tab_r"], 4.5)]).circle(M2_TAP / 2).extrude(8).translate((0, 0, h - 8)))
 
@@ -546,7 +572,10 @@ def table_motor_bracket():
     rails = cq.Workplane("XY")
     for s in (-1, 1):
         r = cq.Workplane("XY").box(46, 8, MOTOR_BODY, centered=(True, False, False)).translate((0, s * gap / 2 - (8 if s < 0 else 0), 0))
-        foot = cq.Workplane("XY").box(36, 10, 6, centered=(True, False, False)).translate((0, s * (gap / 2 + 8) - (10 if s < 0 else 0), 0))
+        # The bracket prints standing on its rails' ends; a square foot end then hung 5 mm over the bed. Each foot
+        # now runs the rail's whole length at the rail and narrows outward at 50 deg to the 22 mm the slot needs.
+        y0, y1 = s * (gap / 2 + 8), s * (gap / 2 + 18)
+        foot = cq.Workplane("XY").polyline([(-23, y0), (23, y0), (23 - 10 * SELF, y1), (-23 + 10 * SELF, y1)]).close().extrude(6)
         foot = foot.cut(cq.Workplane("XY").slot2D(24, M2, 0).extrude(6).translate((0, s * (gap / 2 + 13), 0)))   # stays inside r 80
         rails = rails.union(r).union(foot)
     top = cq.Workplane("XY").box(46, gap + 16, 5, centered=(True, True, False)).translate((0, 0, MOTOR_BODY))
@@ -700,13 +729,24 @@ def _camera_face():
 def _post_clamp(tilt: float = 0.0, off: float = CAM_CLAMP / 2):
     """Clamp block behind the plate for a vertical 20 x 20 printed post, channel centre `off` mm behind the plate back.
     tilt > 0: the camera looks `tilt` deg down while the channel stays vertical (block rotated about the plate's
-    x axis, then trimmed at the plate back)."""
-    blk = cq.Workplane("XY").box(30, 40, off + 12.2 + 20, centered=(True, True, False)).translate((0, 0, -off - 12.2))
-    ch = cq.Workplane("XZ").rect(BAR_FIT, BAR_FIT).extrude(40, both=True).translate((0, 0, -off))
-    m2 = cq.Workplane("YZ").circle(M2 / 2).extrude(30, both=True).translate((0, 0, -off))
+    x axis, then trimmed at the plate back).
+    Drawn to print standing on the block, without supports: the block ends in a flat base parallel to the plate (with
+    tilt it is filled out to its deepest corner), and 50 deg gussets carry the plate's 10 mm overhang from 12 mm below it.
+    The screw heads sit in pockets on the block's own side faces, so the M2 x 16 reaches as before."""
+    c, sn = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    deep = 20 * sn + (off + 12.2) * c                                           # the block's deepest corner behind the plate
     rot = lambda w: w.rotate((0, 0, 0), (1, 0, 0), -tilt)
-    blk = rot(blk).intersect(cq.Workplane("XY").box(30, 80, 80, centered=(True, True, False)).translate((0, 0, -80)))
-    return blk.cut(rot(ch)).cut(rot(m2))
+    blk = cq.Workplane("XY").box(30, 40, off + 12.2 + 20 + 30, centered=(True, True, False)).translate((0, 0, -off - 12.2 - 30))
+    blk = rot(blk).intersect(cq.Workplane("XY").box(30, 80, deep, centered=(True, True, False)).translate((0, 0, -deep)))
+    rise = 12.0                                                                 # 10 mm out over 12 mm up: 50 deg
+    blk = blk.union(cq.Workplane("XY").workplane(offset=-rise).center(0, -rise * sn / c).rect(30, 40)
+                    .workplane(offset=rise).center(0, rise * sn / c).rect(50, 50).loft())
+    ch = cq.Workplane("XZ").rect(BAR_FIT, BAR_FIT).extrude(60, both=True).translate((0, 0, -off))
+    m2 = cq.Workplane("YZ").circle(M2 / 2).extrude(30, both=True).translate((0, 0, -off))
+    blk = blk.cut(rot(ch)).cut(rot(m2))
+    for x in (15.0, -30.0):                                                     # head pockets through the gussets
+        blk = blk.cut(rot(cq.Workplane("YZ").circle(M2_HEAD / 2 + 0.3).extrude(15).translate((x, 0, -off))))
+    return blk
 
 
 def camera_plate():
@@ -821,11 +861,13 @@ def spectral_tube():
 
 # ---------------- 11 scan ----------------
 def riser(h: float):
-    """Hollow riser: 3 mm tube, 6 mm top, 4 screw bosses (less ABS, same stiffness where it matters)."""
+    """Hollow riser: 3 mm tube, 6 mm top, 4 screw bosses and a cross of two 3 mm walls (less ABS than solid). The
+    cross is for printing: the top's underside then spans at most 21 mm between walls, not 44 mm across the tube."""
     r = cq.Workplane("XY").circle(25).extrude(h)
     if h > 10:
         r = r.cut(cq.Workplane("XY").circle(22).extrude(h - 6))
         r = r.union(cq.Workplane("XY").polarArray(15, 45, 360, 4).circle(5).extrude(h - 6))
+        r = r.union(cq.Workplane("XY").rect(45, 3).extrude(h - 6)).union(cq.Workplane("XY").rect(3, 45).extrude(h - 6))
     r = r.cut(cq.Workplane("XY").circle(20).extrude(2).translate((0, 0, h - 2)))                   # object nest
     return r.faces("<Z").workplane().polarArray(15, 45, 360, 4).cboreHole(M2, M2_HEAD, max(h - 6, 1))
 

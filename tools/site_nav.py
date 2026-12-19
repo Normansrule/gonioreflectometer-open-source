@@ -49,8 +49,67 @@ def header(name: str, cls: str) -> str:
         here = any(h == me for h, _ in items)
         links = "".join(f'<a href="{h}"' + (' aria-current="page"' if h == me else "") + f">{label}</a>" for h, label in items)
         out.append(f'  <details name="sn"><summary' + (' aria-current="true"' if here else "") + f'>{group}</summary><div class="menu">{links}</div></details>')
-    out += [" </nav>", ' <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>', "</header>"]
+    out += [" </nav>", ' <button class="btn sn-find" type="button" data-search aria-haspopup="dialog" aria-keyshortcuts="/">Search <kbd aria-hidden="true">/</kbd></button>',
+            ' <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>', "</header>", SEARCH]
     return "\n".join(out)
+
+
+SEARCH = """<dialog class="sn-dialog" id="sn-search" aria-labelledby="sn-search-h">
+ <form method="dialog">
+  <div class="sn-row"><label id="sn-search-h" for="sn-q">Search pages and sections</label><button class="btn" type="submit">Close</button></div>
+  <input id="sn-q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sn-results" aria-autocomplete="list" placeholder="wiring, bearing, passport …">
+  <p class="sn-status" id="sn-status" role="status" aria-live="polite"></p>
+  <ul id="sn-results" role="listbox" aria-label="Results"></ul>
+  <p class="sn-hint">↑ ↓ move · Enter opens · Esc closes · <kbd>/</kbd> opens this from any page</p>
+ </form>
+</dialog>"""
+
+
+def _plain(html: str) -> str:
+    import html as _html
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", html))).strip()
+
+
+def index() -> list[dict]:
+    """What the search looks through: every page of the menus, then each page's own sections (its row of section
+    links, and headings that carry an id)."""
+    rows, sections = [], []
+    for group, items in GROUPS:
+        for href, label in items:
+            rows.append({"t": label, "u": href, "g": group, "k": "page"})
+            page = ROOT / "docs" / ("index.html" if href == "./" else href)
+            if not page.is_file():                                     # the web demo and other folders: a page of the menu, no sections here
+                continue
+            text = page.read_text(encoding="utf-8")
+            about = re.search(r'<meta name="description" content="([^"]*)"', text)
+            if about:
+                rows[-1]["x"] = _plain(about.group(1))                 # searched, not shown
+            seen = set()
+            own = re.search(r'<nav class="onpage"[^>]*>(.*?)</nav>', text, re.S)
+            found = re.findall(r'<a href="#([\w-]+)"[^>]*>(.*?)</a>', own.group(1), re.S) if own else []
+            found += re.findall(r'<h2[^>]*\bid="([\w-]+)"[^>]*>(.*?)</h2>', text, re.S)
+            found += [(a, t) for a, t in re.findall(r'<section[^>]*\bid="([\w-]+)"[^>]*>\s*(?:<[^h][^>]*>\s*)*<h2[^>]*>(.*?)</h2>', text, re.S)]
+            for anchor, title in found:
+                title = _plain(title)
+                if anchor in seen or not title or len(title) > 80:
+                    continue
+                seen.add(anchor)
+                sections.append({"t": title, "u": f"{href}#{anchor}", "g": group, "k": "section", "p": label})
+    book = ROOT / "docs" / "build-book.js"                           # every step of the build, by its title and its text
+    if book.exists():
+        import json
+        raw = book.read_text(encoding="utf-8")
+        steps = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])["steps"]
+        for k, step in enumerate(steps, 1):
+            sections.append({"t": step["title"], "u": f"build.html#step-{k}", "g": "Build", "k": "section", "p": f"Build step {k} of {len(steps)}",
+                             "x": _plain(" ".join(step.get("text", [])))[:600]})
+    return rows + sections
+
+
+def index_js() -> str:
+    import json
+    return ("/* Written by tools/site_nav.py (make build): the pages and sections the site search looks through. */\n"
+            "window.OG_INDEX = " + json.dumps(index(), ensure_ascii=False, indent=0) + ";\n")
 
 
 def footer(name: str) -> str:
@@ -75,6 +134,8 @@ def apply(text: str, name: str) -> str:
         text = text.replace('<link rel="stylesheet" href="og/og.css">', '<link rel="stylesheet" href="og/og.css">\n<link rel="stylesheet" href="og/nav.css">', 1)
     if "og/nav.js" not in text:
         text = text.replace('<script src="og/og.js"></script>', '<script src="og/og.js"></script>\n<script src="og/nav.js" defer></script>', 1)
+    if "og/search.js" not in text:
+        text = text.replace('<script src="og/nav.js" defer></script>', '<script src="og/nav.js" defer></script>\n<script src="og/site-index.js" defer></script>\n<script src="og/search.js" defer></script>', 1)
     if "<!-- sitenav -->" not in text:                          # an old header: keep its section links as the page's own row
         m = re.search(r'<header class="(bar|top)">.*?</header>', text, re.S)
         own = re.search(r'<nav aria-label="(?!Pages")[^"]*">(.*?)</nav>', m.group(0), re.S)
@@ -102,6 +163,11 @@ def main() -> int:
             stale.append(p.name)
             if "--check" not in sys.argv:
                 p.write_text(new, encoding="utf-8")
+    target, js = ROOT / "docs" / "og" / "site-index.js", index_js()
+    if not target.exists() or target.read_text(encoding="utf-8") != js:
+        stale.append("og/site-index.js")
+        if "--check" not in sys.argv:
+            target.write_text(js, encoding="utf-8")
     if "--check" in sys.argv and stale:
         print("navigation out of date (run `make build`): " + ", ".join(stale))
         return 1

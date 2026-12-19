@@ -83,24 +83,49 @@ def test_both_backends_agree():
     assert h1["x"] == pytest.approx(h2["x"], abs=0.2) and h1["width_px"] == pytest.approx(h2["width_px"], rel=0.05)
 
 
-@needs_cv
-def test_two_views_of_a_detailed_surface_match_and_a_plain_one_does_not():
-    rng = np.random.default_rng(5)
-    import cv2
-    detail = cv2.GaussianBlur((rng.random((240, 320)) * 255).astype(np.uint8), (0, 0), 1.2)
-    detail = cv2.normalize(detail, None, 0, 255, cv2.NORM_MINMAX)
+def surface(seed: int = 5) -> np.ndarray:
+    """A surface with fine random detail, 320 x 240 (smoothed noise, stretched to the full scale)."""
+    g = vision._box((np.random.default_rng(seed).random((240, 320)) * 255), 3)
+    g = vision._box(g, 3)
+    return ((g - g.min()) / (g.max() - g.min()) * 255).astype(np.uint8)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_two_views_of_a_detailed_surface_match_and_a_plain_one_does_not(backend):
+    detail = surface()
     moved = np.roll(detail, (6, 14), axis=(0, 1))                          # the next view: the same surface, shifted
-    got = vision.match(detail, moved)
+    got = vision.match(detail, moved, backend=backend)
+    assert got["backend"] == backend
     assert got["inliers"] >= 40 and got["enough"] is True and got["shift_px"] == pytest.approx(np.hypot(6, 14), abs=1.5)
     plain = np.full((240, 320), 128, np.uint8)
-    none = vision.match(plain, plain)
+    none = vision.match(plain, plain, backend=backend)
     assert none["inliers"] == 0 and none["enough"] is False and "too little detail" in none["note"]
 
 
-def test_without_opencv_matching_says_what_to_install(monkeypatch):
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_two_different_surfaces_are_not_called_a_match(backend):
+    """The check must be able to say no: two unrelated detailed pictures share nothing a camera move explains."""
+    got = vision.match(surface(5), surface(6), backend=backend)
+    assert got["corners"][0] > 100 and got["corners"][1] > 100             # there was detail to try
+    assert got["enough"] is False and got["inliers"] < vision.ENOUGH
+
+
+def test_the_numpy_matcher_stands_a_brightness_change_and_a_big_photo():
+    """Auto exposure moves between scan photos, and camera photos are megapixels: the same answer either way."""
+    detail = surface()
+    moved = np.clip(np.roll(detail, (6, 14), axis=(0, 1)) * 0.7 + 30, 0, 255).astype(np.uint8)
+    assert vision.match(detail, moved, backend="numpy")["enough"] is True
+    big, big_moved = (np.kron(x, np.ones((4, 4), np.uint8)) for x in (detail, np.roll(detail, (6, 14), axis=(0, 1))))   # 1280 x 960
+    got = vision.match(big, big_moved, backend="numpy")
+    assert got["enough"] is True and got["shift_px"] == pytest.approx(4 * np.hypot(6, 14), abs=6.0)
+
+
+def test_without_opencv_matching_carries_on_in_numpy(monkeypatch):
     monkeypatch.setattr(vision, "available", lambda: False)
+    got = vision.match(surface(), np.roll(surface(), (6, 14), axis=(0, 1)))
+    assert got["backend"] == "numpy" and got["enough"] is True
     with pytest.raises(RuntimeError, match=r'pip install "opengonio\[hw\]"'):
-        vision.match(np.zeros((10, 10), np.uint8), np.zeros((10, 10), np.uint8))
+        vision.match(surface(), surface(), backend="opencv")               # asked for by name: say what to install
     assert vision.silhouette(scene(True), scene(False, seed=2))[1]["backend"] == "numpy"    # the others carry on
 
 

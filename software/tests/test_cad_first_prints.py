@@ -6,6 +6,7 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("cadquery")
@@ -72,3 +73,101 @@ def test_the_print_order_starts_at_the_bottom_and_names_every_core_part_once():
     assert set(PR.ORDER[2][1]) == {f"FRM-01{c}" for c in "abcdfghi"}
     text = (ROOT / "cad" / "PRINT.md").read_text(encoding="utf-8")
     assert "## Print order, bottom up" in text and all(check in text for _, _, check in PR.ORDER)
+
+
+def test_both_bearings_can_be_pressed_into_the_table_drum():
+    """A 608 is 22 mm across. The lower seat opens at the drum's underside; the upper one must be reachable from the
+    top: the nut recess above it was 20 mm wide, so the upper bearing could not go in (found 2026-12-15)."""
+    drum = P.table_drum()
+    top = P.TABLE_Z["hub_top"] - P.TABLE_Z["drum"]
+    upper = P.TABLE_Z["b2"] - P.TABLE_Z["drum"]
+    r = P.BEARING_608[0] / 2 - 0.15                                         # just inside the bearing's rim
+    for a in (0, 45, 90, 200):
+        x, y = r * math.cos(math.radians(a)), r * math.sin(math.radians(a))
+        for z in np.arange(upper + 0.2, top - 0.05, 0.5):
+            assert not solid_at(drum, x, y, float(z)), (a, round(float(z), 1))       # nothing in the upper bearing's way down
+        for z in np.arange(0.1, P.STACK["bearing"] - 0.2, 0.5):
+            assert not solid_at(drum, x, y, float(z)), (a, round(float(z), 1))       # the lower one goes in from below
+    assert solid_at(drum, r, 0, upper - 0.5)                                # each seat still has its floor or ceiling
+    assert solid_at(drum, r, 0, P.STACK["bearing"] + 0.5)
+
+
+def test_the_lower_seat_of_the_drum_prints_without_supports():
+    """Printed teeth down, the lower seat's ceiling was a 4 mm wide ring held on one side (2.3 cm2). Now a 1 mm
+    shoulder for the outer race, then a 50 deg cone up to the bore; the upper belt flange stands on a small fillet."""
+    drum = P.table_drum()
+    z = P.STACK["bearing"]
+    assert solid_at(drum, 10.5, 0, z + 0.5) and not solid_at(drum, 8.5, 0, z + 0.5)     # shoulder, then the cone
+    assert solid_at(drum, 8.5, 0, z + 4.5) and not solid_at(drum, 6.5, 0, z + 4.5)      # above the cone: the bore as before
+    import orient, tempfile                                                 # and, as it lies on the bed, nothing left to support
+    import cadquery as cq
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "drum.stl"
+        cq.exporters.export(drum, str(f), tolerance=0.05, angularTolerance=0.2)
+        orient.lay_file(f)
+        assert orient.hanging(orient.read(f))["needs"] < 1.0
+
+
+SOON = {"LAR-08a": P.rim_segment, "LAR-08c": P.arm_segment, "TLT-07b": lambda: P.gt2_pulley(60), "TBL-07c": P.table_motor_bracket,
+        "SCN-03a": lambda: P.riser(20), "SCN-03b": lambda: P.riser(40), "SCN-03c": lambda: P.riser(60),
+        "CAM-03b": P.camera_plate, "SCN-03d": P.scan_camera_plate}
+
+
+@pytest.mark.parametrize("pid", sorted(SOON))
+def test_the_ring_table_and_riser_parts_print_without_supports(pid, tmp_path):
+    """Each lies on the bed the way the print list says and leaves under 1 cm2 that a slicer would have to prop up."""
+    import cadquery as cq
+    sys.path.insert(0, str(ROOT / "tools" / "cad"))
+    import orient
+    import printability
+    f = tmp_path / f"{pid}.stl"
+    cq.exporters.export(SOON[pid](), str(f), tolerance=0.01, angularTolerance=0.1)
+    _, lying = orient.lay(orient.read(f))
+    assert orient.hanging(lying)["needs"] < printability.SUPPORT_FROM, orient.hanging(lying)
+    assert orient.score(lying, (0, 0, 1))[1] >= orient.FOOT                     # and it stands on a flat face of at least 4 cm2
+
+
+def test_the_belt_rim_keeps_the_pinion_flange_free_and_the_belt_backed():
+    """The wedge under the belt band stays inside the radius the 20T pinion's 16 mm flange reaches (below the band),
+    and the band still backs the belt from 0.3 mm above its lower edge to its upper edge."""
+    seg = P.rim_segment()
+    a = math.radians(22.5)
+    at = lambda r, z: solid_at(seg, r * math.cos(a), r * math.sin(a), z)       # noqa: E731
+    flange = P.RIM_R + 20 * P.GT2_PITCH / (2 * math.pi) - 8.0                   # nearest point of the flange to the ring axis
+    for z in (0.2, 0.8, 1.45):
+        assert not at(flange + 0.05, z), z                                      # nothing where the flange passes
+    assert at(P.RIM_SEAT_R - 0.05, P.BAND_Z[0] + 0.35) and at(P.RIM_SEAT_R - 0.05, P.BAND_Z[1] - 0.05)
+    assert not at(P.RIM_SEAT_R - 0.05, P.BAND_Z[1] + 0.1)                       # no lip above the band either
+
+
+def test_the_arm_socket_keeps_its_bar_hole_whole():
+    """Cutting the socket's overhanging lower corners must not open the 20 mm bar hole or thin its floor."""
+    seg = P.arm_segment()
+    a = math.radians(22.5 - P.UPRIGHT_LEAD)
+    c, s = math.cos(a), math.sin(a)
+    cx, cy = P.ARM_R * math.cos(math.radians(22.5)), P.ARM_R * math.sin(math.radians(22.5))
+    half = P.BAR_FIT / 2
+    for u, v in ((1, 1), (1, -1), (-1, 1), (-1, -1)):                           # just outside each corner of the hole, and under it
+        x, y = cx + (u * c - v * s) * (half + 1.0), cy + (u * s + v * c) * (half + 1.0)
+        assert solid_at(seg, x, y, P.RIM_H + 4.5) and solid_at(seg, x, y, P.RIM_H + 25), (u, v)
+        x, y = cx + (u * c - v * s) * (half - 1.0), cy + (u * s + v * c) * (half - 1.0)
+        assert solid_at(seg, x, y, P.RIM_H + 3.5) and not solid_at(seg, x, y, P.RIM_H + 4.5), (u, v)
+
+
+@pytest.mark.parametrize("make, tilt, off", [(P.camera_plate, 0.0, P.CAM_CLAMP / 2), (P.scan_camera_plate, P.SCAN_TILT, P.SCAN_CLAMP_OFF)])
+def test_a_camera_plate_keeps_its_post_channel_and_screw_path_open(make, tilt, off):
+    """The gussets under the plate and the flat base must leave the 20 mm post channel and the clamp screw's way free,
+    and the channel must stay closed behind the post (a wall of at least 2 mm)."""
+    plate = make()
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    at = lambda y, z: (y * c + z * s, -y * s + z * c)                           # noqa: E731  block frame -> plate frame
+    half = P.BAR_FIT / 2
+    for v in (-30.0, -15.0, 0.0, 15.0, 30.0):                                   # along the post
+        for u, w in ((0.0, 0.0), (half - 0.5, half - 0.5), (-half + 0.5, -half + 0.5)):
+            y, z = at(v, -off + w)
+            if z < -0.2:
+                assert not solid_at(plate, u, y, z), (v, u, w)
+    y, z = at(0.0, -off)
+    assert not solid_at(plate, 12.0, y, z) and not solid_at(plate, -12.0, y, z)  # the M2 x 16 from the side
+    y, z = at(0.0, -off - half - 1.0)
+    assert solid_at(plate, 0.0, y, z)                                           # wall behind the post

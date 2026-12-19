@@ -36,8 +36,10 @@ code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: 
 
 /* ---------- hero: the specimen under a moving lamp ---------- */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: center; overflow: hidden; }
-.hero-copy { position: relative; z-index: 2; width: min(41%, 620px); padding: var(--s-9) var(--s-6) var(--s-8) var(--margin); }
-.hero h1 { font-family: var(--font-display); font-size: clamp(2.4rem, 4.05vw, 4.6rem); line-height: 1; letter-spacing: -0.025em; }
+.hero-copy { position: relative; z-index: 2; width: min(41%, 740px); container-type: inline-size; padding: var(--s-9) var(--s-6) var(--s-8) var(--margin); }
+/* The longest word, "gonioreflectometer", is 8.44 times the font size wide: sized from the column (cqi) it always fits.
+   A fixed size cut its last letters on screens from about 1650 px, where the column stops growing. */
+.hero h1 { font-family: var(--font-display); font-size: clamp(2.4rem, 4.05vw, 4.6rem); font-size: min(clamp(2.4rem, 4.05vw, 4.6rem), 11.2cqi); line-height: 1; letter-spacing: -0.025em; }
 .hero .lead { margin-top: var(--s-5); max-width: 38ch; }
 .hero .acts { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-6); }
 .hero .state { margin-top: var(--s-5); display: flex; align-items: center; gap: var(--s-2); }
@@ -360,9 +362,7 @@ figcaption { margin-top: var(--s-3); font-size: var(--step-small); color: var(--
 @media (max-width: 760px) { .paths { grid-template-columns: minmax(0, 1fr); padding-top: var(--s-5); } }
 .hero .acts { flex-wrap: wrap; }
 
-/* phones: each project panel shows four lines; its button opens the whole page */
 @media (max-width: 600px) {
   .foot { padding-top: var(--s-7); }
   .foot .cols { gap: var(--s-5); }
-  .panel h3 + p:not(.big) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 }

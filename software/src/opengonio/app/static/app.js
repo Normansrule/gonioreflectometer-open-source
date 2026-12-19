@@ -714,7 +714,7 @@
   /* ---------- material: the run's fit on a shader ball (opengonio/render; og/render-gl.js draws the same GGX) ---------- */
   let matViewer = null, matRun = null;
   /* Photo check: every photo of the run looked at by opengonio.vision; one bar per photo, clipped ones marked. */
-  let photoRun = null, photoData = null;
+  let photoRun = null, photoData = null, photoAt = 0;
   async function showPhotos(name) {
     photoRun = name;
     let p; try { p = await api("/api/photos?run=" + encodeURIComponent(name)); } catch (e) { $("run-photos").hidden = true; return; }
@@ -728,6 +728,32 @@
     $("photo-vals").innerHTML = tile("Photos", p.photos) + tile("With a highlight", p.with_highlight) + tile("Clipped", p.clipped, p.clipped ? "brightest part lost" : "") +
       tile("Narrowest highlight", widths.length ? widths[0].toFixed(0) + " px" : "none", widths.length ? "full width at half height" : "");
     $("photo-say").textContent = p.say;
+    const firstClipped = p.rows.findIndex(r => r.clipped_percent > 0.5);       // open on what needs a look
+    $("photo-pick").max = String(p.rows.length);
+    pickPhoto(firstClipped >= 0 ? firstClipped : 0);
+  }
+  /* The photo behind one bar: the picture, a ring on the highlight the check found, and the same in words. */
+  function pickPhoto(i) {
+    const p = photoData; if (!p || !p.rows.length) return;
+    photoAt = Math.max(0, Math.min(p.rows.length - 1, i));
+    const row = p.rows[photoAt], img = $("photo-img"), mark = $("photo-mark");
+    $("photo-pick").value = String(photoAt + 1);
+    $("photo-n").textContent = `${photoAt + 1} of ${p.rows.length}`;
+    const clip = row.clipped_percent > 0.5;
+    const read = row.unreadable ? "cannot be read" :
+      `brightest value ${row.peak} of 255, ` + (row.found ? `highlight ${row.width_px ? row.width_px.toFixed(0) + " px wide" : "found"}` : "no highlight found") +
+      (clip ? `, clipped (${row.clipped_percent.toFixed(1)} % of the picture at the top of the scale)` : ", not clipped");
+    $("photo-one").textContent = `${row.name}: ${read}.`;
+    $("photo-pick").setAttribute("aria-valuetext", `${row.name}, ${read}`);
+    img.alt = `Photo ${row.name} of run ${p.run}: ${read}`;
+    img.hidden = !!row.unreadable;
+    const url = "/api/photo?run=" + encodeURIComponent(p.run) + "&name=" + encodeURIComponent(row.name);
+    if (!row.unreadable) img.src = url + "&size=640";                          // a preview: a camera photo is megabytes
+    const full = $("photo-full"); full.hidden = !!row.unreadable || !(Math.max(row.w || 0, row.h || 0) > 640);
+    full.href = url; full.textContent = `Open the full photo (${row.w} × ${row.h} px)`;
+    mark.hidden = !(row.found && row.w && row.h && !row.unreadable);
+    if (!mark.hidden) { mark.style.left = (100 * (row.x + 0.5) / row.w) + "%"; mark.style.top = (100 * (row.y + 0.5) / row.h) + "%";
+      mark.classList.toggle("clip", clip); }
     drawPhotos();
   }
   function drawPhotos() {
@@ -744,6 +770,8 @@
       g.fillStyle = clip ? col("--light") : col("--ink");
       g.globalAlpha = clip ? 1 : 0.55; g.fillRect(x, base - bh, bw, bh); g.globalAlpha = 1;
       if (clip) { g.fillRect(x, 0, bw, 4); }                                  // a tab above the line: not colour alone
+      if (i === photoAt) { g.fillStyle = col("--ink"); g.fillRect(x + bw / 2 - 1, base + 1, 2, 3);           // the photo shown below
+        g.strokeStyle = col("--ink"); g.lineWidth = 1; g.strokeRect(x - 0.5, top - 3.5, bw + 1, base - top + 4); }
     });
   }
   async function showMaterial(name) {
@@ -905,7 +933,10 @@
   }
   window.addEventListener("og:theme", () => { drawCurve(); drawPose(); });
   if ("ResizeObserver" in window) { let w = 0; new ResizeObserver(() => { const now = $("curve").clientWidth; if (now !== w) { w = now; drawCurve(); } }).observe($("result"));
-    new ResizeObserver(() => drawPhotos()).observe($("run-photos")); }
+    new ResizeObserver(() => drawPhotos()).observe($("run-photos"));
+    $("photo-pick").addEventListener("input", e => pickPhoto(Number(e.target.value) - 1));
+    $("photo-strip").addEventListener("click", e => { if (!photoData) return;
+      const b = e.currentTarget.getBoundingClientRect(); pickPhoto(Math.floor((e.clientX - b.left) / b.width * photoData.rows.length)); }); }
   window.addEventListener("resize", () => { clearTimeout(drawCurve.t); drawCurve.t = setTimeout(drawCurve, 120); });
 
   refresh().then(() => { if (S && S.mode !== "disconnected") grab(); });

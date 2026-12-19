@@ -221,3 +221,23 @@ built. Captions say "render" or "simulator".
 - taste-skill `lint.mjs`: no FAILs (warnings kept: zero-padded stage file names; the outline on the app's ghost buttons).
 - taste-skill `inspect.mjs` at 1440, 768 and 390 px: no FAILs on the landing page and the app. The lab page keeps the
   KaTeX math fonts (two extra typefaces) because its equations need them.
+
+## Text that can always be read whole
+
+- No ellipsis and no line clamp on text a reader needs: a name, a sentence, a headline. If it does not fit, it wraps, or its size follows its column (`cqi`), as the start page's headline does.
+- Checked in a browser at 393, 768, 1000, 1280, 1536 and 1920 px for text that overlaps other text, is cut, or leaves the page; the 108 SVG pictures for labels that overlap. `software/tests/test_site_readable.py` keeps the causes found so far out.
+
+## Finding a page
+
+- Four menus, a "Next" link at the foot of each page, the list of all pages, and a search in the header (`/` from anywhere): pages, their sections and every build step, by name first, then by text. `tools/site_nav.py` writes its list; `docs/og/search.js` matches.
+
+## References looked to (direction, nothing copied or loaded)
+
+| For | Reference |
+|---|---|
+| Numbered equations with the reasoning beside them, wide margins, restraint | Tufte CSS: https://github.com/edwardtufte/tufte-css · LaTeX.css: https://github.com/vincentdoerig/latex-css |
+| A keyboard search dialog as the fast way through a site | shadcn/ui: https://github.com/shadcn-ui/ui |
+| Tokens as the single source of look (colour, space, type steps) | Open Props: https://github.com/argyleink/open-props · IBM Carbon: https://github.com/carbon-design-system/carbon |
+
+The site stays without a framework and without files from other servers: it has to work offline and print.
+

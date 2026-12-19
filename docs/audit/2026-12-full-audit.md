@@ -505,3 +505,84 @@ Tests: 758 after round 30.
 
 Not done: no photo from the machine has been through these functions; `match` has no NumPy path; the Photos card does not show the photos themselves.
 
+### Round 31 (2026-12-15): what is seen and what is printed
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| V1 | Start page: on screens from about 1650 px the headline lost its last letters ("gonioreflectome"); between 1000 and 1100 px the last letter was shaved | Critical: the first thing a visitor reads | The headline's size follows its column (`cqi`), the column may grow to 740 px | Measured in Chrome at 14 widths from 320 to 2560 px: no cut |
+| V2 | Start page on a phone: panel texts cut after four lines, up to seven lines hidden | Recommendation | Clamp removed | Scan at 393 px: nothing cut |
+| V3 | App: a run's name shortened to "20261215-06…", so two runs of one minute looked the same; device lines shortened | Recommendation | Names and device lines wrap and are shown whole | Scan of the app at six widths: nothing cut, nothing overlapping |
+| V4 | App: the Photos card found no photos in runs made in several passes (active, adaptive) | Recommendation | It reads the pass folders too | `software/tests/test_site_readable.py` |
+| N1 | No way to look for a word across the site | Feature | Search in every page's header: pages, 84 sections and the 25 build steps by name and text; `/` opens it | `software/tests/test_site_search.py` (3 tests, matching run in Node); axe with the dialog open: 0 violations; Escape closes and the focus returns to the button |
+| P4 | Table drum: the upper bearing seat (22.2 mm) lay under a 20 mm opening: the upper 608 could not be pressed in | Critical: the part was unusable as drawn | The hole above the seat is as wide as the seat | `software/tests/test_cad_first_prints.py`: nothing in the bearing's way; assembly check passes. [TBD on the bench: the spanner's ring end must fit the 22.8 mm hole] |
+| P5 | Bridges were counted as overhangs | Recommendation | `orient.hanging()` tells flat ceiling held at both ends (up to 30 mm: a bridge) from ledges and slopes; the print list shows both | 21 parts marked for supports before, fewer now (see `cad/PRINT.md`); the drum's lower seat and upper flange were redrawn and it needs none |
+
+Tests: 770 after round 31.
+
+### Round 32 (2026-12-16): printed parts that needed supports
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| P6 | Print check: the solid test sampled at the ceiling's own height, so on an unsupported plate scattered cells read as resting on material (0.56 cm² of a 36 cm² plate counted as bridged) | Recommendation: the list understated supports | The level is 0.02 to 0.12 mm under the ceiling | `software/tests/test_print_orientation.py` |
+| P7 | Print check: the top of a sideways round hole (a motor's 22 mm boss hole in a standing plate) counted as an overhang; it is an arch held on both sides | Recommendation: two brackets marked for supports they do not need | Ceilings flatter than 45° held at both ends within 30 mm count as bridged; the walk is done on arrays | same file (arch test); LAR-08b and TLT-07a no longer marked |
+| P8 | Belt rim LAR-08a (print 7) and arm segment LAR-08c: the belt band's underside hung 2.1 mm flat | Recommendation | Band on a 50° wedge that stays inside the radius the pinion's flange reaches; the band's outer 1 mm starts 0.3 mm higher (belt backed on 5.7 of 6 mm there) | `software/tests/test_cad_first_prints.py` (flange zone empty, belt backed) |
+| P9 | Arm segment LAR-08c: the turned upright socket overhung the rim body at its lower corners | Recommendation | Corners cut back at 50° from the body's edges | same file (bar hole whole, floor 4 mm) |
+| P10 | Tilt pulley TLT-07b: upper flange hung 2 mm flat | Recommendation | Flange 1.5 mm proud on a 0.5 mm fillet, as on the drum | same file |
+| P11 | Table motor bracket TBL-07c: prints standing on its rails' ends; the square foot ends hung 5 mm over the bed | Recommendation | Feet run the rail's length at the rail and narrow outward at 50°; slots unchanged | same file; clash check 0 |
+| P12 | Scan risers SCN-03a/b/c: the top's underside spanned 44 mm | Recommendation | A cross of two 3 mm walls: spans of at most 21 mm | same file |
+
+Marked for supports after round 32: 6 of 58 parts (13 before): CAM-03b, LSR-05a, SCN-03d, and the optional MSK-06b, SPC-03a, STA-10a.
+
+Not done: no part has been printed, so none of this is confirmed on a printer or in a slicer; the wedge under the belt band is drawn from the pinion's nominal 16 mm flange, not a measured one; camera plate, lamp tube and scan camera plate still need supports (their ceilings are inside optical or clamping features and need a design decision, not a chamfer).
+
+Tests: 780 after round 32.
+
+### Round 33 (2026-12-16): the camera plates
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| P13 | Camera plate CAM-03b: the 50 mm plate overhung its 30 x 40 mm clamp block by 10 mm all round (11.5 cm² to support) | Recommendation | 50° gussets from 12 mm below the plate; screw heads in pockets on the block's side faces | `software/tests/test_cad_first_prints.py` (prints without supports; channel, screw path and back wall as before); clash check 0 |
+| P14 | Scan camera plate SCN-03d: no flat face to stand on (tilted block), 23 cm² to support | Recommendation | Block filled out to a flat base parallel to the plate; same gussets | same tests; clash check 0 |
+
+Marked for supports after round 33: 4 of 58 parts: the lamp tube LSR-05a and the optional MSK-06b, SPC-03a, STA-10a.
+
+Not done: the lamp tube. Its heatsink pocket's ceiling spans 40.6 mm (the heatsink fills the space below, the holder seat the space above), and the tube above the 1.2 mm polarizer slot hangs from one side; both need a design decision with the bought parts in hand. No part has been printed.
+
+Tests: 784 after round 33.
+
+### Round 34 (2026-12-16): the photo behind the bar
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| N2 | App, Photos card: bars said which photos were clipped, but the photos could not be seen (open since round 30) | Feature | Slider and click on the strip pick a photo; it is shown with a ring on the highlight and the reading in words; opens on the first clipped one | `software/tests/test_app_photos.py` (3 new); Chrome at 1280 and 393 px: no page errors, arrow keys and click move the selection, axe 0 violations on the card, no text overlapping or cut |
+| S1 | A new route that sends files from the data folder | Security review | `/api/photo` looks the name up in the photo check's own list (never joins it to a path); `nosniff`; pairing and host checks as for every route | Test: manifest, `../`, backslash, absolute path, unknown name and another folder are refused |
+
+Not done: tried on simulated photos only (160 x 120 px); a full-size camera photo is sent whole, not scaled down, so a run of large photos loads slowly over a phone link.
+
+Tests: 787 after round 34.
+
+### Round 35 (2026-12-17): previews
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| N3 | App, Photos card: each photo was sent whole; a camera photo is megabytes, slow over a phone link (open since round 34) | Recommendation | `/api/photo?size=` sends at most that many px on the long side (160 to 1600; blocks of pixels averaged; PNG); the card asks for 640 and links to the full photo; the last 48 previews are kept and follow the file when it is written again | `software/tests/test_app_photos.py` (4 new): 1200 x 900 comes as 600 x 450, under half the bytes, spot at the same place, mean brightness within 1 level; Chrome at 1280 and 393 px: preview 600 x 450 loaded, link shown, axe 0 violations |
+| V5 | Round 34 left open whether a click on the strip works at phone width | Check | It does: with the strip in view, clicks at 90 % and 10 % of its width pick photos 22 and 3 of 24 at both widths (the earlier miss was the test clicking where the top bar covered the strip) | Chrome, both widths |
+
+Not done: a preview is made by reading the whole photo on the computer running the app (once per photo and size); not timed on real camera photos. JPEG photos get PNG previews, which can be larger than a JPEG of the same size would be.
+
+Tests: 791 after round 35.
+
+### Round 36 (2026-12-19): matching without OpenCV
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| N4 | `opengonio vision match` stopped with "install OpenCV" on a computer without it (open since round 30) | Feature | A numpy path: Harris corners, a 13 x 13 px brightness patch each (mean and contrast taken out), best match both ways with a ratio test, RANSAC on the fundamental matrix written on arrays; `--backend` chooses | `software/tests/test_vision.py`: same shifted surface matched on both paths (shift 15.2 px found by both); two different surfaces refused by both; a darker second photo and a 1280 x 960 photo pass on numpy |
+
+Measured on the test pictures (320 x 240, synthetic): numpy 480 corners, 418 kept, 0.05 s; OpenCV 1 322 corners, 790 kept, 0.02 s. Two different surfaces: numpy keeps 8 of 10 (any 8 pairs fit some camera move, so 8 is the floor, far under the 30 wanted), OpenCV 0.
+
+Not done: no photo from the machine or a camera has been through either path. The numpy patches are not turned or scaled with the picture: for photos turned against each other by more than a few degrees, or taken from different distances, install OpenCV. No test turns the picture.
+
+Tests: 795 after round 36.
+
+Browser scans are run by hand (they need Chrome): text boxes compared pairwise on every page at six widths, sticky bars and screen-reader text left out. Canvas drawings are not covered by it.
+

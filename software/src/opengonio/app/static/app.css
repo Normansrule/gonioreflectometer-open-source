@@ -37,11 +37,11 @@ body { min-height: 100svh; }
 /* ---------- device strip ---------- */
 .devices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin: var(--s-4) var(--margin) 0;
            background: var(--hair); border-radius: var(--radius); overflow: hidden; }
-.dev { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); background: var(--panel); min-width: 0; }
+.dev { display: grid; align-content: start; gap: 2px; padding: var(--s-3) var(--s-4); background: var(--panel); min-width: 0; }
 .dev-name { font-size: var(--step-small); font-weight: 600; }
-.dev-part { font-size: 0.8125rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dev-st { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dev-d { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+.dev-part { font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.dev-st { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 0.8125rem; color: var(--ink); }
+.dev-d { color: var(--ink-2); overflow-wrap: anywhere; }
 .dev.not_built, .dev.not_in_app, .dev.offline { background: color-mix(in srgb, var(--panel) 70%, var(--ground)); }
 .dev.not_built .dev-name, .dev.not_in_app .dev-name { color: var(--ink-2); }
 
@@ -181,10 +181,10 @@ input[type=range]:disabled { cursor: not-allowed; }
 #curve { width: 100%; display: block; }
 .notes { margin: 0; padding-left: 1.1em; display: grid; gap: var(--s-1); }
 .runlist { list-style: none; margin: 0; padding: 0; display: grid; max-height: 17.5rem; overflow-y: auto; overscroll-behavior: contain; }
-.runlist button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-2) 0; background: none; border: 0;
+.runlist button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: var(--s-2) 0; background: none; border: 0;
                   border-top: 1px solid var(--hair); color: var(--ink); font-size: var(--step-small); text-align: left; cursor: pointer; }
-.runlist button span:first-child { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.runlist button span:last-child { color: var(--ink-2); white-space: nowrap; }
+.runlist button span:first-child { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }    /* the whole name: two runs of one minute differ only at its end */
+.runlist button span:last-child { color: var(--ink-2); font-size: 0.8125rem; }
 .runlist button[aria-current="true"] { color: var(--light-text); }
 @media (hover: hover) and (pointer: fine) { .runlist button:not(:disabled):hover { color: var(--light-text); } }
 .runlist .empty { padding: var(--s-2) 0; }
@@ -472,6 +472,18 @@ dialog.tour p { margin: 0 0 var(--s-3); }
 #run-photos canvas { display: block; width: 100%; height: 96px; border-radius: var(--radius); background: var(--panel); }
 #run-photos .photo-key > span { white-space: nowrap; }
 #run-photos .photo-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 var(--s-3); }
+#run-photos #photo-strip { cursor: pointer; }
+#run-photos .photo-look { display: grid; gap: 6px; margin: 0 0 var(--s-3); }
+#run-photos #photo-pick { width: 100%; min-height: 28px; accent-color: var(--ink); }
+#run-photos .photo-frame { margin: 0; display: grid; gap: 6px; }
+#run-photos .photo-box { position: relative; justify-self: start; max-width: 100%; line-height: 0; border: 1px solid var(--ground-4); background: #000; }
+#run-photos #photo-img { display: block; max-width: 100%; width: auto; height: auto; max-height: 320px; min-width: 160px; image-rendering: pixelated; }
+#run-photos #photo-mark { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid #fff; border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; pointer-events: none; }
+#run-photos #photo-mark.clip { border-style: dashed; }
+#run-photos #photo-one { overflow-wrap: anywhere; margin: 0; }
+#run-photos #photo-full { justify-self: start; min-height: 28px; display: inline-flex; align-items: center; color: var(--ink); }
+#run-photos #photo-full[hidden] { display: none; }
 #run-photos .key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
 #run-photos .key.ok { background: var(--ink); opacity: 0.55; }
 #run-photos .key.clip { background: var(--light); box-shadow: 0 -4px 0 0 var(--light); }

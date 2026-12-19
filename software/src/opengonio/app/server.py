@@ -66,6 +66,8 @@ MATERIALS = ("mirror", "ptfe", "matte", "paper", "plastic")
 PLANS = ("mirror", "inplane", "isotropic", "adaptive", "active")
 ADAPTIVE_START = 30.0                                    # spacing of the adaptive plan's first pass (deg)
 PHOTOS_MOST = 400                    # photos of one run the photo check looks at
+PREVIEW = (160, 1600)                # px: smallest and largest long side a photo preview may be asked in
+PREVIEWS_KEPT = 48                   # previews kept for the next look (the last ones asked)
 ACTIVE_BUDGET = 96                                       # shots of an active run when none is given
 ACTIVE_MOST = 256                                        # the most the app starts: about 15 rounds of training
 SPECTRAL_CHANNELS = ("F1 415", "F2 445", "F3 480", "F4 515", "F5 555", "F6 590", "F7 630", "F8 680", "Clear", "NIR")   # AS7341, nm
@@ -98,6 +100,7 @@ class App:
         self.cal_path = cal_path
         self.lock = threading.RLock()
         self._photos = None                                # (key, result) of the last photo check
+        self._previews: dict = {}                          # (file, changed, size) -> PNG bytes of the preview
         self.passport_lock = threading.Lock()              # one passport at a time; never held with self.lock
         self.g: Gantry | None = None
         self.cam = None
@@ -604,11 +607,49 @@ class App:
             raise Refused(f"no run {name!r}")
         return d
 
+    @staticmethod
+    def _photo_files(d: Path) -> list[Path]:
+        """The run's photos in capture order (active and adaptive runs keep each pass in its own folder)."""
+        return sorted(f for pattern in ("img_*.*", "pass*/img_*.*") for f in d.glob(pattern)
+                      if f.suffix.lower() in (".png", ".jpg", ".jpeg"))[:PHOTOS_MOST]
+
+    def photo(self, name: str, file: str, size: int = 0) -> tuple[bytes, str]:
+        """One photo of the run with its media type: as it is on disk, or, with `size`, no larger than `size` px on its
+        long side (whole blocks of pixels averaged, sent as PNG; a photo that already fits is sent as it is).
+        Only a file the photo check lists is sent: the name is looked up in that list, never joined to a path."""
+        if size and not PREVIEW[0] <= size <= PREVIEW[1]:
+            raise Refused(f"preview size {size} px: choose {PREVIEW[0]} to {PREVIEW[1]}")
+        d = self._run_dir(name)
+        for f in self._photo_files(d):
+            if f.relative_to(d).as_posix() == file and f.is_file() and d in f.resolve().parents:
+                break
+        else:
+            raise Refused(f"no photo {file!r} in run {name!r}")
+        kind = "image/png" if f.suffix.lower() == ".png" else "image/jpeg"
+        if not size:
+            return f.read_bytes(), kind
+        key = (str(f), f.stat().st_mtime_ns, size)
+        if key in self._previews:
+            return self._previews[key], "image/png"
+        import numpy as np
+        from .. import imageio
+        img = imageio.default_reader()(f)
+        if img is None or not imageio.decoded(img) or max(img.shape[:2]) <= size:
+            return f.read_bytes(), kind
+        k = -(-max(img.shape[:2]) // size)                                      # block edge: the smallest that fits
+        h, w = img.shape[0] // k * k, img.shape[1] // k * k
+        small = img[:h, :w].reshape((h // k, k, w // k, k) + img.shape[2:]).mean(axis=(1, 3))
+        body = imageio.encode_png(np.clip(small + 0.5, 0, 255).astype(np.uint8))
+        while len(self._previews) >= PREVIEWS_KEPT:
+            self._previews.pop(next(iter(self._previews)))
+        self._previews[key] = body
+        return body, "image/png"
+
     def run_photos(self, name: str) -> dict:
         """Every photo of the run looked at (opengonio.vision): is there a highlight, how wide, is it clipped."""
         from .. import imageio, vision
         d = self._run_dir(name)
-        files = sorted(f for f in d.glob("img_*.*") if f.suffix.lower() in (".png", ".jpg", ".jpeg"))[:PHOTOS_MOST]
+        files = self._photo_files(d)
         key = (str(d), len(files), max((f.stat().st_mtime_ns for f in files), default=0))
         if self._photos and self._photos[0] == key:
             return self._photos[1]
@@ -616,11 +657,11 @@ class App:
         for f in files:
             img = read(f)
             if img is None or not imageio.decoded(img):
-                rows.append({"name": f.name, "found": False, "peak": 0, "clipped_percent": 0.0, "width_px": None, "unreadable": True})
+                rows.append({"name": f.relative_to(d).as_posix(), "found": False, "peak": 0, "clipped_percent": 0.0, "width_px": None, "unreadable": True})
                 continue
             h = vision.highlight(img)
-            rows.append({"name": f.name, "found": h["found"], "peak": h["peak"], "clipped_percent": h["clipped_percent"], "width_px": h["width_px"],
-                         "x": h["x"], "y": h["y"]})
+            rows.append({"name": f.relative_to(d).as_posix(), "found": h["found"], "peak": h["peak"], "clipped_percent": h["clipped_percent"], "width_px": h["width_px"],
+                         "x": h["x"], "y": h["y"], "w": int(img.shape[1]), "h": int(img.shape[0])})
         clipped = [r["name"] for r in rows if r["clipped_percent"] > 0.5]
         bad = [r["name"] for r in rows if r.get("unreadable")]
         some = lambda names: ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")   # noqa: E731
@@ -876,6 +917,16 @@ class Handler(SimpleHTTPRequestHandler):
             except Refused as exc:
                 return self._json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
             return self._send(body, "application/zip", headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+        if u.path == "/api/photo":
+            try:
+                q = parse_qs(u.query)
+                size = q.get("size", ["0"])[0]
+                if not size.isdigit():
+                    raise Refused("preview size must be a number of pixels")
+                body, kind = self.app.photo(q.get("run", [""])[0], q.get("name", [""])[0], int(size))
+            except Refused as exc:
+                return self._json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
+            return self._send(body, kind, headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
         if u.path == "/api/glb":
             try:
                 name = parse_qs(u.query).get("run", [""])[0]

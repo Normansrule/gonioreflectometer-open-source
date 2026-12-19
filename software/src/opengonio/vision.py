@@ -3,12 +3,13 @@
     opengonio vision info                                        which backend each function uses here
     opengonio vision outline photo.png --background empty.png --out mask.png
     opengonio vision highlight frame.png                         centre (sub-pixel), width, clipped part
-    opengonio vision match img_0000.jpg img_0001.jpg             shared detail between two scan photos (needs OpenCV)
+    opengonio vision match img_0000.jpg img_0001.jpg             shared detail between two scan photos
 
 Uses OpenCV [R49] where it is installed (`pip install "opengonio[hw]"`): Otsu's threshold [S21], morphology and
 connected components for the outline, image moments for the highlight, ORB features [S22] with a RANSAC check for
-the match. Outline and highlight also run on plain numpy (slower on large photos, no morphology), so a laptop
-without OpenCV can still process a run; where both exist the tests require them to agree. Every reader returns the
+the match. All three also run on plain numpy (outline and highlight slower on large photos and without morphology;
+the match with Harris corners and brightness patches, which do not stand turned photos), so a laptop without OpenCV
+can still process a run; where both exist the tests require them to agree. Every reader returns the
 signal plane of imageio (grey, equal weight of R, G and B).
 """
 from __future__ import annotations
@@ -169,27 +170,119 @@ def highlight(img, backend: str | None = None) -> dict:
     return out
 
 
-def match(a, b) -> dict:
-    """Detail two scan photos share: ORB corners matched between them, kept when a single camera move explains them
+MATCH_SIDE = 640      # px: the numpy matcher works on photos averaged down to this long side
+MATCH_MOST = 600      # corners it keeps per photo (the strongest)
+PATCH = 6             # a corner is described by the (2 * PATCH + 1) px square around it
+
+
+def _corners(g: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Harris corners of a grey picture and a description of each: (xy, patches). A corner is where brightness
+    changes in two directions at once; its patch is made zero mean and unit length, so a brighter or more contrasty
+    second photo describes the same corner the same way. Patches are not turned: fine for neighbouring scan photos."""
+    gs = _box(_box(g.astype(float), 3), 3)
+    gy, gx = np.gradient(gs)
+    xx, yy, xy = (_box(v, 7) for v in (gx * gx, gy * gy, gx * gy))
+    score = xx * yy - xy * xy - 0.05 * (xx + yy) ** 2
+    m = PATCH + 1
+    score[:m], score[-m:], score[:, :m], score[:, -m:] = 0, 0, 0, 0
+    if score.max() <= 1e-6:
+        return np.zeros((0, 2)), np.zeros((0, (2 * PATCH + 1) ** 2))
+    win = np.lib.stride_tricks.sliding_window_view
+    peak = win(np.pad(score, ((0, 0), (3, 3))), 7, axis=1).max(axis=2)        # largest in a 7 x 7 square, one axis at a time
+    peak = win(np.pad(peak, ((3, 3), (0, 0))), 7, axis=0).max(axis=2)
+    ys, xs = np.nonzero((score == peak) & (score > 0.01 * score.max()))
+    top = np.argsort(score[ys, xs])[::-1][:MATCH_MOST]
+    ys, xs = ys[top], xs[top]
+    k = np.arange(-PATCH, PATCH + 1)
+    patch = gs[(ys[:, None, None] + k[None, :, None]), (xs[:, None, None] + k[None, None, :])].reshape(len(ys), -1)
+    patch = patch - patch.mean(axis=1, keepdims=True)
+    return np.stack([xs, ys], 1).astype(float), patch / np.maximum(np.linalg.norm(patch, axis=1, keepdims=True), 1e-9)
+
+
+def _one_move(pa: np.ndarray, pb: np.ndarray, within: float = 2.0, tries: int = 400) -> np.ndarray:
+    """Which point pairs does a single camera move explain? RANSAC on the fundamental matrix (eight pairs at a time,
+    coordinates centred and scaled first), a pair kept when it lies within `within` px of where that move puts it
+    (Sampson distance). The same seed every time: the same photos give the same answer."""
+    n = len(pa)
+    if n < 8:
+        return np.zeros(n, bool)
+
+    def unit(p):
+        c = p.mean(axis=0)
+        s = np.sqrt(2) / max(float(np.mean(np.linalg.norm(p - c, axis=1))), 1e-9)
+        t = np.array([[s, 0, -s * c[0]], [0, s, -s * c[1]], [0, 0, 1]])
+        return np.c_[p, np.ones(len(p))] @ t.T, t
+
+    (ha, ta), (hb, tb) = unit(pa), unit(pb)
+    rows = np.einsum("ni,nj->nij", hb, ha).reshape(n, 9)                       # one equation per pair: b' F a = 0
+
+    def solve(idx):
+        f = np.linalg.svd(rows[idx])[2][-1].reshape(3, 3)
+        u, d, vt = np.linalg.svd(f)
+        return tb.T @ (u @ np.diag([d[0], d[1], 0.0]) @ vt) @ ta               # rank 2, back in pixels
+
+    a1, b1 = np.c_[pa, np.ones(n)], np.c_[pb, np.ones(n)]
+
+    def close(f):
+        fa, fb = a1 @ f.T, b1 @ f
+        d2 = np.einsum("ni,ni->n", b1, fa) ** 2 / np.maximum(fa[:, 0] ** 2 + fa[:, 1] ** 2 + fb[:, 0] ** 2 + fb[:, 1] ** 2, 1e-12)
+        return d2 < within ** 2
+
+    rng, best = np.random.default_rng(0), np.zeros(n, bool)
+    for _ in range(tries):
+        keep = close(solve(rng.choice(n, 8, replace=False)))
+        if keep.sum() > best.sum():
+            best = keep
+    if best.sum() >= 8:
+        again = close(solve(np.nonzero(best)[0]))                              # once more from all that agreed
+        if again.sum() >= best.sum():
+            best = again
+    return best
+
+
+def match(a, b, backend: str | None = None) -> dict:
+    """Detail two scan photos share: corners matched between them, kept when a single camera move explains them
     (RANSAC on the fundamental matrix). Under ENOUGH kept matches, photogrammetry has little to hold on to: the
-    surface is too plain, too glossy or out of focus; silhouette carving does not need them."""
-    if not available():
-        raise RuntimeError('matching needs OpenCV: pip install "opengonio[hw]"')
-    import cv2
-    ga, gb = (np.clip(_grey(x), 0, 255).astype(np.uint8) for x in (a, b))
-    orb = cv2.ORB_create(nfeatures=1500)
-    ka, da = orb.detectAndCompute(ga, None)
-    kb, db = orb.detectAndCompute(gb, None)
-    out = {"corners": [len(ka), len(kb)], "matches": 0, "inliers": 0, "shift_px": None, "enough": False, "note": ""}
-    if da is not None and db is not None and len(ka) >= 8 and len(kb) >= 8:
-        pairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(da, db, k=2)
-        good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
-        out["matches"] = len(good)
-        if len(good) >= 8:
-            pa = np.float32([ka[m.queryIdx].pt for m in good])
-            pb = np.float32([kb[m.trainIdx].pt for m in good])
-            _, inl = cv2.findFundamentalMat(pa, pb, cv2.FM_RANSAC, 2.0, 0.99)
-            keep = inl.ravel().astype(bool) if inl is not None else np.zeros(len(good), bool)
+    surface is too plain, too glossy or out of focus; silhouette carving does not need them.
+    opencv: ORB corners, which stand the picture being turned. numpy: Harris corners with a brightness patch each,
+    on the photo averaged down to MATCH_SIDE px; they do not stand a turn of more than a few degrees between photos."""
+    backend = _backend(backend)
+    out = {"backend": backend, "corners": [0, 0], "matches": 0, "inliers": 0, "shift_px": None, "enough": False, "note": ""}
+    if backend == "opencv":
+        import cv2
+        ga, gb = (np.clip(_grey(x), 0, 255).astype(np.uint8) for x in (a, b))
+        orb = cv2.ORB_create(nfeatures=1500)
+        ka, da = orb.detectAndCompute(ga, None)
+        kb, db = orb.detectAndCompute(gb, None)
+        out["corners"] = [len(ka), len(kb)]
+        if da is not None and db is not None and len(ka) >= 8 and len(kb) >= 8:
+            pairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(da, db, k=2)
+            good = [p[0] for p in pairs if len(p) == 2 and p[0].distance < 0.75 * p[1].distance]
+            out["matches"] = len(good)
+            if len(good) >= 8:
+                pa = np.float32([ka[m.queryIdx].pt for m in good])
+                pb = np.float32([kb[m.trainIdx].pt for m in good])
+                _, inl = cv2.findFundamentalMat(pa, pb, cv2.FM_RANSAC, 2.0, 0.99)
+                keep = inl.ravel().astype(bool) if inl is not None else np.zeros(len(good), bool)
+                out["inliers"] = int(keep.sum())
+                if keep.any():
+                    out["shift_px"] = round(float(np.median(np.linalg.norm(pb[keep] - pa[keep], axis=1))), 1)
+    else:
+        ga, gb = _grey(a), _grey(b)
+        k = max(1, -(-max(ga.shape + gb.shape) // MATCH_SIDE))                 # both photos averaged down by the same whole factor
+        small = lambda g: g[:g.shape[0] // k * k, :g.shape[1] // k * k].reshape(g.shape[0] // k, k, g.shape[1] // k, k).mean(axis=(1, 3))
+        (pa, da), (pb, db) = _corners(small(ga)), _corners(small(gb))
+        out["corners"] = [len(pa), len(pb)]
+        if len(pa) >= 8 and len(pb) >= 8:
+            far = np.sqrt(np.maximum(2 - 2 * da @ db.T, 0))                    # distance between unit patches
+            first = far.argmin(axis=1)
+            rows = np.arange(len(pa))
+            nearest = far[rows, first]
+            rest = far.copy(); rest[rows, first] = np.inf
+            good = (nearest < 0.75 * rest.min(axis=1)) & (far.argmin(axis=0)[first] == rows)   # clearly the best, and both ways
+            out["matches"] = int(good.sum())
+            pa, pb = pa[good] * k, pb[first[good]] * k
+            keep = _one_move(pa, pb, within=2.0 * k)
             out["inliers"] = int(keep.sum())
             if keep.any():
                 out["shift_px"] = round(float(np.median(np.linalg.norm(pb[keep] - pa[keep], axis=1))), 1)
@@ -204,7 +297,7 @@ def info() -> dict:
     cv = available()
     version = __import__("cv2").__version__ if cv else None
     return {"opencv": version, "outline": "opencv" if cv else "numpy", "highlight": "opencv" if cv else "numpy",
-            "match": "opencv" if cv else 'not available: pip install "opengonio[hw]"'}
+            "match": "opencv" if cv else "numpy"}
 
 
 def command(a) -> int:
@@ -237,7 +330,7 @@ def command(a) -> int:
         elif a.action == "highlight":
             print(json.dumps(highlight(pictures[0], a.backend), indent=1))
         else:
-            print(json.dumps(match(*pictures), indent=1))
+            print(json.dumps(match(*pictures, backend=a.backend), indent=1))
         return 0
     except (ValueError, RuntimeError) as err:
         print(str(err), file=sys.stderr)

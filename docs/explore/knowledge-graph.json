@@ -543,8 +543,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    74,
-    75
+    76,
+    77
    ]
   },
   {
@@ -559,8 +559,8 @@
    "complexity": "simple",
    "filePath": "software/src/opengonio/app/server.py",
    "lineRange": [
-    91,
-    751
+    93,
+    792
    ]
   },
   {
@@ -2049,7 +2049,7 @@
    "tags": [
     "tool"
    ],
-   "complexity": "simple",
+   "complexity": "moderate",
    "filePath": "tools/site_nav.py"
   },
   {
@@ -3227,6 +3227,22 @@
   {
    "source": "file:software/src/opengonio/app/server.py",
    "target": "file:software/src/opengonio/verify.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/imageio.py",
+   "type": "imports",
+   "direction": "forward",
+   "description": "",
+   "weight": 0.5
+  },
+  {
+   "source": "file:software/src/opengonio/app/server.py",
+   "target": "file:software/src/opengonio/__init__.py",
    "type": "imports",
    "direction": "forward",
    "description": "",

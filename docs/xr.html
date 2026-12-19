@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="og/nav.css">
 <script src="og/og.js"></script>
 <script src="og/nav.js" defer></script>
+<script src="og/site-index.js" defer></script>
+<script src="og/search.js" defer></script>
 <link rel="stylesheet" href="og/lab.css">
 <link rel="stylesheet" href="og/render.css">
 <link rel="stylesheet" href="og/xr.css">
@@ -29,8 +31,18 @@
   <details name="sn"><summary aria-current="true">Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html" aria-current="page">AR and VR</a></div></details>
   <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
  </nav>
+ <button class="btn sn-find" type="button" data-search aria-haspopup="dialog" aria-keyshortcuts="/">Search <kbd aria-hidden="true">/</kbd></button>
  <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
 </header>
+<dialog class="sn-dialog" id="sn-search" aria-labelledby="sn-search-h">
+ <form method="dialog">
+  <div class="sn-row"><label id="sn-search-h" for="sn-q">Search pages and sections</label><button class="btn" type="submit">Close</button></div>
+  <input id="sn-q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sn-results" aria-autocomplete="list" placeholder="wiring, bearing, passport …">
+  <p class="sn-status" id="sn-status" role="status" aria-live="polite"></p>
+  <ul id="sn-results" role="listbox" aria-label="Results"></ul>
+  <p class="sn-hint">↑ ↓ move · Enter opens · Esc closes · <kbd>/</kbd> opens this from any page</p>
+ </form>
+</dialog>
 <!-- /sitenav -->
 <nav class="onpage" aria-label="On this page"><a href="#trainer">Trainer</a><a href="#materials">Materials</a><a href="#headset">Headset</a><a href="#quiz">Quiz</a><a href="#compare">Compare</a><a href="#graphics">Graphics</a><a href="#limits">Limits</a></nav>
 <main id="main">

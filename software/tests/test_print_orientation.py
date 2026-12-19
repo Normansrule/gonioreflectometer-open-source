@@ -67,9 +67,59 @@ def test_every_printed_part_lies_the_way_it_prints():
 
 def test_the_print_list_says_which_parts_need_supports_and_the_first_batches_need_none():
     text = (ROOT / "cad" / "PRINT.md").read_text(encoding="utf-8")
-    assert "| Unsupported cm² | Supports |" in text and "supports off" in text.lower()
+    assert "| Needs supports cm² | Supports |" in text and "supports off" in text.lower()
     rows = {c[1].split(" ")[0]: c for c in ([x.strip() for x in line.strip().strip("|").split("|")] for line in text.splitlines() if "/3d/" in line)}
     for pid in ["PLAN-01"] + [f"FRM-01{c}" for c in "abcdefghi"]:
         assert rows[pid][-1] == "none", pid
     assert any(r[-1].startswith("yes") for r in rows.values())               # the list is honest about the rest
     assert PR.SUPPORT_FROM == 1.0
+
+
+def slab_on(pillars, top) -> np.ndarray:
+    return np.concatenate([box(*p) for p in pillars] + [box(*top)])
+
+
+def test_a_short_bridge_is_not_an_overhang_and_a_ledge_is():
+    """A flat ceiling held at both ends prints without supports up to BRIDGE mm; one held on one side does not."""
+    bridge = slab_on([(0, 0, 0, 10, 20, 10), (30, 0, 0, 40, 20, 10)], (0, 0, 10, 40, 20, 13))      # 20 mm span, 20 mm wide
+    got = orient.hanging(bridge)
+    assert got["bridged"] == pytest.approx(4.0, abs=0.3) and got["ledge"] < 0.2 and got["slope"] == 0.0
+    ledge = orient.hanging(table())                                         # a 60 x 60 top on a 10 x 10 leg
+    assert ledge["ledge"] == pytest.approx(35.0, abs=1.5) and ledge["bridged"] < 0.5
+    far = slab_on([(0, 0, 0, 10, 20, 10), (70, 0, 0, 80, 20, 10)], (0, 0, 10, 80, 20, 13))         # 60 mm: too far to bridge
+    assert orient.BRIDGE == 30.0 and orient.hanging(far)["ledge"] == pytest.approx(12.0, abs=0.8)
+    assert orient.hanging(box(0, 0, 0, 30, 20, 10)) == {"bridged": 0.0, "ledge": 0.0, "slope": 0.0, "needs": 0.0}
+
+
+def test_a_small_lip_and_a_steep_slope_are_told_apart():
+    lip = slab_on([(0, 0, 0, 20, 20, 10)], (-0.8, -0.8, 10, 20.8, 20.8, 12))                        # 0.8 mm all round: prints
+    assert orient.hanging(lip)["ledge"] < 0.1 and orient.hanging(lip)["needs"] < 0.1
+    # a wedge whose underside rises at 30 deg from the bed (60 deg from upright): needs supports, and is counted as slope
+    p = np.array([[0, 0, 0], [10, 0, 0], [10, 20, 0], [0, 20, 0], [40, 0, 17.3], [40, 20, 17.3], [10, 0, 17.3], [10, 20, 17.3]], float)
+    wedge = np.array([[p[0], p[3], p[2]], [p[0], p[2], p[1]], [p[1], p[2], p[5]], [p[1], p[5], p[4]], [p[6], p[4], p[5]], [p[6], p[5], p[7]],
+                      [p[0], p[6], p[7]], [p[0], p[7], p[3]], [p[0], p[1], p[4]], [p[0], p[4], p[6]], [p[3], p[7], p[5]], [p[3], p[5], p[2]]])
+    got = orient.hanging(wedge)
+    assert got["slope"] == pytest.approx(6.9, abs=0.3) and got["needs"] == pytest.approx(got["slope"] + got["ledge"])
+
+
+def test_the_print_list_counts_only_what_needs_supports():
+    text = (ROOT / "cad" / "PRINT.md").read_text(encoding="utf-8")
+    assert "| Bridged cm² | Needs supports cm² | Supports |" in text and "bridge" in text.lower()
+    marked = [line for line in text.splitlines() if "/3d/" in line and line.rstrip().rstrip("|").rstrip().endswith("yes")]
+    assert len(marked) < 21                                                # fewer than when bridges were counted as overhangs
+
+
+def test_the_top_of_a_sideways_round_hole_is_an_arch_not_an_overhang():
+    """A motor's 22 mm boss hole in a standing plate: its top is flatter than 45 deg over about 16 mm, but it is held
+    on both sides, so it prints as a bridge. Counted as slope it marked two brackets for supports they do not need."""
+    r, n, y0, y1 = 11.0, 96, 0.0, 6.0
+    ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    ring = np.stack([30 + r * np.cos(ang), 25 + r * np.sin(ang)], 1)            # hole centre (x 30, z 25) in a 60 x 6 x 50 plate
+    tris = []
+    for k in range(n):
+        (xa, za), (xb, zb) = ring[k], ring[(k + 1) % n]
+        tris += [[(xa, y0, za), (xb, y0, zb), (xa, y1, za)], [(xa, y1, za), (xb, y0, zb), (xb, y1, zb)]]   # the hole's wall, facing inward
+    hole = np.array(tris, float)
+    plate = np.concatenate([box(0, y0, 0, 60, y1, 50), hole])                   # the box's faces over the hole are left in: the check reads ceilings only
+    got = orient.hanging(plate)
+    assert got["slope"] < 0.3 and got["needs"] < 0.3 and got["bridged"] > 0.6, got

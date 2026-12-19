@@ -39,11 +39,11 @@ def test_script_and_stylesheet_agree_on_the_story_height():
     assert sorted(css, reverse=True) == [round(float(wide) * 100), round(float(narrow) * 100)]
 
 
-def test_phone_layout_keeps_the_page_short():
-    """On a phone the six project panels show four lines each (the button opens the whole page),
-    and the footer's site map keeps two columns down to 320 px."""
-    phone = re.search(r"@media \(max-width: 600px\) \{[^@]*?\.panel h3 \+ p:not\(\.big\) \{([^}]*)\}", CSS)
-    assert phone and "-webkit-line-clamp: 4" in phone.group(1) and "overflow: hidden" in phone.group(1)
+def test_phone_layout_shows_whole_sentences_and_keeps_the_site_map_in_two_columns():
+    """On a phone the project panels showed four lines each, with up to seven more hidden behind an ellipsis.
+    Since 2026-12-15 they are shown whole (a cut sentence is harder to read than a longer page);
+    the footer's site map keeps two columns down to 320 px."""
+    assert "line-clamp" not in CSS
     nav = (DOCS / "og" / "nav.css").read_text(encoding="utf-8")
     col = int(re.search(r"nav\.sitemap \{[^}]*minmax\((\d+)px, 1fr\)", nav).group(1))
     assert 2 * col + 16 <= 320 - 2 * 16

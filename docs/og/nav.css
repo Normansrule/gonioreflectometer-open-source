@@ -41,3 +41,24 @@
 .sitemap a[aria-current="page"] { font-weight: 600; text-decoration-color: currentColor; }
 @media print { .sn, .onpage, .next-row, .sitemap { display: none !important; } }
 @media (max-width: 720px) { .hero .hero-copy { padding-top: calc(var(--s-9) + 44px); } }     /* the first page's header is two rows on a phone */
+
+/* ---------- site search (tools/site_nav.py, og/search.js) ---------- */
+.sn-find { display: inline-flex; align-items: center; gap: var(--s-2); }
+.sn-find kbd, .sn-hint kbd { font: inherit; font-size: 0.75rem; padding: 0 6px; border: 1px solid var(--ink-2); border-radius: 4px; color: var(--ink-2); }
+.sn-dialog { width: min(40rem, calc(100vw - 2 * var(--s-4))); max-height: min(34rem, calc(100vh - 2 * var(--s-6))); margin: var(--s-8) auto auto; padding: 0; border: 0;
+             border-radius: var(--radius); background: var(--ground-2); color: var(--ink); box-shadow: 0 24px 60px rgb(0 0 0 / 0.28); }
+.sn-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.sn-dialog form { display: grid; gap: var(--s-3); padding: var(--s-5); }
+.sn-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.sn-row label { font-weight: 600; }
+#sn-q { width: 100%; min-height: 48px; padding: 0 var(--s-4); font: inherit; font-size: 1.0625rem; color: var(--ink); background: var(--ground); border: 1px solid var(--ink-2); border-radius: var(--radius); }
+#sn-q:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
+.sn-status { margin: 0; min-height: 1.4em; font-size: 0.875rem; color: var(--ink-2); }
+#sn-results { list-style: none; margin: 0; padding: 0; max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; }
+#sn-results a { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+#sn-results a span { font-size: 0.8125rem; color: var(--ink-2); }
+#sn-results a[aria-selected="true"] { background: var(--ground-3); box-shadow: inset 3px 0 0 var(--light); }
+@media (hover: hover) and (pointer: fine) { #sn-results a:hover { background: var(--ground-3); } }
+.sn-hint { margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
+@media (max-width: 640px) { .sn-find kbd { display: none; } .sn-hint { display: none; } .sn-dialog { margin-top: var(--s-5); } }
+@media (prefers-reduced-motion: no-preference) { .sn-dialog[open] { animation: sn-in 160ms ease-out; } @keyframes sn-in { from { opacity: 0; transform: translateY(-6px); } } }
