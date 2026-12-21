@@ -27,6 +27,7 @@ build:           ## regenerate checklists, README + BOM.md + WIRING.md tables, f
 	$(PY) tools/grblhal_settings.py
 	$(PY) tools/optics.py > /dev/null
 	$(PY) tools/make_assets.py > /dev/null
+	$(PY) tools/guide_data.py > /dev/null
 	$(PY) tools/wiring.py
 	$(PY) tools/build_book.py
 	$(PY) tools/explore_graph.py

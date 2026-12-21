@@ -71,3 +71,15 @@ OpenCV is checked by `software/tests/test_opencv.py` on synthetic images: the HD
 The Photos card also shows the photo behind each bar: a slider (arrow keys) or a click on the strip picks it, a ring marks the highlight the check found, and a line of text says the same (brightest value, width, clipped or not). It opens on the first clipped photo. The server sends only files the check listed (`/api/photo`). The card asks for a preview of at most 640 px on the long side (whole blocks of pixels averaged, so brightness is kept); a link opens the full photo.
 
 Limits: synthetic pictures only so far, no photo from the machine. The outline needs the object to differ from the backdrop by more than 8 grey levels. A clipped highlight still gives a centre, not a height. The Photos card reads at most 400 photos of a run.
+
+## The guide: a question-answering model you can see into
+
+Website page `docs/guide.html` ({{REPO}}/docs/guide.html). Everything it shows is computed by `docs/og/guide.js`, which the tests run in Node.
+
+| Part | What it is | What it is not |
+|---|---|---|
+| A network by hand | 2 inputs, 1 to 3 hidden layers of 2 to 4 units, 1 output, on XOR, AND, a circle or stripes; six activation functions to swap; every matrix of the forward and backward pass printed for one example; the gradients checked against the definition of a derivative in the browser | A general ranking of activations: the comparison holds for the chosen problem, shape, rate and five starting points |
+| The reader | The same network with one input per word and one output per passage (about 200 passages cut from these wiki pages by `tools/guide_data.py`); three encodings to choose; log-softmax output; trained in the browser in about 3 s | A text generator. It quotes a passage or says it is not sure (under 35 %). No attention layers; it does not read word order |
+| The agent | A fixed loop: read the question, choose a tool by rule (angles, brightness, lookup), run it, answer with the source; its rules, tools and context are listed on the page | A learned policy. The tool choice is three rules written by a person |
+
+Limits: tried in Chrome only. A question in words the wiki does not use scores low. Passages are the first 70 words of a section, a table row or a list item, so an answer can stop mid-thought; the link leads to the full page.

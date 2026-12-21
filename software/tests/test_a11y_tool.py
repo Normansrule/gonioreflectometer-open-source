@@ -51,8 +51,8 @@ def test_the_folded_tools_are_opened_before_they_are_read():
 def test_pages_that_draw_themselves_are_audited_once_drawn_and_at_a_phones_width():
     """The two calculation pages write their content after loading (one trains networks first), and on a phone their
     long lines become scroll areas: an audit of the empty page at desktop width missed a list given the role group."""
-    assert tool.DRAWN == {"derivation.html": "#summary", "pipeline.html": "#p-passport"}
-    assert set(tool.PHONE_TOO) == {"network.html", "derivation.html", "pipeline.html"}
+    assert tool.DRAWN == {"derivation.html": "#summary", "pipeline.html": "#p-passport", "guide.html": "#gd-maths h3"}
+    assert set(tool.PHONE_TOO) == {"network.html", "derivation.html", "pipeline.html", "guide.html"}
     src = (ROOT / "tools" / "a11y_audit.py").read_text(encoding="utf-8")
     assert "DRAWN.get(" in src and "wait_for_selector(" in src and "for name in PHONE_TOO" in src
     for script in ("nn-derive.js", "nn-pipeline.js"):                       # a scrolling list keeps its list role

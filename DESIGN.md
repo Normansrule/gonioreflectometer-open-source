@@ -226,6 +226,7 @@ built. Captions say "render" or "simulator".
 
 - No ellipsis and no line clamp on text a reader needs: a name, a sentence, a headline. If it does not fit, it wraps, or its size follows its column (`cqi`), as the start page's headline does.
 - Checked in a browser at 393, 768, 1000, 1280, 1536 and 1920 px for text that overlaps other text, is cut, or leaves the page; the 108 SVG pictures for labels that overlap. `software/tests/test_site_readable.py` keeps the causes found so far out.
+- Words drawn on a canvas follow the same rule, and no page test or axe can see them: `python tools/canvas_text_audit.py` (by hand, Chrome) records what each canvas wrote and reports labels that overlap, run off the canvas, or are shown under 10 px. A chart is laid out in screen pixels at the width it is shown, never drawn wide and shrunk; where a drawing must keep its own coordinates (the lab's machine view), its labels grow by the shrink, step clear of each other and are written last on a plate of the ground colour.
 
 ## Finding a page
 

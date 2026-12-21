@@ -23,8 +23,8 @@ TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 # (page, rule, selector fragment): checked by hand and wrong. Empty: contrast findings get a second opinion instead.
 KNOWN_FALSE: list[tuple[str, str, str]] = []
 SIZES = {"wide": (1280, 900), "phone": (393, 852)}      # the app is read at both; the website pages at the wide one
-DRAWN = {"derivation.html": "#summary", "pipeline.html": "#p-passport"}    # pages that write their content after loading: wait for this
-PHONE_TOO = ("network.html", "derivation.html", "pipeline.html")           # pages whose wide equations scroll on a phone
+DRAWN = {"derivation.html": "#summary", "pipeline.html": "#p-passport", "guide.html": "#gd-maths h3"}    # pages that write their content after loading: wait for this
+PHONE_TOO = ("network.html", "derivation.html", "pipeline.html", "guide.html")           # pages whose wide equations scroll on a phone
 
 # The colours an element really has: its text colour, every opacity on the way up, and the first solid background
 # behind it. "sure" is false when a picture, a gradient or a see-through layer lies behind: then axe's word stands.

@@ -9,6 +9,7 @@ Target: Web Content Accessibility Guidelines (WCAG) 2.2, level AA, for the websi
 | Check | Tool | Result (2026-11-29) |
 |---|---|---|
 | 12 pages × light and dark, WCAG 2.2 A and AA rules | axe-core in Chrome (`python tools/a11y_audit.py`) | 0 violations; 1 false positive documented in the tool |
+| Words drawn on canvases (charts, the lab's machine view): overlap, cut off, shown under 10 px; at 393, 768 and 1280 px | `python tools/canvas_text_audit.py` in Chrome (2026-12-19) | 0 findings after fixes, at rest and with every slider at its ends and middle (1 653 poses): on a phone the lab's charts had shown 12 px labels at 4 px, the render chart's legend ran into its title, and the light page's ray labels were written over each other at small angles |
 | Language, title, one h1, main landmark, skip link, zoom allowed, no duplicate ids, image text, names on every control, slider values | `software/tests/test_accessibility.py` (every `make test`) | pass |
 | Text colours against every background, both themes | same test, from the tokens in `docs/og/og.css` | body and secondary text ≥ 4.5:1; marks ≥ 3:1 |
 | No sideways scroll at 360, 390, 768, 1280 px | browser, by hand | pass |

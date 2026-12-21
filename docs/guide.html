@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGonio: the guide, a small language model and its agent, every step</title>
+<meta name="description" content="Ask about the project and see everything that happens: a network solving XOR with the activation you choose, the full matrix algebra forward and backward, the reader that turns a question into log-probabilities over the documentation, and the agent around it with its context, tools and rules.">
+<meta name="theme-color" content="#0c0b0a">
+<link rel="icon" href="og/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="manifest" href="site.webmanifest" data-offline="sw.js">
+<link rel="preload" href="og/fonts/hanken-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="og/og.css">
+<link rel="stylesheet" href="og/nav.css">
+<script src="og/og.js"></script>
+<script src="og/nav.js" defer></script>
+<script src="og/site-index.js" defer></script>
+<script src="og/search.js" defer></script>
+<link rel="stylesheet" href="og/lab.css">
+<link rel="stylesheet" href="og/network.css">
+<script defer src="og/guide-data.js"></script>
+<script defer src="og/guide.js"></script>
+<script defer src="og/guide-page.js"></script>
+</head>
+<body>
+<a class="skip btn btn-light" href="#main">Skip to the content</a>
+<!-- sitenav -->
+<header class="bar">
+ <a class="mark display" href="./">OpenGonio</a>
+ <nav class="sn" aria-label="Site">
+  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="guide.html" aria-current="page">The guide: ask, and see every step</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary>Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div></details>
+  <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
+  <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
+ </nav>
+ <button class="btn sn-find" type="button" data-search aria-haspopup="dialog" aria-keyshortcuts="/">Search <kbd aria-hidden="true">/</kbd></button>
+ <button class="btn theme" type="button" data-theme-toggle><span data-theme-label>Light</span></button>
+</header>
+<dialog class="sn-dialog" id="sn-search" aria-labelledby="sn-search-h">
+ <form method="dialog">
+  <div class="sn-row"><label id="sn-search-h" for="sn-q">Search pages and sections</label><button class="btn" type="submit">Close</button></div>
+  <input id="sn-q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sn-results" aria-autocomplete="list" placeholder="wiring, bearing, passport …">
+  <p class="sn-status" id="sn-status" role="status" aria-live="polite"></p>
+  <ul id="sn-results" role="listbox" aria-label="Results"></ul>
+  <p class="sn-hint">↑ ↓ move · Enter opens · Esc closes · <kbd>/</kbd> opens this from any page</p>
+ </form>
+</dialog>
+<!-- /sitenav -->
+<nav class="onpage" aria-label="On this page"><a href="#ask">Ask</a><a href="#whole">The whole model</a><a href="#xor">A network by hand</a><a href="#reader">The reader</a><a href="#agent">The agent</a><a href="#limits">Limits</a></nav>
+<main id="main">
+<section class="intro">
+ <div>
+  <h1 class="display">The guide: ask, and see every step</h1>
+  <p class="lead">A small language model reads your question and an agent decides what to do with it. Nothing is hidden: the same arithmetic is shown first on a problem small enough to print whole (XOR), then on the reader, then on the agent around it.</p>
+ </div>
+ <div>
+  <ol class="pipe" aria-label="The parts of this page">
+   <li><b>The whole model at once</b> Every stage and every equation, in order, on one screen.</li>
+   <li><b>A network by hand</b> Input, hidden layers, output, loss, backward pass: all matrices, any activation, compared.</li>
+   <li><b>The reader</b> Your question as words, numbers, hidden layers, log-probabilities, a decoded passage.</li>
+   <li><b>The agent</b> Its rules, tools and context, and each step it took for your question.</li>
+  </ol>
+  <p class="note">The reader quotes the project's documentation; it does not write sentences of its own, and it is trained in your browser when the page opens. Nothing here is a measurement.</p>
+ </div>
+</section>
+
+<section id="ask" aria-labelledby="ask-h">
+ <h2 id="ask-h">Ask</h2>
+ <form id="gd-form" class="gd-ask">
+  <label for="gd-q">Your question about the instrument</label>
+  <div class="gd-row"><input id="gd-q" type="text" value="Why is the mirror check done?" autocomplete="off" spellcheck="true"><button class="btn btn-light" id="gd-ask" type="submit" disabled>Ask</button></div>
+ </form>
+ <p class="gd-try">Try: <button class="btn" type="button" data-q="What is a white reference?">a term</button> <button class="btn" type="button" data-q="M3 = 30 and M4 = 60">two angles</button> <button class="btn" type="button" data-q="Is 0.9 per sr bright?">a reflectance value</button> <button class="btn" type="button" data-q="How many pancakes fit on the table?">something it cannot know</button></p>
+ <p class="nn-small" id="gd-rstatus" role="status" aria-live="polite">Loading…</p>
+ <div class="card gd-out"><h3>Answer <span class="nn-small">(tool used: <span id="gd-tool">none yet</span>)</span></h3><div id="gd-answer" aria-live="polite"></div></div>
+</section>
+
+<section id="whole" class="dv-doc" aria-labelledby="whole-h">
+ <h2 id="whole-h">The whole model at once</h2>
+ <p>From your keys to the answer, in one line each. Every line is opened up further down with real numbers.</p>
+ <ol class="gd-flow">
+  <li><b>Context</b> The agent starts with its rules, its list of tools and your question. That is all it knows.</li>
+  <li><b>Read</b> Numbers a calculator can use are looked for (M3, M4, a value per steradian).</li>
+  <li><b>Choose a tool</b> By fixed rule: angles, brightness, or lookup.</li>
+  <li><b>Words</b> For lookup: lower case, filler words dropped, endings trimmed.</li>
+  <li><b>Encoding</b> Words become a vector x (you choose how).</li>
+  <li><b>Hidden layers</b> a<sup>(l)</sup> = f(W<sup>(l)</sup> a<sup>(l−1)</sup> + b<sup>(l)</sup>), one to three times, with the activation f you choose.</li>
+  <li><b>Output</b> A score z<sub>k</sub> for every passage, turned into ln p<sub>k</sub> by the log-softmax.</li>
+  <li><b>Decode</b> p = e<sup>ln p</sup>. Over the threshold: quote that passage. Under: say so.</li>
+  <li><b>Answer</b> The quote or the calculation, the source, and what was done.</li>
+ </ol>
+ <h3>All the equations</h3>
+ <div class="gd-all" tabindex="0" role="group" aria-label="All the equations of the model">
+  <p><span class="dv-s">x<sub>w</sub> = tf<sub>w</sub> · (ln((1 + N) / (1 + df<sub>w</sub>)) + 1), &nbsp; x ← x / ‖x‖</span> <span class="nn-small">encoding (weighted words)</span></p>
+  <p><span class="dv-s">z<sup>(l)</sup> = W<sup>(l)</sup> a<sup>(l−1)</sup> + b<sup>(l)</sup>, &nbsp; a<sup>(l)</sup> = f(z<sup>(l)</sup>), &nbsp; a<sup>(0)</sup> = x</span> <span class="nn-small">forward, each hidden layer</span></p>
+  <p><span class="dv-s">ln p<sub>k</sub> = z<sub>k</sub><sup>(L)</sup> − ln Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></span> <span class="nn-small">output of the reader (log-softmax)</span> &nbsp; <span class="dv-s">p = 1 / (1 + e<sup>−z</sup>)</span> <span class="nn-small">output of the XOR network (sigmoid)</span></p>
+  <p><span class="dv-s">ℓ = −ln p<sub>y</sub></span> <span class="nn-small">loss of the reader</span> &nbsp; <span class="dv-s">ℓ = −[y ln p + (1 − y) ln(1 − p)]</span> <span class="nn-small">loss of the XOR network</span></p>
+  <p><span class="dv-s">δ<sup>(L)</sup> = p − y</span> <span class="nn-small">backward, output layer (y as a one-hot column for the reader)</span></p>
+  <p><span class="dv-s">δ<sup>(l)</sup> = (W<sup>(l+1)ᵀ</sup> δ<sup>(l+1)</sup>) ⊙ f′(z<sup>(l)</sup>)</span> <span class="nn-small">backward, each hidden layer</span></p>
+  <p><span class="dv-s">∂ℓ/∂W<sup>(l)</sup> = δ<sup>(l)</sup> a<sup>(l−1)ᵀ</sup>, &nbsp; ∂ℓ/∂b<sup>(l)</sup> = δ<sup>(l)</sup></span> <span class="nn-small">gradients</span></p>
+  <p><span class="dv-s">W ← W − η ∂ℓ/∂W, &nbsp; b ← b − η ∂ℓ/∂b</span> <span class="nn-small">one step of training</span></p>
+  <p><span class="dv-s">θ<sub>i</sub> = |M4 − M3|, &nbsp; θ<sub>r</sub> = |M3|, &nbsp; θ<sub>h</sub> = |M3 − M4/2|</span> <span class="nn-small">the angles tool (in the plane, tilt 0)</span> &nbsp; <span class="dv-s">π f</span> <span class="nn-small">the brightness tool: against a matte white, f = 1/π</span></p>
+ </div>
+ <h3>The activation functions you can swap in</h3>
+ <div class="dv-table" tabindex="0" role="group" aria-label="Activation functions"><table class="tbl"><thead><tr><th scope="col">Name</th><th scope="col">f(z)</th><th scope="col">Slope f′(z), with a = f(z)</th><th scope="col">What to expect</th></tr></thead><tbody id="gd-acts"></tbody></table></div>
+</section>
+
+<section id="xor" class="dv-doc" aria-labelledby="xor-h">
+ <h2 id="xor-h">A network by hand: XOR</h2>
+ <p>Two inputs, up to three hidden layers, one output. Small enough that every matrix fits on the page. Change the problem, the activation or the shape, train, and watch the same equations give other numbers.</p>
+ <div class="nn-top" data-ui>
+  <label>Problem <select id="gd-task"></select></label>
+  <label>Activation <select id="gd-act"></select></label>
+  <label>Hidden layers <select id="gd-layers"><option>1</option><option>2</option><option selected>3</option></select></label>
+  <label>Units in each <select id="gd-width"><option>2</option><option>3</option><option selected>4</option></select></label>
+  <label>Learning rate η <select id="gd-rate"><option>0.1</option><option selected>0.5</option><option>1</option><option>2</option></select></label>
+  <label>Starting point <select id="gd-seed"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+ </div>
+ <p class="nn-small" id="gd-task-say"></p>
+ <p class="nn-small" id="gd-act-say"></p>
+ <p><button class="btn btn-light" type="button" id="gd-play">Train</button> <button class="btn" type="button" id="gd-step">Step one pass</button> <button class="btn" type="button" id="gd-reset">Start again</button></p>
+ <p id="gd-state" role="status" aria-live="polite"></p>
+ <div class="gd-two">
+  <figure><canvas id="gd-surface" role="img" aria-label="The network's answer over the plane"></canvas><figcaption class="nn-small">The network's answer at every point: light where it says 1, blue where it says 0, stronger where it is surer. Discs are targets of 1, squares targets of 0; the chosen example has the thick outline.</figcaption></figure>
+  <figure><canvas id="gd-loss" role="img" aria-label="Loss against passes"></canvas><figcaption class="nn-small">Mean loss after each pass over the data (logarithmic).</figcaption></figure>
+ </div>
+ <h3>One example through the network</h3>
+ <label class="gd-pick">Example <select id="gd-sample"></select></label>
+ <div id="gd-diagram" class="gd-dia"></div>
+ <div id="gd-algebra"></div>
+ <h3>Which activation is best here?</h3>
+ <p>Each activation is trained on the chosen problem and shape from five starting points. <button class="btn" type="button" id="gd-compare">Compare again with these settings</button></p>
+ <figure><canvas id="gd-cmp" role="img" aria-label="Loss curves of each activation"></canvas></figure>
+ <div id="gd-cmp-table" class="dv-table" tabindex="0" role="group" aria-label="Comparison of activations"></div>
+ <p id="gd-cmp-say"></p>
+</section>
+
+<section id="reader" class="dv-doc" aria-labelledby="reader-h">
+ <h2 id="reader-h">The reader: your question, step by step</h2>
+ <p>The same network, larger: one input per word, 24 units in each hidden layer, one output per passage of the documentation. It learns from the documentation alone: each passage's title, its text, pieces of it, and its text with half the words removed.</p>
+ <div class="nn-top" data-ui>
+  <label>Encoding <select id="gd-enc"></select></label>
+  <label>Activation <select id="gd-ract"></select></label>
+  <label>Hidden layers <select id="gd-rlayers"><option selected>1</option><option>2</option><option>3</option></select></label>
+ </div>
+ <p class="nn-small" id="gd-enc-say"></p>
+ <figure><canvas id="gd-rloss" role="img" aria-label="The reader's loss against passes"></canvas><figcaption class="nn-small">The reader's mean loss after each pass over its practice lines (logarithmic). Changing a setting trains it again.</figcaption></figure>
+ <div id="gd-maths"></div>
+</section>
+
+<section id="agent" class="dv-doc" aria-labelledby="agent-h">
+ <h2 id="agent-h">The agent: what is around the reader</h2>
+ <p>An agent is a loop with rules: look at what is in its context, pick a tool, run it, put the result back into the context, answer. This one is short enough to read whole.</p>
+ <h3>What it did for your question</h3>
+ <ol id="gd-steps" class="gd-flow"></ol>
+ <h3>Its context for your question</h3>
+ <div class="dv-table" tabindex="0" role="group" aria-label="The agent's context"><table class="tbl"><thead><tr><th scope="col">Part</th><th scope="col">Words</th><th scope="col">Content</th></tr></thead><tbody id="gd-context"></tbody></table></div>
+ <h3>Its rules</h3>
+ <ul id="gd-rules"></ul>
+ <h3>Its tools</h3>
+ <div class="dv-table" tabindex="0" role="group" aria-label="The agent's tools"><table class="tbl"><thead><tr><th scope="col">Tool</th><th scope="col">Used when</th><th scope="col">What it does</th></tr></thead><tbody id="gd-tools"></tbody></table></div>
+</section>
+
+<section id="limits" class="dv-doc" aria-labelledby="limits-h">
+ <h2 id="limits-h">What this is, and is not</h2>
+ <ul>
+  <li>The reader is a classifier over passages, not a text generator: it cannot be wrong in its own words, only pick the wrong passage. It has no attention layers; it does not read word order.</li>
+  <li>It knows only the words of the documentation. A question in other words may score low, and then the agent says it is not sure.</li>
+  <li>The tool is chosen by a fixed rule, written by a person, not learned.</li>
+  <li>The comparison of activations holds for the chosen problem, shape, learning rate and five starting points. It is not a ranking of activations in general.</li>
+  <li>Training happens in your browser; another browser or processor may round differently, so the last decimals can differ.</li>
+ </ul>
+ <p>More of the same arithmetic on the instrument's own model: <a href="network.html">Neural network, step by step</a>, <a href="derivation.html">The whole calculation</a>, <a href="pipeline.html">From measurement to passport</a>.</p>
+</section>
+</main>
+<footer class="site-foot">
+ <!-- sitefoot -->
+ <p class="next-row"><a class="next-page" href="inside.html">Next: Inside the project <span aria-hidden="true">→</span></a></p>
+ <nav class="sitemap" aria-label="All pages"><div><b>Learn</b><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="guide.html" aria-current="page">The guide: ask, and see every step</a><a href="inside.html">Inside the project</a></div><div><b>Build</b><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div><div><b>Use</b><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div><div><b>Project</b><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></nav>
+<!-- /sitefoot -->
+ <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span><span>Simulation and theory: no measured data.</span></p>
+</footer>
+</body>
+</html>

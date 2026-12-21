@@ -53,3 +53,31 @@ def test_the_photo_check_finds_the_photos_of_a_run_made_in_several_passes(tmp_pa
     (run / "manifest.json").write_text("{}", encoding="utf-8")
     got = app.run_photos(run.name)
     assert got["photos"] == 5 and [r["name"] for r in got["rows"]][:2] == ["pass0/img_0000.png", "pass0/img_0001.png"]
+
+
+def test_charts_drawn_on_the_lab_page_are_laid_out_at_the_width_they_are_shown():
+    """A chart drawn 900 px wide and shrunk to a phone showed 12 px labels at 4 px. The mirror and lamp charts are
+    laid out in screen pixels (their title wraps), and the labels of the machine view and the lobe grow with the shrink."""
+    page = (ROOT / "docs" / "lab.html").read_text(encoding="utf-8")
+    chart = page[page.index("function chart(cv, pts, opts)"):page.index("function draw()", page.index("function chart(cv, pts, opts)"))]
+    assert "cv.clientWidth" in chart and "W = cv.width" not in chart and "setTransform(dpr" in chart
+    assert "wrapLines(" in chart and "ResizeObserver" in page[page.index("function chart(cv, pts, opts)"):]
+    text = page[page.index("function text(v, t, col"):page.index("function text(v, t, col") + 300]
+    assert "shown(cv)" in text
+    assert "shown(lc)" in page[page.index('const lc = document.getElementById("lobe")'):]
+
+
+def test_the_render_charts_legend_and_title_do_not_share_a_line_on_a_phone():
+    js = (ROOT / "docs" / "og" / "render-page.js").read_text(encoding="utf-8")
+    part = js[js.index('const cv = $("chart")'):js.index('const cv = $("chart")') + 3200]
+    assert "narrow" in part and "Tm = narrow ?" in part
+
+
+def test_ray_labels_on_the_light_page_keep_clear_of_each_other_and_the_notice_wraps():
+    """At small angles the normal, the light ray and the mirror direction end at nearly the same place; found by
+    stepping every slider (tools/canvas_text_audit.py). The 'not measurable' notice was wider than a phone's canvas."""
+    js = (ROOT / "docs" / "og" / "light.js").read_text(encoding="utf-8")
+    trace = js[js.index("function traceDraw()"):js.index("function traceDraw()") + 2600]
+    assert "placed" in trace and "hits(" in trace
+    assert "Not measurable at this pose: an angle is 90° or more." not in js.replace("\n", " ") or "notice(" in js
+    assert "notice(" in js

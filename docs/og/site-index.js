@@ -43,6 +43,13 @@ window.OG_INDEX = [
 "x": "One row of a run followed through the whole model: the angles, the encoding you choose, five small networks forward and backward, the logarithm undone to a reflectance, then every later stage up to the passport. Every equation, every number."
 },
 {
+"t": "The guide: ask, and see every step",
+"u": "guide.html",
+"g": "Learn",
+"k": "page",
+"x": "Ask about the project and see everything that happens: a network solving XOR with the activation you choose, the full matrix algebra forward and backward, the reader that turns a question into log-probabilities over the documentation, and the agent around it with its context, tools and rules."
+},
+{
 "t": "Inside the project",
 "u": "inside.html",
 "g": "Learn",
@@ -505,6 +512,90 @@ window.OG_INDEX = [
 "g": "Learn",
 "k": "section",
 "p": "Measurement to passport, every step"
+},
+{
+"t": "Ask",
+"u": "guide.html#ask",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The whole model",
+"u": "guide.html#whole",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "A network by hand",
+"u": "guide.html#xor",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The reader",
+"u": "guide.html#reader",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The agent",
+"u": "guide.html#agent",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "Limits",
+"u": "guide.html#limits",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "Ask",
+"u": "guide.html#ask-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The whole model at once",
+"u": "guide.html#whole-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "A network by hand: XOR",
+"u": "guide.html#xor-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The reader: your question, step by step",
+"u": "guide.html#reader-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "The agent: what is around the reader",
+"u": "guide.html#agent-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
+},
+{
+"t": "What this is, and is not",
+"u": "guide.html#limits-h",
+"g": "Learn",
+"k": "section",
+"p": "The guide: ask, and see every step"
 },
 {
 "t": "Control app, live",

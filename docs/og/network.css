@@ -127,3 +127,27 @@
   #p-data { break-before: auto; }
   #pp-status, #pp-compare-btn { display: none; }
 }
+
+/* guide.html: the guide, its small network, reader and agent */
+.gd-ask { display: grid; gap: var(--s-2); max-width: 46rem; }
+.gd-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.gd-row input { flex: 1 1 16rem; min-width: 0; min-height: 44px; padding: 0 var(--s-3); font-size: max(16px, var(--step-body)); background: var(--ground); color: var(--ink); border: 1px solid var(--ground-4); border-radius: var(--radius); }
+.gd-try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-3) 0; }
+.gd-out { max-width: 60rem; margin-top: var(--s-4); } .gd-say { font-size: 1.0625rem; max-width: 70ch; overflow-wrap: anywhere; }
+.gd-src { padding-left: 1.2em; } .gd-src li { margin-bottom: var(--s-2); overflow-wrap: anywhere; }
+.gd-flow { counter-reset: gd; list-style: none; padding: 0; margin: var(--s-4) 0; display: grid; gap: var(--s-2); max-width: 60rem; }
+.gd-flow li { counter-increment: gd; padding: var(--s-3) var(--s-4) var(--s-3) calc(var(--s-4) + 2.2rem); background: var(--ground-2); border-radius: var(--radius); position: relative; color: var(--ink-2); }
+.gd-flow li::before { content: counter(gd); position: absolute; left: var(--s-4); top: var(--s-3); font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.gd-flow b { color: var(--ink); margin-right: var(--s-2); }
+.gd-all { overflow-x: auto; padding: var(--s-4); background: var(--ground-2); border-radius: var(--radius); } .gd-all p { margin: 0 0 var(--s-3); white-space: nowrap; } .gd-all p:last-child { margin: 0; }
+.gd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s-5); align-items: start; margin: var(--s-4) 0; max-width: 60rem; }
+.gd-two figure, #xor figure, #reader figure { margin: 0 0 var(--s-4); } .gd-two canvas, #gd-cmp, #gd-rloss { display: block; width: 100%; background: var(--ground-2); border-radius: var(--radius); }
+#gd-surface { max-width: 26rem; } #gd-cmp, #gd-rloss { max-width: 46rem; }
+.gd-dia { max-width: 46rem; margin: var(--s-4) 0; } .gd-dia svg { display: block; width: 100%; height: auto; background: var(--ground-2); border-radius: var(--radius); } .gd-dia text { font-family: var(--mono, ui-monospace, monospace); }
+.gd-pick { display: grid; gap: var(--s-1); max-width: 24rem; font-size: var(--step-small); color: var(--ink-2); } .gd-pick select { min-height: 44px; font-size: max(16px, var(--step-body)); }
+.gd-eq { overflow-x: auto; }
+.gd-m { display: inline-block; vertical-align: middle; padding: 2px 6px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); border-radius: 6px; margin: 0 2px; }
+.gd-m table { width: auto; border-collapse: collapse; font-family: var(--mono, ui-monospace, monospace); font-size: 0.8125rem; } .gd-m td { padding: 1px 6px; text-align: right; border: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-bars { display: flex; align-items: flex-end; gap: 3px; height: 38px; margin: 0 0 var(--s-4) 0; max-width: 100%; } .gd-bars span { flex: 1 1 4px; max-width: 10px; min-width: 2px; background: var(--light); } .gd-bars span.neg { background: transparent; outline: 2px solid var(--ink-2); outline-offset: -2px; }
+#gd-algebra h4, #gd-maths h3 { margin: var(--s-5) 0 var(--s-2); font-size: 1rem; }
+@media print { .gd-ask button, .gd-try, [data-ui], #gd-play, #gd-step, #gd-reset, #gd-compare { display: none; } }

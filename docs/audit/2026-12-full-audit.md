@@ -584,5 +584,54 @@ Not done: no photo from the machine or a camera has been through either path. Th
 
 Tests: 795 after round 36.
 
+### Round 37 (2026-12-19): words drawn on canvases
+
+Open since round 31: the overlap scans read the page's elements and the SVG pictures, not what scripts draw on a canvas. A scan now records every `fillText` (hooked before the page's scripts run) and judges each canvas's last frame.
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| R6 | Lab page, phone: five canvases drawn 900 px wide and shrunk to 305 px showed 12 to 15 px labels at 4 to 5 px | Important: unreadable | Mirror and lamp charts are laid out in screen pixels at the shown width (title wraps, hover tip and line label kept inside); machine view and lobe keep their coordinates, labels grow by the shrink | Scan: smallest text 11.2 px at 393 px (4.1 px before) |
+| R7 | Lab page, machine view, phone: the grown labels ran into each other and lines of the drawing ran through them | Recommendation | A label steps below or above one already placed; all are written last on a plate of the ground colour | Scan 0 overlaps; pictures looked at, both modes |
+| R8 | Render page, phone: the chart's legend ran into its title, and the fourth legend entry left the canvas | Important: overlap | Under 520 px the title has a row of its own, the legend is set closer, the chart is at least 230 px high | Scan 0 at 393 px (3 overlaps, 1 cut before) |
+| T1 | The scan itself first reported 17 findings in the app's curve that were not there: a resized canvas kept the labels of its earlier, wider frame | Tool | Resizing starts a new frame, as clearing does | `software/tests/test_canvas_text_tool.py` |
+
+Scan after the fixes, 393, 768 and 1280 px: start page, lab, light, render, build, XR pages and the app with a result: 0 findings, smallest text 11.0 px (start page charts on a phone).
+
+Not done: the scan sees a canvas's last frame at rest; labels that appear only while something is dragged or hovered (the mirror chart's hover tip, the machine view at other poses) were looked at by hand at two poses only. WebGL views draw no text. Safari and Firefox not run.
+
+Tests: 802 after round 37.
+
+### Round 38 (2026-12-20): canvases while they move
+
+Round 37 judged each canvas at rest. The scan now also sets every slider on the page to its ends and middle and moves the pointer across each canvas, judging after each step: 1 653 poses over six pages and three widths.
+
+| # | Finding | Severity | What was done | Check |
+|---|---|---|---|---|
+| R9 | Light page, ray panel, every width: with the light within about 10° of the normal, "normal n", "light, θi" and "mirror direction" were written on top of each other | Important: overlap | A label steps below or above one already placed, stays on the canvas, and stands on a plate of the ground colour | Scan 0 (8 overlaps before, at slider ends); picture looked at |
+| R10 | Light page, top view, phone: the notice "Not measurable at this pose: an angle is 90° or more." ran off the canvas | Recommendation | The notice wraps to the canvas's width | Scan 0; picture looked at |
+| T2 | The scan stopped on a canvas without an id | Tool | Such canvases are judged at rest and skipped by the pointer pass | Run to the end on all pages |
+
+Lab page (79 poses a width), render page and the app's curve: 0 findings in every pose.
+
+Not done: sliders are stepped one at a time from the page's starting state, not in combination; buttons that change a drawing's mode (the lab's scan view, build stages chosen by button) are not pressed by the scan; Safari and Firefox not run.
+
+Tests: 803 after round 38.
+
+### Round 39 (2026-12-21): the guide
+
+New page `docs/guide.html`: a network shown whole on XOR (activation, depth and width to choose; full matrix algebra forward and backward; activations compared), a reader that tells which passage of the wiki a question is about (encoding to choose; log-softmax; decoded to a quote), and the agent around it (rules, tools, context, steps).
+
+| Check | Result |
+|---|---|
+| `software/tests/test_guide_page.py` (21, run `docs/og/guide.js` in Node) | Backward pass against a numeric derivative for six activations, three hidden layers, sigmoid and softmax outputs: differences under 1e-6. XOR: no activation ("linear") stays at ln 2 from five starts; tanh and leaky ReLU solve it from all five. Reader: loss 5.3 to under 0.3 in 12 passes; on passages with half their words removed, right passage first over 90 %. Probabilities add up to 1. Unknown words and off-topic questions are refused. Angles and reflectance values are calculated |
+| Every passage's title and opening words stand in its wiki page | Yes, all passages |
+| Chrome, 1280 and 393 px | Ready in about 4 s; no page errors; axe 0 violations; no sideways scroll; canvas text scan 0 findings |
+
+Found while building: the first cut of the reading matter held rows of numbers from tables ("0.20: 1.48; 1.2 to 1.3"), which the reader then quoted as answers. Rows without at least six words are left out; a test checks every passage.
+
+Not done: no attention layers (a transformer) yet; the reader ignores word order. The reader sometimes prefers a table row over the glossary line of the same name ("simulated"). Safari, Firefox and a screen reader not run. The control app and the command line do not have the guide.
+
+Tests: 824 after round 39.
+
 Browser scans are run by hand (they need Chrome): text boxes compared pairwise on every page at six widths, sticky bars and screen-reader text left out. Canvas drawings are not covered by it.
 

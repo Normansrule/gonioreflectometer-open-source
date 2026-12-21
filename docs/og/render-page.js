@@ -166,12 +166,13 @@
   }
   function drawChart() {
     const name = current in D.materials ? current : NAMES[0], M = D.materials[name], c = M.curve, f = M.fit;
-    const cv = $("chart"), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth || 900, H = Math.round(W * 0.51);
+    const cv = $("chart"), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth || 900, H = Math.max(Math.round(W * 0.51), 230);
     cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
     const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const T = window.OG ? OG.tokens() : { ink: "#eee", ink2: "#aaa", ink3: "#777", rule: "#333", g2: "#151412", light: "#ffc978", text: "sans-serif" };
     x.clearRect(0, 0, W, H);
-    const L = 58, Rm = 16, Tm = 30, B = 40, pw = W - L - Rm, ph = H - Tm - B;
+    const narrow = W < 520;                                                   // a phone: the fit line gets a row of its own above the plot
+    const L = narrow ? 46 : 58, Rm = narrow ? 10 : 16, Tm = narrow ? 48 : 30, B = 40, pw = W - L - Rm, ph = H - Tm - B;
     const ys = c.f.filter(v => v > 0), lo = Math.floor(Math.log10(Math.min(...ys) * 0.8)), hi = Math.ceil(Math.log10(Math.max(...ys) * 1.3));
     const X = t => L + pw * t / 80, Y = v => Tm + ph * (1 - (Math.log10(Math.max(v, 10 ** lo)) - lo) / (hi - lo));
     x.font = `12px ${T.text}`; x.fillStyle = T.ink2; x.strokeStyle = T.rule; x.lineWidth = 1;
@@ -184,9 +185,9 @@
       for (let s = 0; s <= 160; s++) { const tr = 80 * s / 160, v = ggx(ti * Math.PI / 180, tr * Math.PI / 180, f.base_color, f.roughness, f.metallic); s ? x.lineTo(X(tr), Y(v)) : x.moveTo(X(tr), Y(v)); }
       x.stroke(); x.fillStyle = cols[k % 4];
       c.theta_i.forEach((t, i) => { if (t === ti) { x.beginPath(); x.arc(X(c.theta_r[i]), Y(c.f[i]), 3.2, 0, 2 * Math.PI); x.fill(); } });
-      x.textAlign = "left"; x.fillText(`θi ${ti}°`, L + 8 + k * 70, Tm + 14);
+      x.textAlign = "left"; x.fillText(`θi ${ti}°`, L + 8 + k * (narrow ? 56 : 70), Tm + 14);
     });
-    x.fillStyle = T.ink; x.textAlign = "right"; x.fillText(`${cap(name)}: fit RMS ${M.rms_pct_of_peak} % of peak`, W - Rm, Tm + 14);
+    x.fillStyle = T.ink; x.textAlign = "right"; x.fillText(`${cap(name)}: fit RMS ${M.rms_pct_of_peak} % of peak`, W - Rm, narrow ? 34 : Tm + 14);
   }
   function fitTable() {
     const r = (a, b) => `${a} <span class="dim">→ ${b}</span>`;

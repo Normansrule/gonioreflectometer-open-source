@@ -1756,6 +1756,17 @@
    "filePath": "tools/build_book.py"
   },
   {
+   "id": "file:tools/canvas_text_audit.py",
+   "type": "file",
+   "name": "canvas_text_audit.py",
+   "summary": "Words drawn on canvases, checked in a real browser: do two labels of one frame overlap, does one run off its canvas, is one shown smaller than MIN_PX on the screen? The page's layout and axe cannot see canvas text. Run by hand (needs Chrome and one package that is not part of the build):",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "moderate",
+   "filePath": "tools/canvas_text_audit.py"
+  },
+  {
    "id": "file:tools/check.py",
    "type": "file",
    "name": "check.py",
@@ -1820,6 +1831,17 @@
    ],
    "complexity": "simple",
    "filePath": "tools/grblhal_settings.py"
+  },
+  {
+   "id": "file:tools/guide_data.py",
+   "type": "file",
+   "name": "guide_data.py",
+   "summary": "The guide's reading matter: short passages cut from the wiki sources, written to docs/og/guide-data.js.",
+   "tags": [
+    "tool"
+   ],
+   "complexity": "simple",
+   "filePath": "tools/guide_data.py"
   },
   {
    "id": "file:tools/inside_data.py",
@@ -2183,6 +2205,17 @@
    ],
    "complexity": "simple",
    "filePath": "docs/derivation.html"
+  },
+  {
+   "id": "document:docs/guide.html",
+   "type": "document",
+   "name": "OpenGonio: the guide, a small language model and its agent, every step",
+   "summary": "Ask about the project and see everything that happens: a network solving XOR with the activation you choose, the full matrix algebra forward and backward, the reader that turns a question into log-probabilities over the documentation, and the agent around it with its context, tools and rules.",
+   "tags": [
+    "website"
+   ],
+   "complexity": "simple",
+   "filePath": "docs/guide.html"
   },
   {
    "id": "document:docs/index.html",
@@ -6497,12 +6530,14 @@
     "file:tools/bom_check.py",
     "file:tools/bom_readme.py",
     "file:tools/build_book.py",
+    "file:tools/canvas_text_audit.py",
     "file:tools/check.py",
     "file:tools/derive_page.py",
     "file:tools/explore_graph.py",
     "file:tools/export_machine.py",
     "file:tools/exports.py",
     "file:tools/grblhal_settings.py",
+    "file:tools/guide_data.py",
     "file:tools/inside_data.py",
     "file:tools/joss_bib.py",
     "file:tools/machine3d.py",
@@ -6543,6 +6578,7 @@
     "document:docs/build.html",
     "document:docs/controller.html",
     "document:docs/derivation.html",
+    "document:docs/guide.html",
     "document:docs/index.html",
     "document:docs/inside.html",
     "document:docs/lab.html",

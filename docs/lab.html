@@ -30,7 +30,7 @@
 <header class="bar">
  <a class="mark display" href="./">OpenGonio</a>
  <nav class="sn" aria-label="Site">
-  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html" aria-current="page">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="inside.html">Inside the project</a></div></details>
+  <details name="sn"><summary aria-current="true">Learn</summary><div class="menu"><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html" aria-current="page">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="guide.html">The guide: ask, and see every step</a><a href="inside.html">Inside the project</a></div></details>
   <details name="sn"><summary>Build</summary><div class="menu"><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div></details>
   <details name="sn"><summary>Use</summary><div class="menu"><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div></details>
   <details name="sn"><summary>Project</summary><div class="menu"><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></details>
@@ -252,7 +252,7 @@
 <footer class="site-foot">
  <!-- sitefoot -->
  <p class="next-row"><a class="next-page" href="network.html">Next: Neural network, step by step <span aria-hidden="true">→</span></a></p>
- <nav class="sitemap" aria-label="All pages"><div><b>Learn</b><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html" aria-current="page">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="inside.html">Inside the project</a></div><div><b>Build</b><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div><div><b>Use</b><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div><div><b>Project</b><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></nav>
+ <nav class="sitemap" aria-label="All pages"><div><b>Learn</b><a href="./">Start</a><a href="light.html">How light reflects</a><a href="lab.html" aria-current="page">Lab</a><a href="network.html">Neural network, step by step</a><a href="derivation.html">The whole calculation, one page</a><a href="pipeline.html">Measurement to passport, every step</a><a href="guide.html">The guide: ask, and see every step</a><a href="inside.html">Inside the project</a></div><div><b>Build</b><a href="build.html">Build book</a><a href="wiring.html">Wiring guide</a><a href="power.html">Power wiring</a><a href="controller.html">Controller wiring</a><a href="machine.html">Machine wiring</a><a href="addons.html">Hub add-ons</a></div><div><b>Use</b><a href="app/">Control app</a><a href="render.html">Render</a><a href="xr.html">AR and VR</a></div><div><b>Project</b><a href="explore/">Project map</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/blob/main/paper/build/opengonio.pdf">Paper (PDF)</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source/wiki">Wiki</a><a href="https://github.com/Normansrule/Gonioreflectometer-Open-Source">GitHub</a></div></nav>
 <!-- /sitefoot -->
  <p><span>Hardware CERN-OHL-S-2.0</span><span>Software GPL-3.0-or-later</span><span>Docs CC BY-SA 4.0</span><span>Figures are original drawings.</span></p>
 </footer>
@@ -320,6 +320,7 @@ function state(p) {
 
 // ---------- 3D view ----------
 const cv = $("sim"), g2 = cv.getContext("2d");
+const shown = c => Math.max(1, c.width / (c.clientWidth || c.width));      // how much the page shrinks a canvas: labels grow by it, to stay readable
 const VIEW0 = {yaw: -70, pitch: 24, zoom: 1};
 let view = {...VIEW0}, drag = null, mode = "gonio", phase = 6, anim = null, flash = null, picks = [];
 cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, view.yaw, view.pitch, false]; cv.setPointerCapture(e.pointerId); });
@@ -345,7 +346,18 @@ const path = (pts, col, w) => pts.reduce((a, b) => (line(a, b, col, w), b));
 function poly(pts, fill, stroke) { g2.beginPath(); pts.map(P).forEach((q, i) => i ? g2.lineTo(q[0], q[1]) : g2.moveTo(q[0], q[1]));
   g2.closePath(); if (fill) { g2.fillStyle = fill; g2.fill(); } if (stroke) { g2.strokeStyle = stroke; g2.lineWidth = 2; g2.stroke(); } }
 function dotp(v, r, col) { const q = P(v); g2.fillStyle = col; g2.beginPath(); g2.arc(q[0], q[1], r, 0, 7); g2.fill(); }
-function text(v, t, col, dx = 6, dy = -6) { const q = P(v); g2.fillStyle = col; g2.font = "500 15px " + K.text; g2.fillText(t, q[0] + dx, q[1] + dy); }
+function text(v, t, col, dx = 6, dy = -6) { const q = P(v), k = Math.min(shown(cv), 2.2); g2.fillStyle = col; g2.font = `500 ${15 * k}px ` + K.text;
+  const w = g2.measureText(t).width, h = 15 * k, x = Math.max(4, Math.min(cv.width - w - 4, q[0] + dx * k));     // kept on the canvas
+  let y = Math.max(16 * k, q[1] + dy * k);
+  const hits = yy => placed.some(b => x < b.x + b.w + 4 && b.x < x + w + 4 && yy - h < b.y + 2 && b.y - b.h < yy + 2);
+  for (let n = 1; hits(y) && n <= 6; n++) {            // a label already there: step below it, else above
+    const down = q[1] + dy * k + n * (h + 4), up = q[1] + dy * k - n * (h + 4);
+    y = down < cv.height - 4 && !hits(down) ? down : up > 16 * k && !hits(up) ? up : y; }
+  placed.push({ x, y, w, h, t, col, font: g2.font }); }
+const placed = [];                                     // labels of the frame being drawn, so the next one keeps clear of them
+function labels() {                                    // written last, each on a plate of the ground colour: no line of the drawing runs through a word
+  placed.forEach(b => { g2.font = b.font; g2.fillStyle = OG.alpha(K.ground, .78); g2.fillRect(b.x - 4, b.y - b.h, b.w + 8, b.h * 1.3);
+    g2.fillStyle = b.col; g2.fillText(b.t, b.x, b.y); }); }
 function arc(a, b, r, col, label, dy = -6) {           // angle arc between unit vectors a and b
   const pts = []; for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(sc(unit(add(sc(a, 1 - t), sc(b, t))), r)); }
   path(pts, col, 2); text(pts[8], label, col, 6, dy);
@@ -376,7 +388,7 @@ function showPart(k) { const q = PARTS[k]; if (!q) return;
 function pose() { return {m4: +m4.value, m3: +m3.value, m2: phase >= 8 ? +m2.value : 0, m1: phase >= 9 ? +m1.value : 0}; }
 function draw() {
   const p = pose(), st = state(p), scan = mode === "scan", B = +$("build-stage").value;
-  g2.clearRect(0, 0, cv.width, cv.height);
+  g2.clearRect(0, 0, cv.width, cv.height); placed.length = 0;
   const ring = []; for (let k = 0; k <= 72; k++) { const a = k * 5; ring.push([150 * c(a), 150 * s(a), -144]); }
   if (B < 3) { $("partinfo").textContent = "Stages 01–02 are bench builds: power plate and controller."; }
   const xEnd = M.twoCams && (scan || B >= 11) ? M.Dscan * Math.cos(M.scanElev * Math.PI / 180) + 70 : M.Dc + 70;
@@ -446,8 +458,10 @@ function draw() {
     (phase >= 9 ? `, M1 ${fmt(+m1.value)}` : "") + (scan ? "" : ` → θi ${fmt(st.ti)}, θr ${fmt(st.tr)}, φi ${fmt(st.pi)}, φr ${fmt(st.pr)}`) +
     ` · clearance ${st.gap.toFixed(0)} mm` + (unsafe ? " (refused by the software)" : "");
   if (scan) { S.className = "status " + (unsafe ? "bad" : "ok");
+    labels();
     S.textContent = unsafe ? `Collision: ${st.gap.toFixed(0)} mm clearance` : `Scan view: elevation ${(90 - p.m2 + (M.twoCams ? M.scanElev : 0)).toFixed(0)}°, around ${p.m1.toFixed(0)}°`; return; }
   S.className = "status " + (unsafe ? "bad" : !meas ? "warn" : spec ? "spec" : "ok");
+  labels();
   S.textContent = unsafe ? `Collision: ${st.gap.toFixed(0)} mm clearance (< 30 mm)` :
     !meas ? "Not measurable: light or camera behind the sample" :
     spec ? "Specular geometry: the mirror peak is here" : `OK · clearance ${st.gap.toFixed(0)} mm · |φr − φi| ${fmt(st.dp)}`;
@@ -561,7 +575,9 @@ function drawLobe() {
   g3.fillStyle = OG.alpha(K.ink, .25); g3.fill(); g3.strokeStyle = K.ink; g3.lineWidth = 2.5; g3.stroke();
   g3.strokeStyle = K.light; g3.lineWidth = 3; g3.beginPath(); g3.moveTo(cx, cy); g3.lineTo(cx - RR * s(tI), cy - RR * c(tI)); g3.stroke();
   g3.strokeStyle = K.ink3; g3.lineWidth = 2; g3.beginPath(); g3.moveTo(cx - RR - 10, cy); g3.lineTo(cx + RR + 10, cy); g3.stroke();
-  g3.fillStyle = K.ink3; g3.font = "14px " + K.text; g3.fillText("light side", cx - RR, cy + 24); g3.fillText("view side", cx + RR - 64, cy + 24);
+  const k3 = Math.min(shown(lc), 2.4); g3.fillStyle = K.ink3; g3.font = `${14 * k3}px ` + K.text;
+  const ly = Math.min(cy + 8 + 16 * k3, H - 6 * k3);       // under the base line, and on the canvas
+  g3.textAlign = "left"; g3.fillText("light side", cx - RR, ly); g3.textAlign = "right"; g3.fillText("view side", cx + RR, ly); g3.textAlign = "left";
   bpk.textContent = peak + "°"; bal.textContent = alb.toFixed(3);
 }
 ["bti", "brg", "bbc", "bmt"].forEach(id => { const el = document.getElementById(id), out = el.nextElementSibling;
@@ -655,31 +671,49 @@ setPhase(6); fillMats(); drawLobe(); drawSphere();
     const peak = counts(S.th, m4) || 1;
     return pts.map(([x, y], i) => [x, 4 + 216 * y / peak * (1 - S.drift / 100 * (i + 1))]);
   }
-  let hover = null, last = [];
+  let hover = null, last = [], mirBox = null;
+  function wrapLines(g, words, room) {              // a title as lines no wider than `room`
+    const lines = [""];
+    words.split(" ").forEach(w => { const t = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w;
+      if (g.measureText(t).width <= room || !lines[lines.length - 1]) lines[lines.length - 1] = t; else lines.push(w); });
+    return lines;
+  }
   function chart(cv, pts, opts) {
-    const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 56, R = 20, T = 34, B = 36;
+    // Laid out in screen pixels at the width the canvas is shown: drawn 900 px wide and shrunk, labels were 4 px on a phone.
+    cv._aspect = cv._aspect || cv.height / cv.width;
+    const g = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth || 900, small = W < 520;
+    const L = small ? 40 : 56, R = small ? 12 : 20, B = 36, font = css("--font-text");
+    g.font = "500 13px " + font;
+    const title = wrapLines(g, opts.title, W - L - R), T = 16 + 18 * title.length, H = Math.max(Math.round(W * cv._aspect), T + B + 130);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const txt = css("--ink"), mut = css("--ink-2"), line = css("--rule");
-    g.clearRect(0, 0, W, H); g.font = "500 13px " + css("--font-text"); g.fillStyle = txt; g.fillText(opts.title, L, 20);
+    g.clearRect(0, 0, W, H); g.font = "500 13px " + font; g.fillStyle = txt; g.textAlign = "left";
+    title.forEach((t, i) => g.fillText(t, L, 20 + 18 * i));
     const xs = pts.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = opts.ymax;
     const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => H - B - (y - opts.ymin) / (y1 - opts.ymin) * (H - T - B);
-    g.strokeStyle = line; g.lineWidth = 1; g.fillStyle = mut; g.font = "12px " + css("--font-text");
+    g.strokeStyle = line; g.lineWidth = 1; g.fillStyle = mut; g.font = "12px " + font;
     opts.yt.forEach(t => { g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(W - R, Y(t)); g.stroke(); g.fillText(t, 8, Y(t) + 4); });
-    opts.xt.forEach(t => g.fillText(t + (opts.xunit || ""), X(t) - 10, H - B + 16));
-    g.fillText(opts.xlabel, (W - L) / 2, H - 6);
+    g.textAlign = "center";
+    opts.xt.forEach(t => g.fillText(t + (opts.xunit || ""), X(t), H - B + 16));
+    g.fillText(opts.xlabel, L + (W - L - R) / 2, H - 4); g.textAlign = "left";
     if (opts.band) { g.fillStyle = OG.alpha(K.green, .12); g.fillRect(L, Y(opts.band[1]), W - L - R, Y(opts.band[0]) - Y(opts.band[1])); }
     if (opts.vline != null) { g.strokeStyle = css("--light"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(opts.vline), T - 6); g.lineTo(X(opts.vline), H - B); g.stroke();
-      g.fillStyle = txt; g.fillText(opts.vlabel, X(opts.vline) + 6, T + 4); }
+      const fits = X(opts.vline) + 6 + g.measureText(opts.vlabel).width <= W - R;       // beside the line, on the side with room
+      g.fillStyle = txt; g.textAlign = fits ? "left" : "right"; g.fillText(opts.vlabel, X(opts.vline) + (fits ? 6 : -6), T + 6); g.textAlign = "left"; }
     g.strokeStyle = K.blue; g.lineWidth = 2; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
-    (opts.dots || pts).forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), 4, 0, 7); g.fillStyle = K.blue; g.fill(); g.lineWidth = 2; g.strokeStyle = css("--ground-2"); g.stroke(); });
+    const dot = small ? 3 : 4;
+    (opts.dots || pts).forEach(([x, y]) => { g.beginPath(); g.arc(X(x), Y(y), dot, 0, 7); g.fillStyle = K.blue; g.fill(); g.lineWidth = small ? 1 : 2; g.strokeStyle = css("--ground-2"); g.stroke(); });
     if (opts.mark) { g.beginPath(); g.arc(X(opts.mark[0]), Y(opts.mark[1]), 7, 0, 7); g.strokeStyle = txt; g.lineWidth = 2; g.stroke(); }
-    if (opts.hover != null) { const [x, y] = pts[opts.hover]; g.fillStyle = css("--ground-3"); g.fillRect(X(x) + 8, Y(y) - 34, 150, 28);
-      g.fillStyle = txt; g.fillText(opts.tip(x, y), X(x) + 14, Y(y) - 16); }
-    return { X, Y };
+    if (opts.hover != null) { const [x, y] = pts[opts.hover], tip = opts.tip(x, y), tw = g.measureText(tip).width + 12;
+      const bx = Math.max(L, Math.min(W - R - tw, X(x) + 8)), by = Math.max(T, Y(y) - 34);
+      g.fillStyle = css("--ground-3"); g.fillRect(bx, by, tw, 28); g.fillStyle = txt; g.fillText(tip, bx + 6, by + 18); }
+    return { X, Y, L, R, W };
   }
   function draw() {
     const pts = sweep(); last = pts;
     const k = pts.reduce((b, p, i) => p[1] > pts[b][1] ? i : b, 0), pe = +(pts[k][0] - S.th).toFixed(2);
-    chart($("mir"), pts, { title: `mirror_${S.th}: brightness vs table angle (what curve.svg shows)`, xlabel: "M3 (deg)", ymin: 0, ymax: 240,
+    mirBox = chart($("mir"), pts, { title: `mirror_${S.th}: brightness vs table angle (what curve.svg shows)`, xlabel: "M3 (deg)", ymin: 0, ymax: 240,
       yt: [0, 50, 100, 150, 200], xt: [S.th - 3, S.th - 2, S.th - 1, S.th, S.th + 1, S.th + 2, S.th + 3], vline: S.th,
       vlabel: `M3 = M4/2 = ${S.th}°`, mark: pts[k], hover, tip: (x, y) => `M3 ${x.toFixed(1)}° · ${y.toFixed(0)} counts` });
     const n = 31, run = [];
@@ -702,11 +736,13 @@ setPhase(6); fillMats(); drawLobe(); drawSphere();
     el.addEventListener("input", upd); out.textContent = fmt(+el.value); set(+el.value); });
   $("ccal").onclick = () => { const k = last.reduce((b, p, i) => p[1] > last[b][1] ? i : b, 0); offset = +(offset - (last[k][0] - S.th)).toFixed(2); draw(); };
   $("creset").onclick = () => { offset = 0; draw(); };
-  $("mir").addEventListener("mousemove", e => { const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) * e.target.width / r.width;
-    const L = 56, W = e.target.width - 20; hover = Math.max(0, Math.min(30, Math.round((x - L) / (W - L) * 30))); draw(); });
+  $("mir").addEventListener("mousemove", e => { if (!mirBox) return; const x = e.clientX - e.target.getBoundingClientRect().left;
+    hover = Math.max(0, Math.min(30, Math.round((x - mirBox.L) / (mirBox.W - mirBox.R - mirBox.L) * 30))); draw(); });
   $("mir").addEventListener("mouseleave", () => { hover = null; draw(); });
   window.addEventListener("og:theme", draw);
   draw();
+  let wide = $("mir").clientWidth;                 // laid out again when the page gives the charts another width
+  new ResizeObserver(() => { if ($("mir").clientWidth !== wide) { wide = $("mir").clientWidth; draw(); } }).observe($("mir").parentElement);
 })();
 </script>
 </body>

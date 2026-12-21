@@ -205,6 +205,11 @@
       const cx = W * 0.46, cy = H * 0.54, R = Math.min(W * 0.4, H * 0.44), small = W < 520;
       const at = (deg_, r) => [cx + r * Math.cos(deg_ * RAD), cy - r * Math.sin(deg_ * RAD)];
       const line = (a, b, col, w, dash) => { ctx.beginPath(); ctx.setLineDash(dash || []); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); ctx.setLineDash([]); };
+      const notice = s => {                             // along the bottom, on as many lines as the canvas needs
+        ctx.font = (small ? "12px " : "13px ") + (css("--font-body") || "system-ui");
+        const lines = [""]; s.split(" ").forEach(w => { const t = lines[lines.length - 1] ? lines[lines.length - 1] + " " + w : w;
+          if (ctx.measureText(t).width <= W - 32 || !lines[lines.length - 1]) lines[lines.length - 1] = t; else lines.push(w); });
+        lines.forEach((t, i) => label(t, [16, H - 16 - 17 * (lines.length - 1 - i)], ink, "left")); };
       const label = (s, pt, col, align) => { ctx.fillStyle = col; ctx.font = (small ? "12px " : "13px ") + (css("--font-body") || "system-ui"); ctx.textAlign = align || "left"; ctx.fillText(s, pt[0], pt[1]); };
       const arc = (from, to, r, col) => { ctx.beginPath(); ctx.arc(cx, cy, r, -from * RAD, -to * RAD, to > from); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke(); };
       const st = S.stage, prog = k => (st > k ? 1 : st === k ? S.p : 0), mat = { base: p.base, rough: p.rough, metal: p.metal, lambert: p.lambert };
@@ -250,7 +255,7 @@
         if (prog(5) > 0) { ctx.strokeRect(bx, by + 42, bw, bh); ctx.fillStyle = ink2; ctx.fillRect(bx, by + 42, bw * Math.min(1, m.Sw / top) * prog(5), bh);
           label("white tile: " + Math.round(m.Sw * prog(5)) + " counts", [bx, by + 72], ink, "left");
           if (prog(5) === 1) label("f = " + m.f_back.toFixed(3) + " per sr", [bx, by + 94], light, "left"); } }
-      if (!t.lit) label("Not measurable at this pose: an angle is 90° or more.", [16, H - 16], ink, "left");
+      if (!t.lit) notice("Not measurable at this pose: an angle is 90° or more.");
       cv.setAttribute("aria-label", "Top view. " + STAGES[st].title + ". Light direction at azimuth " + p.M4 + " degrees, altitude 0. Surface normal at azimuth " + p.M3 + " degrees, altitude " + p.M2 + " degrees. Eye direction fixed at azimuth 0, altitude 0. " +
         (t.lit ? "Angle of incidence " + t.theta_i.toFixed(1) + " degrees, viewing angle " + t.theta_r.toFixed(1) + " degrees, BRDF " + t.f.toFixed(3) + " per steradian." : "Not measurable at this pose."));
     }
@@ -289,7 +294,14 @@
       const c = $("rt-canvas"), [x, W, H] = fit(c), p = P(), t = terms(p.M4, p.M3, p.base, p.rough, p.metal, p.M2, p.lambert), m = { base: p.base, rough: p.rough, metal: p.metal, lambert: p.lambert };
       const ink = css("--ink"), ink2 = css("--ink-2"), light = css("--light-mark") || css("--light"), blue = css("--patch-blue"), rule = css("--rule");
       const cx = W / 2, cy = H - 36, R = Math.min(W * 0.46, H - 70), at = (psi, r) => [cx + r * Math.sin(psi * RAD), cy - r * Math.cos(psi * RAD)];
-      const text = (s, q, col, al) => { x.fillStyle = col; x.font = "13px " + (css("--font-body") || "system-ui"); x.textAlign = al || "center"; x.fillText(s, q[0], q[1]); };
+      const placed = [];                                // labels of this frame: the next one keeps clear of them
+      const text = (s, q, col, al) => { x.fillStyle = col; x.font = "13px " + (css("--font-body") || "system-ui"); x.textAlign = "left";
+        const w = x.measureText(s).width, left = Math.max(4, Math.min(W - w - 4, al === "right" ? q[0] - w : al === "left" ? q[0] : q[0] - w / 2));
+        const hits = y => placed.some(b => left < b.l + b.w + 6 && b.l < left + w + 6 && y - 13 < b.y + 3 && b.y - 13 < y + 3);
+        let y = Math.max(14, q[1]);
+        for (let n = 1; hits(y) && n <= 8; n++) { const down = q[1] + n * 17, up = q[1] - n * 17; y = !hits(down) && down < H - 4 ? down : !hits(up) && up > 14 ? up : y; }
+        placed.push({ l: left, w, y }); x.save(); x.globalAlpha = 0.78; x.fillStyle = css("--ground"); x.fillRect(left - 3, y - 13, w + 6, 17); x.restore();   // a plate: no line runs through a word
+        x.fillStyle = col; x.fillText(s, left, y); };
       x.strokeStyle = ink; x.lineWidth = 4; x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.stroke();
       x.strokeStyle = rule; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, R, Math.PI, 2 * Math.PI); x.stroke();
       x.setLineDash([5, 4]); x.strokeStyle = ink2; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx, cy - R * 0.95); x.stroke(); x.setLineDash([]);
